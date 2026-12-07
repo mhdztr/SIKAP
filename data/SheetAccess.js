@@ -303,7 +303,10 @@ function _autoCreateTuSheet(ss, sheetName) {
   } else if (sheetName === SHEET_TU.PAKET_PROGRES) {
     headers = STD_COLS.concat([
       'PaketID', 'TahapPekerjaan', 'NilaiKontrak', 'RekananPenyedia', 'NomorKontrak',
-      'ProgresFisikPct', 'RealisasiKeuangan', 'KendalaKeterangan', 'EvidenceUrl'
+      'ProgresFisikPct', 'RealisasiKeuangan', 'KendalaKeterangan', 'EvidenceUrl',
+      'NamaPaket', 'PPK', 'PIC_Kontrak', 'TglKontrak', 'TglMulai',
+      'TglSelesaiKontrak', 'TglTargetBAST', 'NomorBAST', 'TglBAST',
+      'EvidenceBAST', 'SumberDana', 'AdendumKe'
     ]);
   } else if (sheetName === SHEET_TU.MASTER_PAKET) {
     headers = ['PaketID', 'NamaPaket', 'DivisiID', 'TahunAnggaran', 'PaguAnggaran', 'JenisPengadaan'];
@@ -963,19 +966,25 @@ var _SIKAP_FMT_WIDTHS = {
   StatusPenempatan: 165, KapalPenempatan: 175, UkuranBaju: 105, UkuranSepatu: 110,
   SumberSinkronisasi: 155, StatusKelengkapanTU: 170, CatatanDisparitas: 320,
   KodeBarang: 130, NUP: 90, RowID: 145, Periode: 115, Status: 115,
+  PaketID: 140, NamaPaket: 260, PPK: 165, PIC_Kontrak: 165, NomorKontrak: 175,
+  RekananPenyedia: 210, TahapPekerjaan: 135, TglKontrak: 120, TglMulai: 120,
+  TglSelesaiKontrak: 125, TglTargetBAST: 125, NomorBAST: 175, TglBAST: 120,
+  EvidenceBAST: 220, SumberDana: 110, AdendumKe: 100, KendalaKeterangan: 260,
   UpdatedAt: 155, UpdatedBy: 145, Timestamp: 155
 };
 
 var _SIKAP_FMT_PLAIN_TEXT = {
   PegawaiID: true, NIP: true, NomorIdentitas: true, NomorSertifikat: true,
   UkuranSepatu: true, KodeBarang: true, NUP: true, RowID: true, RecordID: true,
-  KodePelatihan: true, AsetID: true, PenghapusanID: true, EvidenceID: true
+  KodePelatihan: true, AsetID: true, PenghapusanID: true, EvidenceID: true,
+  PaketID: true, NomorKontrak: true, NomorBAST: true
 };
 
 var _SIKAP_FMT_ISO_DATES = {
   TanggalMulai: true, TanggalSelesai: true, BerlakuSampai: true,
   TanggalPerolehan: true, TanggalVerifikasi: true, TglPajakTahunan: true,
-  TglStnkLimaTahunan: true, TanggalSuratUsulan: true, TanggalSuratPersetujuan: true, TanggalSK: true
+  TglStnkLimaTahunan: true, TanggalSuratUsulan: true, TanggalSuratPersetujuan: true, TanggalSK: true,
+  TglKontrak: true, TglMulai: true, TglSelesaiKontrak: true, TglTargetBAST: true, TglBAST: true
 };
 
 var _SIKAP_FMT_TIMESTAMPS = {
@@ -987,12 +996,15 @@ var _SIKAP_FMT_CENTER = {
   KategoriRumpun: true, StatusKepegawaian: true, StatusAktif: true, Status: true,
   TanggalMulai: true, TanggalSelesai: true, BerlakuSampai: true,
   StatusPenempatan: true, UkuranBaju: true, UkuranSepatu: true,
-  SumberSinkronisasi: true, StatusKelengkapanTU: true, UpdatedAt: true
+  SumberSinkronisasi: true, StatusKelengkapanTU: true, UpdatedAt: true,
+  TahapPekerjaan: true, SumberDana: true, AdendumKe: true,
+  TglKontrak: true, TglMulai: true, TglSelesaiKontrak: true, TglTargetBAST: true, TglBAST: true
 };
 
 var _SIKAP_FMT_WRAP = {
   CatatanTambahan: true, CatatanDisparitas: true, JabatanLengkap: true,
-  Keterangan: true, VoidReason: true, Catatan: true
+  Keterangan: true, VoidReason: true, Catatan: true,
+  NamaPaket: true, KendalaKeterangan: true
 };
 
 function _formatSikapIsoDate(val) {
@@ -1301,10 +1313,47 @@ function logAudit(userId, aksi, sheetTarget, rowIdTarget, alasanOrDetail) {
   }
 }
 
+/**
+ * Self-healing kolom tambahan pada TX_Paket_Progres agar kompatibel dengan spreadsheet lama.
+ * Menambahkan kolom kontrak & BAST di ujung kanan secara non-destruktif.
+ */
+var _EXEC_PAKET_COLS_CHECKED = false;
+function _ensurePaketProgresColumns(sheet) {
+  if (!sheet || _EXEC_PAKET_COLS_CHECKED) return;
+  _EXEC_PAKET_COLS_CHECKED = true;
+  try {
+    var cache = (typeof CacheService !== 'undefined' && CacheService) ? CacheService.getScriptCache() : null;
+    if (cache && cache.get('sikap_paket_cols_v2') === '1') return;
+
+    var lastCol = sheet.getLastColumn();
+    if (lastCol < 1) return;
+    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0] || [];
+    var extraCols = [
+      'NamaPaket', 'PPK', 'PIC_Kontrak', 'TglKontrak', 'TglMulai',
+      'TglSelesaiKontrak', 'TglTargetBAST', 'NomorBAST', 'TglBAST',
+      'EvidenceBAST', 'SumberDana', 'AdendumKe'
+    ];
+    var missing = [];
+    for (var i = 0; i < extraCols.length; i++) {
+      if (headers.indexOf(extraCols[i]) === -1) {
+        missing.push(extraCols[i]);
+      }
+    }
+    if (missing.length > 0) {
+      sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
+      applyFormalSheetFormatting(sheet, SHEET_TU.PAKET_PROGRES);
+    }
+    if (cache) { try { cache.put('sikap_paket_cols_v2', '1', 21600); } catch (eC) {} }
+  } catch (e) {
+    Logger.log('[_ensurePaketProgresColumns] ' + e.message);
+  }
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     sanitizeNamaPersonel: sanitizeNamaPersonel,
-    applyFormalSheetFormatting: applyFormalSheetFormatting
+    applyFormalSheetFormatting: applyFormalSheetFormatting,
+    _ensurePaketProgresColumns: _ensurePaketProgresColumns
   };
 }
 

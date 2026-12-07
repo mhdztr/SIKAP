@@ -872,6 +872,12 @@
             </span>
           </div>
           <div class="ctl-row">
+            <button type="button" class="btn-outline" onclick="_tuDownloadPaketTemplate()">
+              Template XLSX
+            </button>
+            <button type="button" class="btn-outline" onclick="_tuOpenImportPaketModal()">
+              Impor Excel
+            </button>
             <button type="button" class="btn-outline" onclick="_tuLoadPaket(true)">
               Muat Ulang
             </button>
@@ -908,6 +914,17 @@
               <input type="text" id="tu-paket-search" placeholder="Cari nama paket, rekanan..."
                 oninput="_tuFilterPaket()">
             </div>
+            <select id="tu-paket-filter-pic" class="ctl-select" onchange="_tuFilterPaket()">
+              <option value="ALL">Semua PIC / PPK</option>
+            </select>
+            <select id="tu-paket-filter-tenggat" class="ctl-select" onchange="_tuFilterPaket()">
+              <option value="ALL">Semua Tenggat</option>
+              <option value="TERLAMBAT">Terlambat</option>
+              <option value="KRITIS">Kritis (&le; 14 Hari)</option>
+              <option value="ON_TRACK">Sesuai Jadwal</option>
+              <option value="SELESAI_BAST">Selesai BAST</option>
+              <option value="TANPA_TARGET">Tanpa Target</option>
+            </select>
             <select id="tu-paket-filter-tahap" class="ctl-select" onchange="_tuFilterPaket()">
               <option value="ALL">Semua Tahap Pekerjaan</option>
               <option value="PERSIAPAN">Tahap 1: Persiapan</option>
@@ -1078,8 +1095,8 @@
                   placeholder="Pilih dari daftar atau ketik nama paket..." required oninput="_tuOnPaketNameSelect()">
                 <datalist id="tu-pkt-nama-list"></datalist>
               </div>
-              <div class="form-split-grid" style="margin-bottom:0;">
-                <div class="form-grp" style="margin-bottom:0;">
+              <div class="form-split-grid">
+                <div class="form-grp">
                   <label for="tu-pkt-tahap">Tahap Pekerjaan <span style="color:var(--n-crit)">*</span></label>
                   <select id="tu-pkt-tahap" required onchange="_tuOnPaketTahapChange()">
                     <option value="PERSIAPAN">Tahap 1: Persiapan (Penyusunan Spek / HPS)</option>
@@ -1090,7 +1107,7 @@
                     <option value="SELESAI">Tahap 6: Pekerjaan Selesai &amp; Lunas 100%</option>
                   </select>
                 </div>
-                <div class="form-grp" style="margin-bottom:0;">
+                <div class="form-grp">
                   <label for="tu-pkt-divisi">Unit Kerja Pelaksana</label>
                   <select id="tu-pkt-divisi">
                     <option value="DIV-TU">Subbag Tata Usaha</option>
@@ -1103,9 +1120,35 @@
                   </select>
                 </div>
               </div>
+              <div class="form-split-grid">
+                <div class="form-grp">
+                  <label for="tu-pkt-pic">PIC Pengelola Kontrak</label>
+                  <input type="text" id="tu-pkt-pic" placeholder="Contoh: Pak Hamzah / Pak Oji">
+                </div>
+                <div class="form-grp">
+                  <label for="tu-pkt-ppk">Pejabat Pembuat Komitmen (PPK)</label>
+                  <input type="text" id="tu-pkt-ppk" placeholder="Contoh: Pak Nanang">
+                </div>
+              </div>
+              <div class="form-split-grid" style="margin-bottom:0;">
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="tu-pkt-sumber-dana">Sumber Dana</label>
+                  <select id="tu-pkt-sumber-dana">
+                    <option value="">— Pilih Sumber Dana —</option>
+                    <option value="RM">Rupiah Murni (RM)</option>
+                    <option value="PNBP">PNBP</option>
+                    <option value="ABT">Anggaran Belanja Tambahan (ABT)</option>
+                    <option value="HIBAH">Hibah / Lainnya</option>
+                  </select>
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="tu-pkt-adendum">Adendum Kontrak Ke-</label>
+                  <input type="number" id="tu-pkt-adendum" min="0" step="1" value="0" class="tnum">
+                </div>
+              </div>
             </div>
 
-            <!-- Seksi 2: Informasi Kontrak & Nilai Finansial -->
+            <!-- Seksi 2: Informasi Kontrak, Jadwal & Nilai Finansial -->
             <div class="form-section-card is-white">
               <div class="form-section-hd">
                 <span class="form-section-title">
@@ -1117,7 +1160,7 @@
                     <line x1="16" y1="17" x2="8" y2="17"></line>
                     <polyline points="10 9 9 9 8 9"></polyline>
                   </svg>
-                  <span>Dokumen Kontrak &amp; Rekanan Penyedia</span>
+                  <span>Dokumen Kontrak, Jadwal, &amp; Rekanan</span>
                 </span>
                 <span class="form-section-badge">Komitmen Vendor</span>
               </div>
@@ -1133,9 +1176,60 @@
                   <input type="text" id="tu-pkt-rekanan" placeholder="Nama PT / CV Rekanan">
                 </div>
               </div>
-              <div class="form-grp" style="margin-bottom:0;">
+              <div class="form-grp">
                 <label for="tu-pkt-nilai">Nilai Kontrak (Rp)</label>
                 <input type="number" id="tu-pkt-nilai" min="0" step="1" placeholder="0" class="tnum">
+              </div>
+              <div class="form-split-grid">
+                <div class="form-grp">
+                  <label for="tu-pkt-tgl-kontrak">Tanggal Kontrak / SPK</label>
+                  <input type="date" id="tu-pkt-tgl-kontrak" class="tnum">
+                </div>
+                <div class="form-grp">
+                  <label for="tu-pkt-tgl-mulai">Tanggal Mulai (SPMK)</label>
+                  <input type="date" id="tu-pkt-tgl-mulai" class="tnum">
+                </div>
+              </div>
+              <div class="form-split-grid" style="margin-bottom:0;">
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="tu-pkt-tgl-selesai">Tanggal Selesai Kontrak</label>
+                  <input type="date" id="tu-pkt-tgl-selesai" class="tnum">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="tu-pkt-tgl-target-bast">Target Tanggal BAST</label>
+                  <input type="date" id="tu-pkt-tgl-target-bast" class="tnum">
+                </div>
+              </div>
+            </div>
+
+            <!-- Seksi 2b: Serah Terima Pekerjaan (BAST) -->
+            <div class="form-section-card is-white" id="tu-pkt-bast-section">
+              <div class="form-section-hd">
+                <span class="form-section-title">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                  </svg>
+                  <span>Berita Acara Serah Terima (BAST)</span>
+                </span>
+                <span class="form-section-badge">Wajib saat BAST/Selesai</span>
+              </div>
+              <div class="form-split-grid">
+                <div class="form-grp">
+                  <label for="tu-pkt-no-bast">Nomor BAST <span id="tu-pkt-bast-no-req" class="n-hidden"
+                      style="color:var(--n-crit)">*</span></label>
+                  <input type="text" id="tu-pkt-no-bast" placeholder="Contoh: BAST/112/POA/XII/2026">
+                </div>
+                <div class="form-grp">
+                  <label for="tu-pkt-tgl-bast">Tanggal BAST <span id="tu-pkt-bast-tgl-req" class="n-hidden"
+                      style="color:var(--n-crit)">*</span></label>
+                  <input type="date" id="tu-pkt-tgl-bast" class="tnum">
+                </div>
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="tu-pkt-evidence-bast">Tautan Dokumen BAST (Drive URL)</label>
+                <input type="url" id="tu-pkt-evidence-bast" placeholder="https://drive.google.com/file/d/...">
               </div>
             </div>
 
@@ -1180,6 +1274,56 @@
               </button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL IMPOR BATCH EXCEL KONTRAK ────────────────── -->
+    <div class="n-overlay n-hidden" id="modal-tu-paket-import">
+      <div class="n-modal n-modal-form n-modal-lg">
+        <div class="modal-hd-bar">
+          <div>
+            <h2>Impor Data Kontrak &amp; BAST dari Excel</h2>
+            <div class="modal-hd-sub">Unggah rekap kontrak (.xlsx, .xls, .csv) untuk memperbarui monitoring paket hingga BAST</div>
+          </div>
+          <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-tu-paket-import')"
+            aria-label="Tutup">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="n-modal-form-scroll">
+          <div id="tu-pkt-import-msg" class="n-msg"></div>
+          <div class="form-section-card">
+            <div class="form-split-grid">
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="tu-pkt-import-file">Pilih File Excel / CSV</label>
+                <input type="file" id="tu-pkt-import-file" accept=".xlsx,.xls,.csv" onchange="_tuHandlePaketImportFile(event)">
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="tu-pkt-import-mode">Mode Pembaruan Data</label>
+                <select id="tu-pkt-import-mode">
+                  <option value="UPSERT">Perbarui jika Kontrak/Paket sudah ada (Upsert)</option>
+                  <option value="APPEND_NEW_ONLY">Hanya Tambah Paket Baru (Lewati Duplikat)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="tu-pkt-import-summary" style="font-size:.8125rem; color:var(--n-text-secondary); margin-bottom:10px;"></div>
+          <div id="tu-pkt-import-preview" style="overflow-x:auto; max-height:280px; border:1px solid var(--n-border-hairline); border-radius:8px;"></div>
+
+          <div class="modal-foot-bar ctl-lg" style="margin-top:14px;">
+            <button type="button" class="btn-outline" onclick="_tuDownloadPaketTemplate()">Unduh Template XLSX</button>
+            <button type="button" class="btn-outline" onclick="closeModal('modal-tu-paket-import')">Tutup</button>
+            <button type="button" class="btn-primary" id="tu-pkt-import-btn-submit" onclick="_tuExecutePaketImport()" disabled>
+              Proses &amp; Simpan ke Database
+            </button>
+          </div>
         </div>
       </div>
     </div>

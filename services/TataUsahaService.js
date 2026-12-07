@@ -1221,6 +1221,105 @@ function tataUsaha_anulirPegawai(token, params) {
 var _TU_TAHAP_PAKET = ['PERSIAPAN', 'PEMILIHAN', 'KONTRAK', 'PELAKSANAAN', 'BAST', 'SELESAI'];
 
 /**
+ * Normalisasi variasi teks tahap pengadaan (termasuk label Excel manual) ke token baku.
+ */
+function _tuNormalizeTahapPaket(raw) {
+  var t = String(raw || '').toUpperCase().trim();
+  if (!t) return 'PERSIAPAN';
+  if (/SELESAI|LUNAS|TUNTAS|100/.test(t)) return 'SELESAI';
+  if (/BAST|SERAH\s*TERIMA|PHO|FHO/.test(t)) return 'BAST';
+  if (/PELAKSANAAN|BERJALAN|PROGRES|KONSTRUKSI|PENGIRIMAN/.test(t)) return 'PELAKSANAAN';
+  if (/KONTRAK|SPK|SPPBJ|PERJANJIAN/.test(t)) return 'KONTRAK';
+  if (/PEMILIHAN|TENDER|LELANG|KATALOG|PENGADAAN\s*LANGSUNG|SELEKSI/.test(t)) return 'PEMILIHAN';
+  if (/PERSIAPAN|RUP|HPS|SPEK|PERENCANAAN/.test(t)) return 'PERSIAPAN';
+  return _TU_TAHAP_PAKET.indexOf(t) !== -1 ? t : 'PERSIAPAN';
+}
+
+/**
+ * Normalisasi berbagai format tanggal (Date object, ISO, DD/MM/YYYY, DD-MM-YYYY) ke yyyy-MM-dd.
+ */
+function _tuNormalizeIsoDate(raw) {
+  if (!raw && raw !== 0) return '';
+  if (Object.prototype.toString.call(raw) === '[object Date]') {
+    if (isNaN(raw.getTime())) return '';
+    if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.formatDate === 'function') {
+      return Utilities.formatDate(raw, 'GMT+7', 'yyyy-MM-dd');
+    }
+    var y = raw.getFullYear();
+    var m = raw.getMonth() + 1;
+    var d = raw.getDate();
+    return y + '-' + (m < 10 ? '0' + m : m) + '-' + (d < 10 ? '0' + d : d);
+  }
+  var s = String(raw).trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
+  var dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    var dd = ('0' + parseInt(dmy[1], 10)).slice(-2);
+    var mm = ('0' + parseInt(dmy[2], 10)).slice(-2);
+    var yyyy = dmy[3];
+    var dt = new Date(yyyy + '-' + mm + '-' + dd + 'T00:00:00');
+    if (!isNaN(dt.getTime())) return yyyy + '-' + mm + '-' + dd;
+  }
+  var parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return _tuNormalizeIsoDate(parsed);
+  }
+  return '';
+}
+
+function _tuGetKontrakCriticalDays() {
+  try {
+    if (typeof readOpsiRows === 'function') {
+      var rows = readOpsiRows();
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (String(r['Kode'] || '').toUpperCase() === 'KONTRAK_KRITIS_HARI' &&
+            String(r['Aktif'] || 'true').toLowerCase() !== 'false') {
+          var v = parseInt(r['Label'] || r['LabelTampil'], 10);
+          if (!isNaN(v) && v > 0) return v;
+        }
+      }
+    }
+  } catch (e) {}
+  return 14;
+}
+
+/**
+ * Menghitung sisa hari & status tenggat kontrak menuju target BAST / selesai kontrak.
+ */
+function _tuComputeKontrakDeadline(row, criticalDays, todayDate) {
+  var crit = Number(criticalDays) > 0 ? Number(criticalDays) : 14;
+  var now = todayDate instanceof Date && !isNaN(todayDate.getTime()) ? todayDate : new Date();
+  var tahap = String((row && row['TahapPekerjaan']) || '').toUpperCase().trim();
+  var noBast = String((row && row['NomorBAST']) || '').trim();
+  var tglBast = _tuNormalizeIsoDate(row && row['TglBAST']);
+
+  if (tahap === 'SELESAI' || (tahap === 'BAST' && noBast && tglBast)) {
+    return { sisaHari: null, statusTenggat: 'SELESAI_BAST', statusTenggatLabel: 'Selesai BAST' };
+  }
+
+  var targetStr = _tuNormalizeIsoDate(row && row['TglTargetBAST']) ||
+                  _tuNormalizeIsoDate(row && row['TglSelesaiKontrak']);
+  if (!targetStr) {
+    return { sisaHari: null, statusTenggat: 'TANPA_TARGET', statusTenggatLabel: 'Jadwal Belum Diisi' };
+  }
+
+  var parts = targetStr.split('-');
+  var tMidnight = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10)).getTime();
+  var nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var sisa = Math.round((tMidnight - nowMidnight) / 86400000);
+
+  if (sisa < 0) {
+    return { sisaHari: sisa, statusTenggat: 'TERLAMBAT', statusTenggatLabel: 'Terlambat ' + Math.abs(sisa) + ' hari' };
+  }
+  if (sisa <= crit) {
+    return { sisaHari: sisa, statusTenggat: 'KRITIS', statusTenggatLabel: 'Kritis (H-' + sisa + ')' };
+  }
+  return { sisaHari: sisa, statusTenggat: 'ON_TRACK', statusTenggatLabel: 'Sesuai Jadwal (H-' + sisa + ')' };
+}
+
+/**
  * Mengambil ringkasan & riwayat progres paket pengadaan.
  * @param {string} token
  * @param {Object} filter
@@ -1231,7 +1330,10 @@ function tataUsaha_getPaket(token, filter) {
     _tuAssertRead(session);
 
     var sheet = openTuSheet(SHEET_TU.PAKET_PROGRES);
+    if (typeof _ensurePaketProgresColumns === 'function') _ensurePaketProgresColumns(sheet);
     var rows = sheetToObjects(sheet);
+    var criticalDays = _tuGetKontrakCriticalDays();
+    var today = new Date();
 
     var activeRows = rows.filter(function (r) {
       return String(r['Status']) === ROW_STATUS.ACTIVE;
@@ -1240,11 +1342,29 @@ function tataUsaha_getPaket(token, filter) {
     var totalNilaiKontrak = 0;
     var totalRealisasiKeu = 0;
     var totalProgresFisik = 0;
+    var selesaiBastCount = 0;
+    var terlambatCount = 0;
+    var kritisCount = 0;
+    var onTrackCount = 0;
+    var adendumCount = 0;
+    var picSeen = {};
 
     activeRows.forEach(function (r) {
       totalNilaiKontrak += _num(r['NilaiKontrak']);
       totalRealisasiKeu += _num(r['RealisasiKeuangan']);
       totalProgresFisik += _num(r['ProgresFisikPct']);
+      if ((parseInt(r['AdendumKe'], 10) || 0) > 0) adendumCount++;
+
+      var pic = String(r['PIC_Kontrak'] || '').trim();
+      var ppk = String(r['PPK'] || '').trim();
+      if (pic) picSeen[pic] = true;
+      if (ppk) picSeen[ppk] = true;
+
+      var dl = _tuComputeKontrakDeadline(r, criticalDays, today);
+      if (dl.statusTenggat === 'SELESAI_BAST') selesaiBastCount++;
+      else if (dl.statusTenggat === 'TERLAMBAT') terlambatCount++;
+      else if (dl.statusTenggat === 'KRITIS') kritisCount++;
+      else if (dl.statusTenggat === 'ON_TRACK') onTrackCount++;
     });
 
     var avgProgresFisik = activeRows.length > 0
@@ -1255,6 +1375,7 @@ function tataUsaha_getPaket(token, filter) {
     var history = rows.slice().sort(function (a, b) {
       return new Date(b['Timestamp'] || 0) - new Date(a['Timestamp'] || 0);
     }).map(function (r) {
+      var dl = _tuComputeKontrakDeadline(r, criticalDays, today);
       return {
         rowId: String(r['RowID'] || ''),
         periode: String(r['Periode'] || ''),
@@ -1269,11 +1390,29 @@ function tataUsaha_getPaket(token, filter) {
         realisasiKeuangan: _num(r['RealisasiKeuangan']),
         kendala: String(r['KendalaKeterangan'] || ''),
         evidenceUrl: String(r['EvidenceUrl'] || ''),
+        ppk: String(r['PPK'] || ''),
+        picKontrak: String(r['PIC_Kontrak'] || ''),
+        tglKontrak: _tuNormalizeIsoDate(r['TglKontrak']),
+        tglMulai: _tuNormalizeIsoDate(r['TglMulai']),
+        tglSelesaiKontrak: _tuNormalizeIsoDate(r['TglSelesaiKontrak']),
+        tglTargetBAST: _tuNormalizeIsoDate(r['TglTargetBAST']),
+        nomorBAST: String(r['NomorBAST'] || ''),
+        tglBAST: _tuNormalizeIsoDate(r['TglBAST']),
+        evidenceBAST: String(r['EvidenceBAST'] || ''),
+        sumberDana: String(r['SumberDana'] || ''),
+        adendumKe: parseInt(r['AdendumKe'], 10) || 0,
+        sisaHariKontrak: dl.sisaHari,
+        statusTenggat: dl.statusTenggat,
+        statusTenggatLabel: dl.statusTenggatLabel,
         status: String(r['Status'] || ''),
         supersedesRowId: String(r['SupersedesRowID'] || ''),
         submittedBy: String(r['SubmittedBy'] || ''),
         timestamp: r['Timestamp'] instanceof Date ? r['Timestamp'].toISOString() : String(r['Timestamp'] || '')
       };
+    });
+
+    var picOptions = Object.keys(picSeen).sort(function (a, b) {
+      return a.localeCompare(b);
     });
 
     return {
@@ -1283,6 +1422,13 @@ function tataUsaha_getPaket(token, filter) {
         totalNilaiKontrak: totalNilaiKontrak,
         totalRealisasiKeu: totalRealisasiKeu,
         avgProgresFisik: avgProgresFisik,
+        selesaiBastCount: selesaiBastCount,
+        terlambatCount: terlambatCount,
+        kritisCount: kritisCount,
+        onTrackCount: onTrackCount,
+        adendumCount: adendumCount,
+        criticalDays: criticalDays,
+        picOptions: picOptions,
         items: history
       }
     };
@@ -1321,6 +1467,18 @@ function tataUsaha_submitPaket(token, payload) {
     var rekanan = String(payload.rekanan || '').trim();
     var nilaiKontrak = Number(payload.nilaiKontrak) || 0;
     var realisasiKeuangan = Number(payload.realisasiKeuangan) || 0;
+    var ppk = String(payload.ppk || '').trim();
+    var picKontrak = String(payload.picKontrak || '').trim();
+    var tglKontrak = _tuNormalizeIsoDate(payload.tglKontrak);
+    var tglMulai = _tuNormalizeIsoDate(payload.tglMulai);
+    var tglSelesaiKontrak = _tuNormalizeIsoDate(payload.tglSelesaiKontrak);
+    var tglTargetBAST = _tuNormalizeIsoDate(payload.tglTargetBAST);
+    var nomorBAST = String(payload.nomorBAST || '').trim();
+    var tglBAST = _tuNormalizeIsoDate(payload.tglBAST);
+    var evidenceBAST = String(payload.evidenceBAST || '').trim();
+    var sumberDana = String(payload.sumberDana || '').trim().toUpperCase();
+    var adendumKe = parseInt(payload.adendumKe, 10);
+    if (isNaN(adendumKe) || adendumKe < 0) adendumKe = 0;
 
     if (nilaiKontrak < 0 || realisasiKeuangan < 0) {
       throw new Error('Nilai Kontrak dan Realisasi Keuangan tidak boleh bernilai negatif.');
@@ -1336,8 +1494,18 @@ function tataUsaha_submitPaket(token, payload) {
     if (nilaiKontrak > 0 && realisasiKeuangan > nilaiKontrak) {
       throw new Error('Realisasi Keuangan tidak boleh melebihi Nilai Kontrak.');
     }
+    if (tglMulai && tglSelesaiKontrak && tglSelesaiKontrak < tglMulai) {
+      throw new Error('Tanggal Selesai Kontrak tidak boleh lebih awal dari Tanggal Mulai.');
+    }
+    if (tahap === 'BAST' || tahap === 'SELESAI') {
+      if (!nomorBAST) throw new Error('Nomor BAST wajib diisi untuk tahap ' + tahap + '.');
+      if (!tglBAST) throw new Error('Tanggal BAST wajib diisi untuk tahap ' + tahap + '.');
+    }
     if (tahap === 'SELESAI' && progresFisik < 100) {
       throw new Error('Paket berstatus SELESAI wajib memiliki progres fisik 100%.');
+    }
+    if (evidenceBAST && !/^https?:\/\/\S+/i.test(evidenceBAST)) {
+      throw new Error('Tautan Dokumen BAST harus berupa URL valid (http:// atau https://).');
     }
 
     var lock = LockService.getScriptLock();
@@ -1345,6 +1513,7 @@ function tataUsaha_submitPaket(token, payload) {
 
     try {
       var sheet = openTuSheet(SHEET_TU.PAKET_PROGRES);
+      if (typeof _ensurePaketProgresColumns === 'function') _ensurePaketProgresColumns(sheet);
       var rows = sheetToObjects(sheet);
       var periode = String(payload.periode || getCurrentPeriode()).trim();
       var ts = new Date();
@@ -1418,17 +1587,30 @@ function tataUsaha_submitPaket(token, payload) {
         ProgresFisikPct: progresFisik,
         RealisasiKeuangan: _num(payload.realisasiKeuangan),
         KendalaKeterangan: String(payload.kendala || '').trim(),
-        EvidenceUrl: String(payload.evidenceUrl || '').trim()
+        EvidenceUrl: String(payload.evidenceUrl || '').trim(),
+        PPK: ppk,
+        PIC_Kontrak: picKontrak,
+        TglKontrak: tglKontrak,
+        TglMulai: tglMulai,
+        TglSelesaiKontrak: tglSelesaiKontrak,
+        TglTargetBAST: tglTargetBAST,
+        NomorBAST: nomorBAST,
+        TglBAST: tglBAST,
+        EvidenceBAST: evidenceBAST,
+        SumberDana: sumberDana,
+        AdendumKe: adendumKe
       };
 
       appendRowData(sheet, newRow);
+      if (typeof bumpTxVersion === 'function') bumpTxVersion('PAKET_PROGRES');
 
       logAudit(session.userId, oldRowId ? 'UPDATE_PAKET_PROGRES' : 'SUBMIT_PAKET', 'TX_Paket_Progres', rowId, {
         oldRowId: oldRowId,
         paketId: paketId,
         tahap: tahap,
         namaPaket: namaPaket,
-        progresFisik: progresFisik
+        progresFisik: progresFisik,
+        nomorBAST: nomorBAST
       });
 
       return {
@@ -1444,6 +1626,245 @@ function tataUsaha_submitPaket(token, payload) {
     }
   } catch (e) {
     Logger.log('[tataUsaha_submitPaket] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Impor massal progres kontrak & BAST dari Excel/CSV (migrasi data Pak Hamzah).
+ * Menggunakan batch write Range.setValues() tunggal di dalam LockService.
+ *
+ * @param {string} token
+ * @param {{ rows: Array<Object>, mode?: string, sourceFileName?: string }} payload
+ */
+function tataUsaha_importPaketBatch(token, payload) {
+  try {
+    var session = _tuRequireSession(token);
+    _tuAssertWrite(session);
+
+    if (!payload || !Array.isArray(payload.rows) || payload.rows.length === 0) {
+      throw new Error('Tidak ada baris data kontrak untuk diimpor.');
+    }
+    if (payload.rows.length > 500) {
+      throw new Error('Maksimal 500 baris per sesi impor agar eksekusi tetap stabil.');
+    }
+
+    var mode = payload.mode === 'APPEND_NEW_ONLY' ? 'APPEND_NEW_ONLY' : 'UPSERT';
+    var sourceFileName = String(payload.sourceFileName || 'Excel_Kontrak').trim();
+
+    var lock = LockService.getScriptLock();
+    var locked = lock.waitLock(25000);
+    if (!locked) {
+      return { success: false, error: 'Sistem sedang memproses transaksi lain. Silakan coba beberapa detik lagi.' };
+    }
+
+    try {
+      var sheet = openTuSheet(SHEET_TU.PAKET_PROGRES);
+      if (typeof _ensurePaketProgresColumns === 'function') _ensurePaketProgresColumns(sheet);
+      var existingRows = sheetToObjects(sheet);
+      var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var colStatus = headers.indexOf('Status') + 1;
+
+      var activeByPaketId = {};
+      var activeByKontrak = {};
+      var activeByNama = {};
+
+      for (var i = 0; i < existingRows.length; i++) {
+        var er = existingRows[i];
+        if (String(er['Status']) !== ROW_STATUS.ACTIVE) continue;
+        var entry = { rowIdx: i + 2, rowId: String(er['RowID'] || ''), paketId: String(er['PaketID'] || '') };
+        if (entry.paketId) activeByPaketId[entry.paketId.toUpperCase()] = entry;
+        var nk = String(er['NomorKontrak'] || '').trim().toUpperCase();
+        if (nk) activeByKontrak[nk] = entry;
+        var nm = String(er['NamaPaket'] || '').trim().toLowerCase();
+        if (nm) activeByNama[nm] = entry;
+      }
+
+      var masterSheet = openTuSheet(SHEET_TU.MASTER_PAKET);
+      var masterRows = sheetToObjects(masterSheet);
+      var masterHeaders = masterSheet.getRange(1, 1, 1, masterSheet.getLastColumn()).getValues()[0];
+      var masterKnown = {};
+      for (var m = 0; m < masterRows.length; m++) {
+        var mpid = String(masterRows[m]['PaketID'] || '').trim().toUpperCase();
+        if (mpid) masterKnown[mpid] = true;
+      }
+
+      var ts = new Date();
+      var periodeDefault = getCurrentPeriode();
+      var yearNow = ts.getFullYear();
+
+      var toSupersede = [];
+      var newSheetRows = [];
+      var newMasterRows = [];
+      var inserted = 0;
+      var updated = 0;
+      var skipped = 0;
+      var warnings = [];
+      var errors = [];
+
+      for (var idx = 0; idx < payload.rows.length; idx++) {
+        var raw = payload.rows[idx] || {};
+        var lineNo = idx + 1;
+        var namaPaket = String(raw.namaPaket || '').trim();
+        if (!namaPaket) {
+          errors.push('Baris ' + lineNo + ': Nama paket kosong, dilewati.');
+          continue;
+        }
+
+        var tahap = _tuNormalizeTahapPaket(raw.tahap);
+        var noKontrak = String(raw.noKontrak || '').trim();
+        var rekanan = String(raw.rekanan || '').trim();
+        var nilaiKontrak = Math.max(0, _num(raw.nilaiKontrak));
+        var paguAnggaran = Math.max(0, _num(raw.paguAnggaran)) || nilaiKontrak;
+        var realisasiKeu = Math.max(0, _num(raw.realisasiKeuangan));
+        var progresFisik = Math.min(100, Math.max(0, _num(raw.progresFisik)));
+        if (tahap === 'SELESAI' && progresFisik < 100) {
+          progresFisik = 100;
+          warnings.push('Baris ' + lineNo + ' (' + namaPaket + '): Progres fisik disesuaikan ke 100% karena tahap SELESAI.');
+        }
+
+        var nomorBAST = String(raw.nomorBAST || '').trim();
+        var tglBAST = _tuNormalizeIsoDate(raw.tglBAST);
+        if ((tahap === 'BAST' || tahap === 'SELESAI') && (!nomorBAST || !tglBAST)) {
+          warnings.push('Baris ' + lineNo + ' (' + namaPaket + '): Tahap ' + tahap + ' namun Nomor/Tanggal BAST belum lengkap.');
+        }
+
+        var rawPaketId = String(raw.paketId || '').trim();
+        var matched = null;
+        if (rawPaketId && activeByPaketId[rawPaketId.toUpperCase()]) {
+          matched = activeByPaketId[rawPaketId.toUpperCase()];
+        } else if (noKontrak && activeByKontrak[noKontrak.toUpperCase()]) {
+          matched = activeByKontrak[noKontrak.toUpperCase()];
+        } else if (activeByNama[namaPaket.toLowerCase()]) {
+          matched = activeByNama[namaPaket.toLowerCase()];
+        }
+
+        var oldRowId = '';
+        var paketId = rawPaketId;
+        if (matched) {
+          if (mode === 'APPEND_NEW_ONLY') {
+            skipped++;
+            continue;
+          }
+          oldRowId = matched.rowId;
+          paketId = matched.paketId || paketId;
+          toSupersede.push(matched.rowIdx);
+          updated++;
+        } else {
+          inserted++;
+        }
+
+        if (!paketId) {
+          paketId = 'PKT-' + yearNow + '-' + Utilities.getUuid().substring(0, 5).toUpperCase();
+        }
+        var rowId = 'PKT-' + yearNow + '-' + Utilities.getUuid().substring(0, 8).toUpperCase();
+
+        var adendumKe = parseInt(raw.adendumKe, 10);
+        if (isNaN(adendumKe) || adendumKe < 0) adendumKe = 0;
+
+        var obj = {
+          RowID: rowId,
+          DivisiID: String(raw.divisiId || _TU_DIVISI_ID).trim(),
+          Periode: String(raw.periode || periodeDefault).trim(),
+          SubmittedBy: session.userId,
+          Timestamp: ts,
+          Status: ROW_STATUS.ACTIVE,
+          SupersedesRowID: oldRowId,
+          VoidReason: '',
+          VoidedBy: '',
+          VoidedAt: '',
+          PaketID: paketId,
+          NamaPaket: namaPaket,
+          TahapPekerjaan: tahap,
+          NilaiKontrak: nilaiKontrak,
+          RekananPenyedia: rekanan,
+          NomorKontrak: noKontrak,
+          ProgresFisikPct: progresFisik,
+          RealisasiKeuangan: realisasiKeu,
+          KendalaKeterangan: String(raw.kendala || '').trim(),
+          EvidenceUrl: String(raw.evidenceUrl || '').trim(),
+          PPK: String(raw.ppk || '').trim(),
+          PIC_Kontrak: String(raw.picKontrak || '').trim(),
+          TglKontrak: _tuNormalizeIsoDate(raw.tglKontrak),
+          TglMulai: _tuNormalizeIsoDate(raw.tglMulai),
+          TglSelesaiKontrak: _tuNormalizeIsoDate(raw.tglSelesaiKontrak),
+          TglTargetBAST: _tuNormalizeIsoDate(raw.tglTargetBAST),
+          NomorBAST: nomorBAST,
+          TglBAST: tglBAST,
+          EvidenceBAST: String(raw.evidenceBAST || '').trim(),
+          SumberDana: String(raw.sumberDana || '').trim().toUpperCase(),
+          AdendumKe: adendumKe
+        };
+
+        var rowArr = headers.map(function (h) {
+          var v = obj[h] !== undefined ? obj[h] : '';
+          return typeof _normalizeSikapWriteValue === 'function' ? _normalizeSikapWriteValue(h, v) : v;
+        });
+        newSheetRows.push(rowArr);
+
+        // Pastikan terdaftar di Master_Paket untuk kompatibilitas Radar POA
+        if (!masterKnown[paketId.toUpperCase()]) {
+          masterKnown[paketId.toUpperCase()] = true;
+          var mObj = {
+            PaketID: paketId,
+            NamaPaket: namaPaket,
+            DivisiID: obj.DivisiID,
+            TahunAnggaran: parseInt(raw.tahunAnggaran, 10) || yearNow,
+            PaguAnggaran: paguAnggaran,
+            JenisPengadaan: String(raw.jenisPengadaan || 'PENGADAAN_BARANG').trim().toUpperCase()
+          };
+          newMasterRows.push(masterHeaders.map(function (mh) {
+            return mObj[mh] !== undefined ? mObj[mh] : '';
+          }));
+        }
+
+        var regEntry = { rowIdx: -1, rowId: rowId, paketId: paketId };
+        activeByPaketId[paketId.toUpperCase()] = regEntry;
+        if (noKontrak) activeByKontrak[noKontrak.toUpperCase()] = regEntry;
+        activeByNama[namaPaket.toLowerCase()] = regEntry;
+      }
+
+      if (colStatus > 0) {
+        for (var s = 0; s < toSupersede.length; s++) {
+          if (toSupersede[s] > 1) {
+            sheet.getRange(toSupersede[s], colStatus).setValue(ROW_STATUS.SUPERSEDED);
+          }
+        }
+      }
+
+      if (newSheetRows.length > 0) {
+        sheet.getRange(sheet.getLastRow() + 1, 1, newSheetRows.length, headers.length).setValues(newSheetRows);
+      }
+      if (newMasterRows.length > 0) {
+        masterSheet.getRange(masterSheet.getLastRow() + 1, 1, newMasterRows.length, masterHeaders.length).setValues(newMasterRows);
+      }
+      if (typeof bumpTxVersion === 'function') bumpTxVersion('PAKET_PROGRES');
+
+      logAudit(session.userId, 'IMPORT_PAKET_BATCH', 'TX_Paket_Progres', sourceFileName, {
+        mode: mode,
+        inserted: inserted,
+        updated: updated,
+        skipped: skipped,
+        errorCount: errors.length
+      });
+
+      return {
+        success: true,
+        data: {
+          inserted: inserted,
+          updated: updated,
+          skipped: skipped,
+          warnings: warnings,
+          errors: errors
+        },
+        message: 'Impor kontrak selesai: ' + inserted + ' paket baru, ' + updated + ' diperbarui' +
+          (skipped > 0 ? (', ' + skipped + ' dilewati') : '') + '.'
+      };
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (e) {
+    Logger.log('[tataUsaha_importPaketBatch] ' + e.message);
     return { success: false, error: e.message };
   }
 }
@@ -2749,7 +3170,13 @@ if (typeof module !== 'undefined' && module.exports) {
     validatePegawaiMasterPayload: validatePegawaiMasterPayload,
     _inferStatusPenempatanSikap: _inferStatusPenempatanSikap,
     _resolveKategoriRumpunSikap: _resolveKategoriRumpunSikap,
-    _normalizeStandarGroupSikap: _normalizeStandarGroupSikap
+    _normalizeStandarGroupSikap: _normalizeStandarGroupSikap,
+    _tuNormalizeTahapPaket: _tuNormalizeTahapPaket,
+    _tuNormalizeIsoDate: _tuNormalizeIsoDate,
+    _tuComputeKontrakDeadline: _tuComputeKontrakDeadline,
+    tataUsaha_getPaket: tataUsaha_getPaket,
+    tataUsaha_submitPaket: tataUsaha_submitPaket,
+    tataUsaha_importPaketBatch: tataUsaha_importPaketBatch
   };
 }
 

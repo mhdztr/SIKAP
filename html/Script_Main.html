@@ -7101,6 +7101,44 @@
     if (elRealisasi) elRealisasi.textContent = _formatRupiah(d.totalRealisasiKeu || 0);
     if (elBadge) elBadge.textContent = (d.totalPaket || 0) + ' paket';
 
+    var elTotalSub = document.getElementById('tu-paket-kpi-total-sub');
+    var elKontrakSub = document.getElementById('tu-paket-kpi-kontrak-sub');
+    var elProgresSub = document.getElementById('tu-paket-kpi-progres-sub');
+    var elRealisasiSub = document.getElementById('tu-paket-kpi-realisasi-sub');
+    if (elTotalSub) {
+      elTotalSub.style.display = '';
+      elTotalSub.textContent = (d.selesaiBastCount || 0) + ' selesai BAST · ' + (d.adendumCount || 0) + ' adendum';
+    }
+    if (elKontrakSub) {
+      elKontrakSub.style.display = '';
+      var pctKeu = (d.totalNilaiKontrak > 0) ? Math.round((d.totalRealisasiKeu / d.totalNilaiKontrak) * 1000) / 10 : 0;
+      elKontrakSub.textContent = 'Realisasi ' + pctKeu + '% dari nilai kontrak';
+    }
+    if (elProgresSub) {
+      elProgresSub.style.display = '';
+      var terlambat = d.terlambatCount || 0;
+      var kritis = d.kritisCount || 0;
+      elProgresSub.textContent = terlambat + ' terlambat · ' + kritis + ' kritis (<= ' + (d.criticalDays || 14) + ' hr)';
+      elProgresSub.style.color = terlambat > 0 ? 'var(--n-crit)' : (kritis > 0 ? 'var(--n-warn)' : '');
+    }
+    if (elRealisasiSub) {
+      elRealisasiSub.style.display = '';
+      elRealisasiSub.textContent = 'Sisa kontrak ' + _formatRupiah(Math.max(0, (d.totalNilaiKontrak || 0) - (d.totalRealisasiKeu || 0)));
+    }
+
+    var selPic = document.getElementById('tu-paket-filter-pic');
+    if (selPic) {
+      var prevPic = selPic.value || 'ALL';
+      var picOpts = '<option value="ALL">Semua PIC / PPK</option>';
+      (d.picOptions || []).forEach(function (p) {
+        picOpts += '<option value="' + _esc(p) + '">' + _esc(p) + '</option>';
+      });
+      selPic.innerHTML = picOpts;
+      if (prevPic && Array.isArray(d.picOptions) && d.picOptions.indexOf(prevPic) !== -1) {
+        selPic.value = prevPic;
+      }
+    }
+
     // Kalkulasi & perbarui live counter di tiap kartu tahapan workflow pipeline (Opsi 2)
     var counts = {
       ALL: 0,
@@ -7192,8 +7230,12 @@
   function _tuFilterPaket() {
     if (!_TU.paketData || !_TU.paketData.items) return;
     var selTahap = document.getElementById('tu-paket-filter-tahap');
+    var selPic = document.getElementById('tu-paket-filter-pic');
+    var selTenggat = document.getElementById('tu-paket-filter-tenggat');
     var searchInput = document.getElementById('tu-paket-search');
     var tahap = selTahap ? selTahap.value : 'ALL';
+    var picFilter = selPic ? selPic.value : 'ALL';
+    var tenggatFilter = selTenggat ? selTenggat.value : 'ALL';
     var statusSeg = _TU.paketSeg || 'ALL';
     var q = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
@@ -7204,10 +7246,15 @@
       if (statusSeg === 'AKTIF' && (it.tahap === 'SELESAI' || it.status === 'VOID')) return false;
       if (statusSeg === 'SELESAI' && it.tahap !== 'SELESAI') return false;
       if (tahap !== 'ALL' && it.tahap !== tahap) return false;
+      if (picFilter !== 'ALL' && it.picKontrak !== picFilter && it.ppk !== picFilter) return false;
+      if (tenggatFilter !== 'ALL' && it.statusTenggat !== tenggatFilter) return false;
       if (q) {
         var match = (it.namaPaket && it.namaPaket.toLowerCase().indexOf(q) !== -1) ||
           (it.rekanan && it.rekanan.toLowerCase().indexOf(q) !== -1) ||
           (it.noKontrak && it.noKontrak.toLowerCase().indexOf(q) !== -1) ||
+          (it.nomorBAST && it.nomorBAST.toLowerCase().indexOf(q) !== -1) ||
+          (it.picKontrak && it.picKontrak.toLowerCase().indexOf(q) !== -1) ||
+          (it.ppk && it.ppk.toLowerCase().indexOf(q) !== -1) ||
           (it.divisiId && it.divisiId.toLowerCase().indexOf(q) !== -1);
         if (!match) return false;
       }
@@ -7290,16 +7337,22 @@
       fields: [
         ['Nama Paket', '<strong>' + _esc(it.namaPaket || '—') + '</strong>'],
         ['Divisi Pengampu', _esc(divLabel)],
+        ['PIC Kontrak / PPK', _esc((it.picKontrak || '—') + (it.ppk ? (' / PPK: ' + it.ppk) : ''))],
+        ['Sumber Dana & Adendum', _esc((it.sumberDana || '—') + (it.adendumKe > 0 ? (' · Adendum ke-' + it.adendumKe) : ''))],
         ['Periode', _esc(it.periode || '—')],
         ['Tahap Saat Ini', _esc(it.tahap || '—')],
         ['Rekanan / Penyedia', _esc(it.rekanan || '—')],
         ['Nomor Kontrak / SPK', '<span class="tnum" style="font-family:monospace;">' + _esc(it.noKontrak || '—') + '</span>'],
+        ['Tanggal Kontrak / Mulai / Selesai', _esc((it.tglKontrak || '—') + ' · ' + (it.tglMulai || '—') + ' s.d. ' + (it.tglSelesaiKontrak || '—'))],
+        ['Target BAST & Status Tenggat', _esc((it.tglTargetBAST || '—') + ' (' + (it.statusTenggatLabel || '—') + ')')],
+        ['Nomor & Tanggal BAST', '<span class="tnum" style="font-family:monospace;">' + _esc(it.nomorBAST || '—') + '</span>' + (it.tglBAST ? (' · ' + _esc(it.tglBAST)) : '')],
         ['Nilai Kontrak', '<strong class="tnum">' + _formatRupiah(it.nilaiKontrak || 0) + '</strong>'],
         ['Progres Fisik', '<strong class="tnum">' + pct + '%</strong>'],
         ['Realisasi Keuangan', '<strong class="tnum">' + _formatRupiah(it.realisasiKeuangan || 0) + '</strong>'],
         ['Sisa Nilai Kontrak', '<span class="tnum">' + _formatRupiah(Math.max(0, (Number(it.nilaiKontrak) || 0) - (Number(it.realisasiKeuangan) || 0))) + '</span>'],
+        ['Dokumen BAST', it.evidenceBAST ? '<a href="' + _esc(it.evidenceBAST) + '" target="_blank" rel="noopener noreferrer" style="color:var(--n-primary);word-break:break-all;">' + _esc(it.evidenceBAST) + '</a>' : '—'],
         ['Dokumen Evidence', it.evidenceUrl ? '<a href="' + _esc(it.evidenceUrl) + '" target="_blank" rel="noopener noreferrer" style="color:var(--n-primary);word-break:break-all;">' + _esc(it.evidenceUrl) + '</a>' : '—'],
-        ['Keterangan / Catatan', _esc(it.catatan || it.keterangan || '—')],
+        ['Keterangan / Catatan', _esc(it.kendala || it.catatan || it.keterangan || '—')],
         ['Diperbarui', _esc(it.timestamp ? new Date(it.timestamp).toLocaleString('id-ID') : '—')]
       ],
       actionsHtml: actHtml
@@ -7344,11 +7397,11 @@
     var h = '<table class="n-table" style="width:100%;">' +
       '<thead>' +
       '<tr>' +
-      '<th>Paket &amp; Divisi</th>' +
-      '<th>Tahap</th>' +
-      '<th>Rekanan &amp; No. Kontrak</th>' +
+      '<th>Paket &amp; PIC</th>' +
+      '<th>Tahap &amp; Tenggat BAST</th>' +
+      '<th>Rekanan, Kontrak, &amp; BAST</th>' +
       '<th style="text-align:right;">Nilai Kontrak</th>' +
-      '<th style="width:130px;">Progres Fisik</th>' +
+      '<th style="width:120px;">Progres Fisik</th>' +
       '<th style="text-align:right;">Realisasi Keu</th>' +
       '<th>Evidence</th>' +
       '<th style="text-align:center;">Aksi</th>' +
@@ -7362,13 +7415,32 @@
       var divLabel = divisiLabels[it.divisiId] || it.divisiId;
       var pct = Math.min(Math.max(Number(it.progresFisik) || 0, 0), 100);
 
-      var evBtn = it.evidenceUrl
-        ? '<a href="' + _esc(it.evidenceUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-ghost" style="padding:4px 8px; font-size:.75rem;" title="Buka Dokumen">' +
+      var tenggatCls = it.statusTenggat === 'TERLAMBAT'
+        ? 'background:#fee2e2; color:#b91c1c;'
+        : (it.statusTenggat === 'KRITIS'
+          ? 'background:#fef3c7; color:#b45309;'
+          : (it.statusTenggat === 'SELESAI_BAST'
+            ? 'background:#d1fae5; color:#065f46;'
+            : 'background:rgba(100,116,139,0.12); color:#475569;'));
+      var badgeTenggat = '<span class="badge" style="margin-top:4px; ' + tenggatCls + '">' + _esc(it.statusTenggatLabel || 'Jadwal Belum Diisi') + '</span>';
+
+      var picSub = [];
+      if (it.picKontrak) picSub.push('PIC: ' + it.picKontrak);
+      if (it.ppk) picSub.push('PPK: ' + it.ppk);
+      var picLine = picSub.length ? (' · ' + picSub.join(' · ')) : '';
+
+      var bastLine = it.nomorBAST
+        ? ('<div style="font-size:.75rem; color:#065f46; font-family:monospace;">BAST: ' + _esc(it.nomorBAST) + (it.tglBAST ? (' (' + _esc(it.tglBAST) + ')') : '') + '</div>')
+        : (it.tglTargetBAST ? ('<div style="font-size:.75rem; color:var(--n-text-muted);">Target BAST: ' + _esc(it.tglTargetBAST) + '</div>') : '');
+
+      var evLink = it.evidenceBAST || it.evidenceUrl;
+      var evBtn = evLink
+        ? '<a href="' + _esc(evLink) + '" target="_blank" rel="noopener noreferrer" class="btn-ghost" style="padding:4px 8px; font-size:.75rem;" title="Buka Dokumen">' +
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>' +
         '<polyline points="15 3 21 3 21 9"></polyline>' +
         '<line x1="10" y1="14" x2="21" y2="3"></line>' +
-        '</svg> Link' +
+        '</svg> ' + (it.evidenceBAST ? 'BAST' : 'Link') +
         '</a>'
         : '<span style="color:var(--n-text-muted); font-size:.75rem;">—</span>';
 
@@ -7398,12 +7470,13 @@
       h += '<tr class="n-row-clickable" tabindex="0" style="' + rowStyle + '" onclick="_rowSafeClick(event, function(){ _tuOpenPaketDetail(\'' + rowEsc + '\'); })">' +
         '<td>' +
         '<div style="font-weight:600; color:var(--n-text-primary);">' + _esc(it.namaPaket) + '</div>' +
-        '<div style="font-size:.75rem; color:var(--n-text-muted);">' + _esc(divLabel) + (it.periode ? ' &bull; ' + _esc(it.periode) : '') + '</div>' +
+        '<div style="font-size:.75rem; color:var(--n-text-muted);">' + _esc(divLabel + picLine) + '</div>' +
         '</td>' +
-        '<td>' + badgeTahap + (isVoid ? ' <span class="badge" style="background:#fee2e2; color:#b91c1c;">VOID</span>' : '') + '</td>' +
+        '<td><div>' + badgeTahap + (isVoid ? ' <span class="badge" style="background:#fee2e2; color:#b91c1c;">VOID</span>' : '') + '</div><div>' + badgeTenggat + '</div></td>' +
         '<td>' +
         '<div style="font-size:.8125rem; font-weight:500;">' + _esc(it.rekanan || '—') + '</div>' +
         '<div style="font-size:.75rem; color:var(--n-text-muted); font-family:monospace;">' + _esc(it.noKontrak || '—') + '</div>' +
+        bastLine +
         '</td>' +
         '<td style="text-align:right;" class="tnum font-medium">' + _formatRupiah(it.nilaiKontrak) + '</td>' +
         '<td>' +
@@ -7454,9 +7527,20 @@
         var elNama = document.getElementById('tu-pkt-nama');
         var elTahap = document.getElementById('tu-pkt-tahap');
         var elDivisi = document.getElementById('tu-pkt-divisi');
+        var elPic = document.getElementById('tu-pkt-pic');
+        var elPpk = document.getElementById('tu-pkt-ppk');
+        var elSumber = document.getElementById('tu-pkt-sumber-dana');
+        var elAdendum = document.getElementById('tu-pkt-adendum');
         var elKontrak = document.getElementById('tu-pkt-no-kontrak');
         var elRekanan = document.getElementById('tu-pkt-rekanan');
         var elNilai = document.getElementById('tu-pkt-nilai');
+        var elTglKontrak = document.getElementById('tu-pkt-tgl-kontrak');
+        var elTglMulai = document.getElementById('tu-pkt-tgl-mulai');
+        var elTglSelesai = document.getElementById('tu-pkt-tgl-selesai');
+        var elTglTargetBast = document.getElementById('tu-pkt-tgl-target-bast');
+        var elNoBast = document.getElementById('tu-pkt-no-bast');
+        var elTglBast = document.getElementById('tu-pkt-tgl-bast');
+        var elEvBast = document.getElementById('tu-pkt-evidence-bast');
         var elProgres = document.getElementById('tu-pkt-progres-fisik');
         var elRealisasi = document.getElementById('tu-pkt-realisasi-keu');
         var elEvidence = document.getElementById('tu-pkt-evidence');
@@ -7465,9 +7549,20 @@
         if (elNama) elNama.value = target.namaPaket || '';
         if (elTahap) elTahap.value = target.tahap || 'PERSIAPAN';
         if (elDivisi) elDivisi.value = target.divisiId || 'DIV-TU';
+        if (elPic) elPic.value = target.picKontrak || '';
+        if (elPpk) elPpk.value = target.ppk || '';
+        if (elSumber) elSumber.value = target.sumberDana || '';
+        if (elAdendum) elAdendum.value = target.adendumKe || 0;
         if (elKontrak) elKontrak.value = target.noKontrak || '';
         if (elRekanan) elRekanan.value = target.rekanan || '';
         if (elNilai) elNilai.value = target.nilaiKontrak || 0;
+        if (elTglKontrak) elTglKontrak.value = target.tglKontrak || '';
+        if (elTglMulai) elTglMulai.value = target.tglMulai || '';
+        if (elTglSelesai) elTglSelesai.value = target.tglSelesaiKontrak || '';
+        if (elTglTargetBast) elTglTargetBast.value = target.tglTargetBAST || '';
+        if (elNoBast) elNoBast.value = target.nomorBAST || '';
+        if (elTglBast) elTglBast.value = target.tglBAST || '';
+        if (elEvBast) elEvBast.value = target.evidenceBAST || '';
         if (elProgres) elProgres.value = target.progresFisik || 0;
         if (elRealisasi) elRealisasi.value = target.realisasiKeuangan || 0;
         if (elEvidence) elEvidence.value = target.evidenceUrl || '';
@@ -7531,8 +7626,18 @@
       if (inputRekanan) inputRekanan.required = false;
     }
 
-    // Jika tahap dinaikkan ke BAST atau SELESAI, default progres fisik ke 100% jika masih 0 / kosong
-    if (tahap === 'SELESAI' || tahap === 'BAST') {
+    // Jika tahap dinaikkan ke BAST atau SELESAI, wajib Nomor & Tanggal BAST dan default progres fisik 100%
+    var isBastPhase = (tahap === 'SELESAI' || tahap === 'BAST');
+    var reqBastNo = document.getElementById('tu-pkt-bast-no-req');
+    var reqBastTgl = document.getElementById('tu-pkt-bast-tgl-req');
+    var inNoBast = document.getElementById('tu-pkt-no-bast');
+    var inTglBast = document.getElementById('tu-pkt-tgl-bast');
+    if (reqBastNo) reqBastNo.classList.toggle('n-hidden', !isBastPhase);
+    if (reqBastTgl) reqBastTgl.classList.toggle('n-hidden', !isBastPhase);
+    if (inNoBast) inNoBast.required = isBastPhase;
+    if (inTglBast) inTglBast.required = isBastPhase;
+
+    if (isBastPhase) {
       var elProgres = document.getElementById('tu-pkt-progres-fisik');
       if (elProgres && (!elProgres.value || Number(elProgres.value) === 0)) {
         elProgres.value = 100;
@@ -7550,9 +7655,20 @@
     var elNama = document.getElementById('tu-pkt-nama');
     var elTahap = document.getElementById('tu-pkt-tahap');
     var elDivisi = document.getElementById('tu-pkt-divisi');
+    var elPic = document.getElementById('tu-pkt-pic');
+    var elPpk = document.getElementById('tu-pkt-ppk');
+    var elSumber = document.getElementById('tu-pkt-sumber-dana');
+    var elAdendum = document.getElementById('tu-pkt-adendum');
     var elKontrak = document.getElementById('tu-pkt-no-kontrak');
     var elRekanan = document.getElementById('tu-pkt-rekanan');
     var elNilai = document.getElementById('tu-pkt-nilai');
+    var elTglKontrak = document.getElementById('tu-pkt-tgl-kontrak');
+    var elTglMulai = document.getElementById('tu-pkt-tgl-mulai');
+    var elTglSelesai = document.getElementById('tu-pkt-tgl-selesai');
+    var elTglTargetBast = document.getElementById('tu-pkt-tgl-target-bast');
+    var elNoBast = document.getElementById('tu-pkt-no-bast');
+    var elTglBast = document.getElementById('tu-pkt-tgl-bast');
+    var elEvBast = document.getElementById('tu-pkt-evidence-bast');
     var elProgres = document.getElementById('tu-pkt-progres-fisik');
     var elRealisasi = document.getElementById('tu-pkt-realisasi-keu');
     var elEvidence = document.getElementById('tu-pkt-evidence');
@@ -7563,9 +7679,20 @@
     var nama = elNama ? elNama.value.trim() : '';
     var tahap = elTahap ? elTahap.value : 'PERSIAPAN';
     var divisi = elDivisi ? elDivisi.value : 'DIV-TU';
+    var picKontrak = elPic ? elPic.value.trim() : '';
+    var ppk = elPpk ? elPpk.value.trim() : '';
+    var sumberDana = elSumber ? elSumber.value.trim() : '';
+    var adendumKe = elAdendum ? parseInt(elAdendum.value, 10) || 0 : 0;
     var noKontrak = elKontrak ? elKontrak.value.trim() : '';
     var rekanan = elRekanan ? elRekanan.value.trim() : '';
     var nilai = elNilai ? Number(elNilai.value) || 0 : 0;
+    var tglKontrak = elTglKontrak ? elTglKontrak.value.trim() : '';
+    var tglMulai = elTglMulai ? elTglMulai.value.trim() : '';
+    var tglSelesaiKontrak = elTglSelesai ? elTglSelesai.value.trim() : '';
+    var tglTargetBAST = elTglTargetBast ? elTglTargetBast.value.trim() : '';
+    var nomorBAST = elNoBast ? elNoBast.value.trim() : '';
+    var tglBAST = elTglBast ? elTglBast.value.trim() : '';
+    var evidenceBAST = elEvBast ? elEvBast.value.trim() : '';
     var progres = elProgres ? Number(elProgres.value) || 0 : 0;
     var realisasi = elRealisasi ? Number(elRealisasi.value) || 0 : 0;
     var evidence = elEvidence ? elEvidence.value.trim() : '';
@@ -7602,12 +7729,24 @@
       _msg('tu-paket-form-msg', 'error', 'Realisasi Keuangan tidak boleh melebihi Nilai Kontrak.');
       return;
     }
+    if (tglMulai && tglSelesaiKontrak && tglSelesaiKontrak < tglMulai) {
+      _msg('tu-paket-form-msg', 'error', 'Tanggal Selesai Kontrak tidak boleh lebih awal dari Tanggal Mulai.');
+      return;
+    }
+    if ((tahap === 'BAST' || tahap === 'SELESAI') && (!nomorBAST || !tglBAST)) {
+      _msg('tu-paket-form-msg', 'error', 'Nomor BAST dan Tanggal BAST wajib diisi untuk tahap ' + tahap + '.');
+      return;
+    }
     if (tahap === 'SELESAI' && progres < 100) {
       _msg('tu-paket-form-msg', 'error', 'Paket berstatus SELESAI wajib memiliki progres fisik 100%.');
       return;
     }
     if (evidence && !/^https?:\/\/\S+/i.test(evidence)) {
       _msg('tu-paket-form-msg', 'error', 'Tautan dokumen bukti harus berupa URL valid (diawali http:// atau https://).');
+      return;
+    }
+    if (evidenceBAST && !/^https?:\/\/\S+/i.test(evidenceBAST)) {
+      _msg('tu-paket-form-msg', 'error', 'Tautan dokumen BAST harus berupa URL valid (diawali http:// atau https://).');
       return;
     }
 
@@ -7619,11 +7758,22 @@
       paketId: paketId || nama,
       periode: periode,
       divisiId: divisi,
+      picKontrak: picKontrak,
+      ppk: ppk,
+      sumberDana: sumberDana,
+      adendumKe: adendumKe,
       namaPaket: nama,
       tahap: tahap,
       noKontrak: noKontrak,
       rekanan: rekanan,
       nilaiKontrak: nilai,
+      tglKontrak: tglKontrak,
+      tglMulai: tglMulai,
+      tglSelesaiKontrak: tglSelesaiKontrak,
+      tglTargetBAST: tglTargetBAST,
+      nomorBAST: nomorBAST,
+      tglBAST: tglBAST,
+      evidenceBAST: evidenceBAST,
       progresFisik: progres,
       realisasiKeuangan: realisasi,
       evidenceUrl: evidence,
@@ -7667,6 +7817,221 @@
         _msg('tu-paket-msg', 'error', 'Koneksi gagal saat menganulir entri paket.');
       })
       .tataUsaha_anulirPaket(APP.token, { targetRowId: rowId, voidReason: reason.trim() });
+  }
+
+  // ── IMPOR BATCH EXCEL KONTRAK (PAK HAMZAH) ────────────────────────────────
+  var _tuPaketImportBuffer = { rows: [], fileName: '' };
+
+  function _tuOpenImportPaketModal() {
+    _tuPaketImportBuffer = { rows: [], fileName: '' };
+    var inp = document.getElementById('tu-pkt-import-file');
+    if (inp) inp.value = '';
+    var msg = document.getElementById('tu-pkt-import-msg');
+    if (msg) msg.innerHTML = '';
+    var sum = document.getElementById('tu-pkt-import-summary');
+    if (sum) sum.textContent = 'Pilih file Excel/CSV untuk menampilkan pratinjau kontrak sebelum disimpan.';
+    var prev = document.getElementById('tu-pkt-import-preview');
+    if (prev) prev.innerHTML = '';
+    var btn = document.getElementById('tu-pkt-import-btn-submit');
+    if (btn) btn.disabled = true;
+    openModal('modal-tu-paket-import');
+  }
+
+  function _tuDownloadPaketTemplate() {
+    _loadSheetJS(function () {
+      if (typeof XLSX === 'undefined') {
+        _msg('tu-paket-msg', 'error', 'Library Excel gagal dimuat.');
+        return;
+      }
+      var headers = [
+        'KodePaket', 'NamaPaket', 'Divisi', 'PIC_Kontrak', 'PPK', 'SumberDana',
+        'Tahap', 'NomorKontrak', 'RekananPenyedia', 'PaguAnggaran', 'NilaiKontrak',
+        'TglKontrak', 'TglMulai', 'TglSelesaiKontrak', 'TglTargetBAST',
+        'ProgresFisikPct', 'RealisasiKeuangan', 'NomorBAST', 'TglBAST',
+        'AdendumKe', 'Kendala', 'LinkDokumen'
+      ];
+      var sample = [
+        'PKT-2026-001', 'Pemeliharaan Berkala KP. Orca 02', 'DIV-RAWAT', 'Pak Hamzah', 'Pak Nanang', 'RM',
+        'PELAKSANAAN', '042/SPK/POA/2026', 'PT Samudra Teknik', 500000000, 475000000,
+        '2026-05-10', '2026-05-15', '2026-12-15', '2026-12-18',
+        85, 350000000, '', '', 0, 'Menunggu pengesahan BAST', ''
+      ];
+      var ws = XLSX.utils.aoa_to_sheet([headers, sample]);
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Kontrak');
+      XLSX.writeFile(wb, 'Template_Monitoring_Kontrak_POA.xlsx');
+    });
+  }
+
+  function _tuExcelCellDate(val) {
+    if (!val && val !== 0) return '';
+    if (typeof val === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF && XLSX.SSF.parse_date_code) {
+      var dc = XLSX.SSF.parse_date_code(val);
+      if (dc && dc.y && dc.m && dc.d) {
+        return dc.y + '-' + ('0' + dc.m).slice(-2) + '-' + ('0' + dc.d).slice(-2);
+      }
+    }
+    if (val instanceof Date && !isNaN(val.getTime())) {
+      return val.getFullYear() + '-' + ('0' + (val.getMonth() + 1)).slice(-2) + '-' + ('0' + val.getDate()).slice(-2);
+    }
+    var s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
+    var m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (m) return m[3] + '-' + ('0' + parseInt(m[2], 10)).slice(-2) + '-' + ('0' + parseInt(m[1], 10)).slice(-2);
+    return s;
+  }
+
+  function _tuExcelCellNum(val) {
+    if (typeof val === 'number') return isFinite(val) ? val : 0;
+    var s = String(val || '').replace(/Rp|\s/gi, '');
+    if (/,\d{1,2}$/.test(s) && s.indexOf('.') !== -1) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+    s = s.replace(/[^0-9.\-]/g, '');
+    return parseFloat(s) || 0;
+  }
+
+  function _tuMapPaketImportRow(obj) {
+    var norm = {};
+    Object.keys(obj || {}).forEach(function (k) {
+      var ck = String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      norm[ck] = obj[k];
+    });
+    var pick = function (aliases) {
+      for (var i = 0; i < aliases.length; i++) {
+        if (norm[aliases[i]] !== undefined && norm[aliases[i]] !== '') return norm[aliases[i]];
+      }
+      return '';
+    };
+    return {
+      paketId: String(pick(['kodepaket', 'paketid', 'idpaket', 'koderup']) || '').trim(),
+      namaPaket: String(pick(['namapaket', 'paketpekerjaan', 'pekerjaan', 'uraianpaket', 'namapekerjaan', 'paket']) || '').trim(),
+      divisiId: String(pick(['divisi', 'divisiid', 'unitkerja', 'timja']) || 'DIV-TU').trim(),
+      picKontrak: String(pick(['pickontrak', 'pic', 'penanggungjawab', 'pengelola']) || '').trim(),
+      ppk: String(pick(['ppk', 'pejabatpembuatkomitmen']) || '').trim(),
+      sumberDana: String(pick(['sumberdana', 'dana']) || '').trim(),
+      tahap: String(pick(['tahap', 'tahappekerjaan', 'statuspaket', 'posisi']) || 'PERSIAPAN').trim(),
+      noKontrak: String(pick(['nomorkontrak', 'nokontrak', 'kontrak', 'nospk', 'spk']) || '').trim(),
+      rekanan: String(pick(['rekananpenyedia', 'rekanan', 'penyedia', 'vendor', 'pelaksana']) || '').trim(),
+      paguAnggaran: _tuExcelCellNum(pick(['paguanggaran', 'pagu'])),
+      nilaiKontrak: _tuExcelCellNum(pick(['nilaikontrak', 'nilai'])),
+      tglKontrak: _tuExcelCellDate(pick(['tglkontrak', 'tanggalkontrak', 'tglspk'])),
+      tglMulai: _tuExcelCellDate(pick(['tglmulai', 'tanggalmulai', 'tglspmk'])),
+      tglSelesaiKontrak: _tuExcelCellDate(pick(['tglselesaikontrak', 'tanggalselesaikontrak', 'tglselesai', 'berakhirkontrak'])),
+      tglTargetBAST: _tuExcelCellDate(pick(['tgltargetbast', 'targetbast', 'rencanabast', 'jatuhtempobast'])),
+      progresFisik: _tuExcelCellNum(pick(['progresfisikpct', 'progresfisik', 'fisik', 'progres'])),
+      realisasiKeuangan: _tuExcelCellNum(pick(['realisasikeuangan', 'realisasi', 'pembayaran', 'sp2d'])),
+      nomorBAST: String(pick(['nomorbast', 'nobast', 'bast']) || '').trim(),
+      tglBAST: _tuExcelCellDate(pick(['tglbast', 'tanggalbast'])),
+      adendumKe: parseInt(pick(['adendumke', 'adendum', 'addendum']), 10) || 0,
+      kendala: String(pick(['kendala', 'kendalaketerangan', 'keterangan', 'catatan']) || '').trim(),
+      evidenceUrl: String(pick(['linkdokumen', 'evidenceurl', 'url', 'tautan']) || '').trim()
+    };
+  }
+
+  function _tuHandlePaketImportFile(ev) {
+    var file = ev && ev.target && ev.target.files && ev.target.files[0];
+    var msgId = 'tu-pkt-import-msg';
+    var sum = document.getElementById('tu-pkt-import-summary');
+    var prev = document.getElementById('tu-pkt-import-preview');
+    var btn = document.getElementById('tu-pkt-import-btn-submit');
+    if (btn) btn.disabled = true;
+    if (!file) return;
+
+    _msg(msgId, 'info', 'Membaca file ' + file.name + '...');
+    _loadSheetJS(function () {
+      if (typeof XLSX === 'undefined') {
+        _msg(msgId, 'error', 'Library SheetJS gagal dimuat.');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+          var sheet = wb.Sheets[wb.SheetNames[0]];
+          var aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          var headerRowIdx = 0;
+          for (var r = 0; r < Math.min(10, aoa.length); r++) {
+            var line = (aoa[r] || []).join(' ').toLowerCase();
+            if (/paket|pekerjaan|kontrak|rekanan/.test(line)) {
+              headerRowIdx = r;
+              break;
+            }
+          }
+          var rawObjs = XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx, defval: '' });
+          var mapped = rawObjs.map(_tuMapPaketImportRow).filter(function (row) {
+            return Boolean(row.namaPaket);
+          });
+          _tuPaketImportBuffer = { rows: mapped, fileName: file.name };
+
+          if (mapped.length === 0) {
+            _msg(msgId, 'error', 'Tidak ditemukan baris dengan kolom Nama Paket yang valid.');
+            if (prev) prev.innerHTML = '';
+            return;
+          }
+
+          if (msgId) document.getElementById(msgId).innerHTML = '';
+          if (sum) sum.textContent = 'Terbaca ' + mapped.length + ' baris kontrak dari "' + file.name + '" (menampilkan maksimal 10 baris pertama):';
+          if (prev) {
+            var html = '<table class="n-table" style="width:100%; font-size:.75rem;"><thead><tr>' +
+              '<th>Nama Paket</th><th>PIC / PPK</th><th>Tahap</th><th>No. Kontrak</th><th>Nilai Kontrak</th><th>Target BAST</th><th>No. BAST</th>' +
+              '</tr></thead><tbody>';
+            mapped.slice(0, 10).forEach(function (it) {
+              html += '<tr>' +
+                '<td>' + _esc(it.namaPaket) + '</td>' +
+                '<td>' + _esc((it.picKontrak || '—') + (it.ppk ? (' / ' + it.ppk) : '')) + '</td>' +
+                '<td>' + _esc(it.tahap) + '</td>' +
+                '<td class="tnum">' + _esc(it.noKontrak || '—') + '</td>' +
+                '<td class="tnum" style="text-align:right;">' + _formatRupiah(it.nilaiKontrak) + '</td>' +
+                '<td class="tnum">' + _esc(it.tglTargetBAST || it.tglSelesaiKontrak || '—') + '</td>' +
+                '<td class="tnum">' + _esc(it.nomorBAST || '—') + '</td>' +
+                '</tr>';
+            });
+            html += '</tbody></table>';
+            prev.innerHTML = html;
+          }
+          if (btn) btn.disabled = false;
+        } catch (err) {
+          _msg(msgId, 'error', 'Gagal mem-parsing file Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function _tuExecutePaketImport() {
+    if (!_tuPaketImportBuffer.rows || _tuPaketImportBuffer.rows.length === 0) return;
+    var btn = document.getElementById('tu-pkt-import-btn-submit');
+    var modeEl = document.getElementById('tu-pkt-import-mode');
+    var mode = modeEl ? modeEl.value : 'UPSERT';
+    _setLoading(btn, true);
+    _msg('tu-pkt-import-msg', 'info', 'Menyimpan ' + _tuPaketImportBuffer.rows.length + ' baris kontrak ke database...');
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('tu-pkt-import-msg', 'error', (res && res.error) || 'Gagal mengimpor data kontrak.');
+          return;
+        }
+        closeModal('modal-tu-paket-import');
+        var warnTxt = (res.data && res.data.warnings && res.data.warnings.length)
+          ? (' Catatan: ' + res.data.warnings.slice(0, 2).join('; '))
+          : '';
+        _msg('tu-paket-msg', 'success', (res.message || 'Impor selesai.') + warnTxt);
+        _tuLoadPaket(true);
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('tu-pkt-import-msg', 'error', 'Koneksi gagal saat impor kontrak: ' + (err && err.message ? err.message : ''));
+      })
+      .tataUsaha_importPaketBatch(APP.token, {
+        rows: _tuPaketImportBuffer.rows,
+        mode: mode,
+        sourceFileName: _tuPaketImportBuffer.fileName
+      });
   }
 
   // ============================================================
