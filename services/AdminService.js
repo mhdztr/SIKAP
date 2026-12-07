@@ -622,3 +622,196 @@ function admin_seedAllSystem(token, params) {
     return { success: false, error: e.message };
   }
 }
+
+// ===========================================================================
+// KONFIGURASI EMAIL PERINGATAN STNK & PAJAK KENDARAAN (PIC BMN — FASE 1 S-2)
+// ===========================================================================
+
+function _adminStnkTriggerState() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty(PROP_KEY.STNK_EMAIL_TRIGGER_ID);
+  var triggerActive = false;
+
+  if (id && typeof ScriptApp !== 'undefined') {
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getUniqueId() === id) {
+        triggerActive = true;
+        break;
+      }
+    }
+    if (!triggerActive) props.deleteProperty(PROP_KEY.STNK_EMAIL_TRIGGER_ID);
+  }
+
+  return {
+    triggerActive: triggerActive,
+    jadwal: 'Setiap hari 07:00 WIB'
+  };
+}
+
+function _adminRemoveStnkTrigger() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty(PROP_KEY.STNK_EMAIL_TRIGGER_ID);
+  try {
+    if (typeof ScriptApp !== 'undefined') {
+      var triggers = ScriptApp.getProjectTriggers();
+      for (var i = 0; i < triggers.length; i++) {
+        var isTarget = (id && triggers[i].getUniqueId() === id) ||
+          (typeof triggers[i].getHandlerFunction === 'function' && triggers[i].getHandlerFunction() === 'bmn_sendStnkEmailAlerts');
+        if (isTarget) ScriptApp.deleteTrigger(triggers[i]);
+      }
+    }
+  } catch (e) {
+    Logger.log('[_adminRemoveStnkTrigger] ' + e.message);
+  }
+  props.deleteProperty(PROP_KEY.STNK_EMAIL_TRIGGER_ID);
+}
+
+function _adminInstallStnkTrigger() {
+  _adminRemoveStnkTrigger();
+  if (typeof ScriptApp === 'undefined') return;
+  var builder = ScriptApp.newTrigger('bmn_sendStnkEmailAlerts').timeBased().everyDays(1).atHour(7);
+  if (typeof builder.inTimezone === 'function') {
+    builder = builder.inTimezone('Asia/Jakarta');
+  }
+  var trig = builder.create();
+  PropertiesService.getScriptProperties().setProperty(PROP_KEY.STNK_EMAIL_TRIGGER_ID, trig.getUniqueId());
+}
+
+function _adminBuildStnkConfigPayload() {
+  var props = PropertiesService.getScriptProperties();
+  var leads = (typeof _bmnGetStnkLeadDays === 'function')
+    ? _bmnGetStnkLeadDays()
+    : { pajak: 7, stnk: 30 };
+  var trigState = _adminStnkTriggerState();
+  var dueCount = 0;
+  if (typeof _bmnCollectDueStnkVehicles === 'function') {
+    try {
+      dueCount = _bmnCollectDueStnkVehicles(leads.pajak, leads.stnk).length;
+    } catch (eDue) {}
+  }
+  return {
+    enabled: props.getProperty(PROP_KEY.STNK_EMAIL_ENABLED) === 'true',
+    picEmails: String(props.getProperty(PROP_KEY.STNK_PIC_EMAILS) || ''),
+    leadDaysPajak: leads.pajak,
+    leadDaysStnk: leads.stnk,
+    lastSentDate: props.getProperty(PROP_KEY.STNK_EMAIL_LAST_SENT_DATE) || '',
+    triggerActive: trigState.triggerActive,
+    jadwal: trigState.jadwal,
+    dueCount: dueCount
+  };
+}
+
+/**
+ * Ambil konfigurasi notifikasi email STNK khusus PIC BMN (SUPERADMIN / KADIV).
+ * @param {string} token
+ */
+function admin_getStnkNotifConfig(token) {
+  try {
+    var session = _requireSession(token);
+    assertScope(session, [ROLE.SUPERADMIN, ROLE.KADIV], null);
+    return { success: true, data: _adminBuildStnkConfigPayload() };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Simpan konfigurasi penerima email PIC BMN & jadwal pengingat STNK (SUPERADMIN / KADIV).
+ * @param {string} token
+ * @param {Object} params - { enabled, picEmails, leadDaysPajak, leadDaysStnk }
+ */
+function admin_saveStnkNotifConfig(token, params) {
+  try {
+    var session = _requireSession(token);
+    assertScope(session, [ROLE.SUPERADMIN, ROLE.KADIV], null);
+
+    var p = params || {};
+    var parsed = _bmnParsePicEmails(p.picEmails);
+    if (parsed.invalid.length > 0) {
+      return {
+        success: false,
+        error: 'Format email PIC tidak valid: ' + parsed.invalid.join(', ')
+      };
+    }
+
+    var enabled = (p.enabled === true || String(p.enabled) === 'true');
+    if (enabled && parsed.valid.length === 0) {
+      return {
+        success: false,
+        error: 'Minimal satu alamat email PIC BMN wajib diisi untuk mengaktifkan notifikasi STNK.'
+      };
+    }
+
+    var leadPajak = parseInt(p.leadDaysPajak, 10);
+    if (isNaN(leadPajak) || leadPajak < 1 || leadPajak > 90) {
+      return { success: false, error: 'Ambang Pajak Tahunan harus antara 1 s.d. 90 hari.' };
+    }
+    var leadStnk = parseInt(p.leadDaysStnk, 10);
+    if (isNaN(leadStnk) || leadStnk < 1 || leadStnk > 180) {
+      return { success: false, error: 'Ambang STNK 5 Tahunan harus antara 1 s.d. 180 hari.' };
+    }
+
+    var lock = (typeof LockService !== 'undefined') ? LockService.getScriptLock() : null;
+    if (lock) lock.waitLock(10000);
+    try {
+      var props = PropertiesService.getScriptProperties();
+      props.setProperty(PROP_KEY.STNK_PIC_EMAILS, parsed.valid.join(','));
+      props.setProperty(PROP_KEY.STNK_EMAIL_ENABLED, enabled ? 'true' : 'false');
+      props.setProperty(PROP_KEY.STNK_LEAD_DAYS_PAJAK, String(leadPajak));
+      props.setProperty(PROP_KEY.STNK_LEAD_DAYS_STNK, String(leadStnk));
+
+      if (enabled) {
+        _adminInstallStnkTrigger();
+      } else {
+        _adminRemoveStnkTrigger();
+      }
+
+      try {
+        logAudit(session.userId, 'UPDATE_STNK_NOTIF_CONFIG', 'SCRIPT_PROPERTIES', 'STNK_EMAIL', {
+          enabled: enabled,
+          picEmails: parsed.valid,
+          leadDaysPajak: leadPajak,
+          leadDaysStnk: leadStnk
+        });
+      } catch (eAud) {}
+
+      return { success: true, data: _adminBuildStnkConfigPayload() };
+    } finally {
+      if (lock) {
+        try { lock.releaseLock(); } catch (eRel) {}
+      }
+    }
+  } catch (e) {
+    Logger.log('[admin_saveStnkNotifConfig] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Kirim email uji coba peringatan STNK langsung ke daftar PIC BMN (SUPERADMIN / KADIV).
+ * @param {string} token
+ */
+function admin_testStnkEmailAlert(token) {
+  try {
+    var session = _requireSession(token);
+    assertScope(session, [ROLE.SUPERADMIN, ROLE.KADIV], null);
+
+    var res = bmn_sendStnkEmailAlerts({
+      forceSend: true,
+      isTest: true,
+      sendIfEmpty: true,
+      actorUserId: session.userId
+    });
+    if (!res || res.success === false) {
+      return {
+        success: false,
+        error: (res && res.error) || 'Gagal mengirim email uji coba STNK.'
+      };
+    }
+    return { success: true, data: res };
+  } catch (e) {
+    Logger.log('[admin_testStnkEmailAlert] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}

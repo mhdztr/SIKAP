@@ -1598,7 +1598,7 @@
     _adnSyncTabs();
     if (tab === 'pengguna') { _adnLoadUsers(); _adnLoadDivisi(); }
     if (tab === 'audit') _adnLoadAudit();
-    if (tab === 'reminder') _adnLoadReminder();
+    if (tab === 'reminder') { _adnLoadReminder(); _adnLoadStnkNotifConfig(); }
   }
 
   // ── TAB PENGGUNA ───────────────────────────────────────────
@@ -2085,6 +2085,103 @@
       '</div>';
   }
 
+  function _adnLoadStnkNotifConfig() {
+    var statusEl = document.getElementById('admin-stnk-status');
+    if (statusEl) statusEl.textContent = 'Memuat…';
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success) {
+          if (statusEl) statusEl.textContent = (res && res.error) || 'Gagal memuat konfigurasi STNK.';
+          return;
+        }
+        _adnRenderStnkNotifConfig(res.data || {});
+      })
+      .withFailureHandler(function (err) {
+        if (statusEl) statusEl.textContent = _failOrLogout(err) || 'Koneksi terputus.';
+      })
+      .admin_getStnkNotifConfig(APP.token);
+  }
+
+  function _adnRenderStnkNotifConfig(d) {
+    var enabledEl = document.getElementById('admin-stnk-email-enabled');
+    var picEl = document.getElementById('admin-stnk-pic-emails');
+    var pajakEl = document.getElementById('admin-stnk-lead-pajak');
+    var stnkEl = document.getElementById('admin-stnk-lead-stnk');
+    var statusEl = document.getElementById('admin-stnk-status');
+
+    if (enabledEl) enabledEl.checked = !!(d && d.enabled);
+    if (picEl) picEl.value = (d && d.picEmails) ? String(d.picEmails) : '';
+    if (pajakEl) pajakEl.value = (d && d.leadDaysPajak) ? String(d.leadDaysPajak) : '7';
+    if (stnkEl) stnkEl.value = (d && d.leadDaysStnk) ? String(d.leadDaysStnk) : '30';
+    if (statusEl) {
+      var stText = (d && d.enabled)
+        ? ('Aktif (' + (d.jadwal || 'Setiap hari 07:00 WIB') + ')')
+        : ('Nonaktif (' + (d && d.jadwal ? d.jadwal : 'Setiap hari 07:00 WIB') + ')');
+      if (d && d.lastSentDate) stText += ' · Terkirim terakhir: ' + d.lastSentDate;
+      if (d && typeof d.dueCount === 'number') stText += ' · Kendaraan jatuh tempo saat ini: ' + d.dueCount + ' unit';
+      statusEl.textContent = stText;
+    }
+  }
+
+  function _adnSaveStnkNotifConfig() {
+    var btn = document.getElementById('btn-admin-stnk-save');
+    var enabledEl = document.getElementById('admin-stnk-email-enabled');
+    var picEl = document.getElementById('admin-stnk-pic-emails');
+    var pajakEl = document.getElementById('admin-stnk-lead-pajak');
+    var stnkEl = document.getElementById('admin-stnk-lead-stnk');
+
+    var payload = {
+      enabled: !!(enabledEl && enabledEl.checked),
+      picEmails: picEl ? picEl.value.trim() : '',
+      leadDaysPajak: pajakEl ? Number(pajakEl.value) : 7,
+      leadDaysStnk: stnkEl ? Number(stnkEl.value) : 30
+    };
+
+    _setLoading(btn, true);
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('admin-stnk-msg', 'error', (res && res.error) || 'Gagal menyimpan pengaturan email STNK.');
+          return;
+        }
+        _adnRenderStnkNotifConfig(res.data || {});
+        _msg('admin-stnk-msg', 'success', 'Pengaturan email peringatan STNK untuk PIC BMN disimpan.');
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('admin-stnk-msg', 'error', _failOrLogout(err) || 'Terjadi kesalahan. Coba lagi.');
+      })
+      .admin_saveStnkNotifConfig(APP.token, payload);
+  }
+
+  function _adnTestStnkEmailAlert() {
+    var btn = document.getElementById('btn-admin-stnk-test');
+    _setLoading(btn, true);
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('admin-stnk-msg', 'error', (res && res.error) || 'Gagal mengirim email uji coba.');
+          return;
+        }
+        var d = res.data || {};
+        var rcpt = Array.isArray(d.recipients) ? d.recipients.join(', ') : '-';
+        _msg('admin-stnk-msg', 'success', 'Email uji coba STNK (' + (d.sentCount || 0) + ' kendaraan) dikirim ke: ' + rcpt + '.');
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('admin-stnk-msg', 'error', _failOrLogout(err) || 'Terjadi kesalahan. Coba lagi.');
+      })
+      .admin_testStnkEmailAlert(APP.token);
+  }
+
   // Render antrean ke salah satu grup APPROVAL_WRAPS (ka/dr).
   // Satu sumber kebenaran: parametrik, id di APPROVAL_WRAPS.
   function _renderApprovalsInto(grp) {
@@ -2198,6 +2295,7 @@
       if (typeof _adnLoadAudit === 'function') _adnLoadAudit();
     } else if (_ADN.tab === 'reminder') {
       if (typeof _adnLoadReminder === 'function') _adnLoadReminder();
+      if (typeof _adnLoadStnkNotifConfig === 'function') _adnLoadStnkNotifConfig();
     }
   }
 
@@ -2455,6 +2553,103 @@
       '<div class="n-card"><div class="n-empty-state"><div class="n-empty-state-title">Modul ' + _esc(title || '') + '</div>' +
       '<div class="n-empty-state-desc">Modul sedang dimuat atau template belum tersedia.</div></div></div>' +
       '</div>';
+  }
+
+  function _adnLoadStnkNotifConfig() {
+    var statusEl = document.getElementById('admin-stnk-status');
+    if (statusEl) statusEl.textContent = 'Memuat…';
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success) {
+          if (statusEl) statusEl.textContent = (res && res.error) || 'Gagal memuat konfigurasi STNK.';
+          return;
+        }
+        _adnRenderStnkNotifConfig(res.data || {});
+      })
+      .withFailureHandler(function (err) {
+        if (statusEl) statusEl.textContent = _failOrLogout(err) || 'Koneksi terputus.';
+      })
+      .admin_getStnkNotifConfig(APP.token);
+  }
+
+  function _adnRenderStnkNotifConfig(d) {
+    var enabledEl = document.getElementById('admin-stnk-email-enabled');
+    var picEl = document.getElementById('admin-stnk-pic-emails');
+    var pajakEl = document.getElementById('admin-stnk-lead-pajak');
+    var stnkEl = document.getElementById('admin-stnk-lead-stnk');
+    var statusEl = document.getElementById('admin-stnk-status');
+
+    if (enabledEl) enabledEl.checked = !!(d && d.enabled);
+    if (picEl) picEl.value = (d && d.picEmails) ? String(d.picEmails) : '';
+    if (pajakEl) pajakEl.value = (d && d.leadDaysPajak) ? String(d.leadDaysPajak) : '7';
+    if (stnkEl) stnkEl.value = (d && d.leadDaysStnk) ? String(d.leadDaysStnk) : '30';
+    if (statusEl) {
+      var stText = (d && d.enabled)
+        ? ('Aktif (' + (d.jadwal || 'Setiap hari 07:00 WIB') + ')')
+        : ('Nonaktif (' + (d && d.jadwal ? d.jadwal : 'Setiap hari 07:00 WIB') + ')');
+      if (d && d.lastSentDate) stText += ' · Terkirim terakhir: ' + d.lastSentDate;
+      if (d && typeof d.dueCount === 'number') stText += ' · Kendaraan jatuh tempo saat ini: ' + d.dueCount + ' unit';
+      statusEl.textContent = stText;
+    }
+  }
+
+  function _adnSaveStnkNotifConfig() {
+    var btn = document.getElementById('btn-admin-stnk-save');
+    var enabledEl = document.getElementById('admin-stnk-email-enabled');
+    var picEl = document.getElementById('admin-stnk-pic-emails');
+    var pajakEl = document.getElementById('admin-stnk-lead-pajak');
+    var stnkEl = document.getElementById('admin-stnk-lead-stnk');
+
+    var payload = {
+      enabled: !!(enabledEl && enabledEl.checked),
+      picEmails: picEl ? picEl.value.trim() : '',
+      leadDaysPajak: pajakEl ? Number(pajakEl.value) : 7,
+      leadDaysStnk: stnkEl ? Number(stnkEl.value) : 30
+    };
+
+    _setLoading(btn, true);
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('admin-stnk-msg', 'error', (res && res.error) || 'Gagal menyimpan pengaturan email STNK.');
+          return;
+        }
+        _adnRenderStnkNotifConfig(res.data || {});
+        _msg('admin-stnk-msg', 'success', 'Pengaturan email peringatan STNK untuk PIC BMN disimpan.');
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('admin-stnk-msg', 'error', _failOrLogout(err) || 'Terjadi kesalahan. Coba lagi.');
+      })
+      .admin_saveStnkNotifConfig(APP.token, payload);
+  }
+
+  function _adnTestStnkEmailAlert() {
+    var btn = document.getElementById('btn-admin-stnk-test');
+    _setLoading(btn, true);
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('admin-stnk-msg', 'error', (res && res.error) || 'Gagal mengirim email uji coba.');
+          return;
+        }
+        var d = res.data || {};
+        var rcpt = Array.isArray(d.recipients) ? d.recipients.join(', ') : '-';
+        _msg('admin-stnk-msg', 'success', 'Email uji coba STNK (' + (d.sentCount || 0) + ' kendaraan) dikirim ke: ' + rcpt + '.');
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('admin-stnk-msg', 'error', _failOrLogout(err) || 'Terjadi kesalahan. Coba lagi.');
+      })
+      .admin_testStnkEmailAlert(APP.token);
   }
 
   function _opsInitPeriodeUi(prefix) {
@@ -3779,6 +3974,103 @@
       '</div>' +
       '</div>' +
       '</div>';
+  }
+
+  function _adnLoadStnkNotifConfig() {
+    var statusEl = document.getElementById('admin-stnk-status');
+    if (statusEl) statusEl.textContent = 'Memuat…';
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success) {
+          if (statusEl) statusEl.textContent = (res && res.error) || 'Gagal memuat konfigurasi STNK.';
+          return;
+        }
+        _adnRenderStnkNotifConfig(res.data || {});
+      })
+      .withFailureHandler(function (err) {
+        if (statusEl) statusEl.textContent = _failOrLogout(err) || 'Koneksi terputus.';
+      })
+      .admin_getStnkNotifConfig(APP.token);
+  }
+
+  function _adnRenderStnkNotifConfig(d) {
+    var enabledEl = document.getElementById('admin-stnk-email-enabled');
+    var picEl = document.getElementById('admin-stnk-pic-emails');
+    var pajakEl = document.getElementById('admin-stnk-lead-pajak');
+    var stnkEl = document.getElementById('admin-stnk-lead-stnk');
+    var statusEl = document.getElementById('admin-stnk-status');
+
+    if (enabledEl) enabledEl.checked = !!(d && d.enabled);
+    if (picEl) picEl.value = (d && d.picEmails) ? String(d.picEmails) : '';
+    if (pajakEl) pajakEl.value = (d && d.leadDaysPajak) ? String(d.leadDaysPajak) : '7';
+    if (stnkEl) stnkEl.value = (d && d.leadDaysStnk) ? String(d.leadDaysStnk) : '30';
+    if (statusEl) {
+      var stText = (d && d.enabled)
+        ? ('Aktif (' + (d.jadwal || 'Setiap hari 07:00 WIB') + ')')
+        : ('Nonaktif (' + (d && d.jadwal ? d.jadwal : 'Setiap hari 07:00 WIB') + ')');
+      if (d && d.lastSentDate) stText += ' · Terkirim terakhir: ' + d.lastSentDate;
+      if (d && typeof d.dueCount === 'number') stText += ' · Kendaraan jatuh tempo saat ini: ' + d.dueCount + ' unit';
+      statusEl.textContent = stText;
+    }
+  }
+
+  function _adnSaveStnkNotifConfig() {
+    var btn = document.getElementById('btn-admin-stnk-save');
+    var enabledEl = document.getElementById('admin-stnk-email-enabled');
+    var picEl = document.getElementById('admin-stnk-pic-emails');
+    var pajakEl = document.getElementById('admin-stnk-lead-pajak');
+    var stnkEl = document.getElementById('admin-stnk-lead-stnk');
+
+    var payload = {
+      enabled: !!(enabledEl && enabledEl.checked),
+      picEmails: picEl ? picEl.value.trim() : '',
+      leadDaysPajak: pajakEl ? Number(pajakEl.value) : 7,
+      leadDaysStnk: stnkEl ? Number(stnkEl.value) : 30
+    };
+
+    _setLoading(btn, true);
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('admin-stnk-msg', 'error', (res && res.error) || 'Gagal menyimpan pengaturan email STNK.');
+          return;
+        }
+        _adnRenderStnkNotifConfig(res.data || {});
+        _msg('admin-stnk-msg', 'success', 'Pengaturan email peringatan STNK untuk PIC BMN disimpan.');
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('admin-stnk-msg', 'error', _failOrLogout(err) || 'Terjadi kesalahan. Coba lagi.');
+      })
+      .admin_saveStnkNotifConfig(APP.token, payload);
+  }
+
+  function _adnTestStnkEmailAlert() {
+    var btn = document.getElementById('btn-admin-stnk-test');
+    _setLoading(btn, true);
+    _msg('admin-stnk-msg', null);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('admin-stnk-msg', 'error', (res && res.error) || 'Gagal mengirim email uji coba.');
+          return;
+        }
+        var d = res.data || {};
+        var rcpt = Array.isArray(d.recipients) ? d.recipients.join(', ') : '-';
+        _msg('admin-stnk-msg', 'success', 'Email uji coba STNK (' + (d.sentCount || 0) + ' kendaraan) dikirim ke: ' + rcpt + '.');
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('admin-stnk-msg', 'error', _failOrLogout(err) || 'Terjadi kesalahan. Coba lagi.');
+      })
+      .admin_testStnkEmailAlert(APP.token);
   }
 
   function _tableSkeleton(rows, cols) {

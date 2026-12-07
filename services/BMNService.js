@@ -3114,3 +3114,266 @@ function bmn_updateStnkKendaraan(token, payload) {
   }
 }
 
+// ===========================================================================
+// NOTIFIKASI EMAIL STNK & PAJAK KENDARAAN DINAS EKSKLUSIF PIC BMN (FASE 1 S-2)
+// ===========================================================================
+
+function _bmnParsePicEmails(rawCsv) {
+  var raw = String(rawCsv || '').trim();
+  if (!raw) return { valid: [], invalid: [] };
+  var parts = raw.split(/[\s,;]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var valid = [];
+  var invalid = [];
+  var seen = {};
+  for (var i = 0; i < parts.length; i++) {
+    var em = parts[i];
+    if (emailRe.test(em)) {
+      if (!seen[em]) {
+        seen[em] = true;
+        valid.push(em);
+      }
+    } else {
+      invalid.push(em);
+    }
+  }
+  return { valid: valid, invalid: invalid };
+}
+
+function _bmnGetStnkLeadDays() {
+  var props = PropertiesService.getScriptProperties();
+  var p = parseInt(props.getProperty(PROP_KEY.STNK_LEAD_DAYS_PAJAK), 10);
+  var s = parseInt(props.getProperty(PROP_KEY.STNK_LEAD_DAYS_STNK), 10);
+  return {
+    pajak: (!isNaN(p) && p >= 1 && p <= 90) ? p : 7,
+    stnk: (!isNaN(s) && s >= 1 && s <= 180) ? s : 30
+  };
+}
+
+function _bmnNormDateYmd(v) {
+  if (!v) return '';
+  if (v instanceof Date) {
+    if (isNaN(v.getTime())) return '';
+    return Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  var s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
+  var d = new Date(s);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+
+function _bmnCollectDueStnkVehicles(leadPajak, leadStnk) {
+  var sheet = openTuSheet(SHEET_TU.BMN_ASET);
+  if (typeof _ensureBmnAsetColumns === 'function') _ensureBmnAsetColumns(sheet);
+  var rows = sheetToObjects(sheet);
+  var due = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (String(r['Status'] || '') !== ROW_STATUS.ACTIVE) continue;
+    var stAset = String(r['StatusAset'] || 'AKTIF').toUpperCase().trim();
+    if (stAset !== 'AKTIF') continue;
+
+    var kBrg = String(r['KodeBarang'] || '');
+    var katCode = String(r['KodeKategori'] || '');
+    var nmBrg = String(r['NamaBarang'] || '');
+    if (!_bmnIsVehicleAsset(kBrg, katCode, nmBrg)) continue;
+
+    var noPol = String(r['NoPolisi'] || '').trim();
+    var tglPjk = _bmnNormDateYmd(r['TglPajakTahunan']);
+    var tglStnk = _bmnNormDateYmd(r['TglStnkLimaTahunan']);
+    var stnkInfo = _bmnComputeStnkStatus(tglPjk, tglStnk, noPol, nmBrg);
+    if (!stnkInfo || !stnkInfo.hasStnkData) continue;
+
+    var pajakDue = stnkInfo.daysToPajak !== null && stnkInfo.daysToPajak <= leadPajak;
+    var stnkDue = stnkInfo.daysToStnk !== null && stnkInfo.daysToStnk <= leadStnk;
+    if (!pajakDue && !stnkDue) continue;
+
+    due.push({
+      asetId: String(r['AsetID'] || ''),
+      noPolisi: noPol || '-',
+      namaBarang: nmBrg || '-',
+      merekTipe: String(r['MerekTipe'] || ''),
+      lokasi: String(r['LokasiDetailRuangan'] || r['LokasiID'] || '-'),
+      tglPajakTahunan: tglPjk || '-',
+      tglStnkLimaTahunan: tglStnk || '-',
+      daysToPajak: stnkInfo.daysToPajak,
+      daysToStnk: stnkInfo.daysToStnk,
+      minDays: stnkInfo.minDays,
+      milestoneLabel: stnkInfo.milestoneLabel,
+      jenisTindakan: stnkInfo.jenisTindakan
+    });
+  }
+
+  due.sort(function (a, b) {
+    var da = (a.minDays !== null) ? a.minDays : 9999;
+    var db = (b.minDays !== null) ? b.minDays : 9999;
+    return da - db;
+  });
+  return due;
+}
+
+function _bmnEscHtml(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function _bmnBuildStnkEmailHtml(items, todayIso, isTest) {
+  var rowsHtml = '';
+  if (!items || items.length === 0) {
+    rowsHtml = '<tr><td colspan="6" style="padding:12px;border:1px solid #d1d5db;text-align:center;color:#4b5563;">Tidak ada kendaraan dinas yang mendekati atau melewati jatuh tempo pajak/STNK saat ini.</td></tr>';
+  } else {
+    rowsHtml = items.map(function (it) {
+      var badgeColor = (it.minDays !== null && it.minDays < 0) ? '#b91c1c' : ((it.minDays !== null && it.minDays <= 7) ? '#b45309' : '#0369a1');
+      return '<tr>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;font-weight:600;">' + _bmnEscHtml(it.noPolisi) + '</td>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.namaBarang) + (it.merekTipe ? '<br><span style="font-size:12px;color:#6b7280;">' + _bmnEscHtml(it.merekTipe) + '</span>' : '') + '</td>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.lokasi) + '</td>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.tglPajakTahunan) + '</td>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.tglStnkLimaTahunan) + '</td>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;color:' + badgeColor + ';font-weight:600;">' + _bmnEscHtml(it.milestoneLabel) + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111827;max-width:760px;">' +
+    (isTest ? '<div style="background:#fef3c7;border:1px solid #f59e0b;padding:8px 12px;margin-bottom:12px;font-size:13px;"><strong>EMAIL UJI COBA:</strong> Dikirim manual dari Panel Admin SIKAP untuk memastikan jalur email PIC BMN aktif.</div>' : '') +
+    '<h2 style="margin:0 0 6px;font-size:16px;color:#0f172a;">Peringatan Jatuh Tempo Pajak &amp; STNK Kendaraan Dinas — SIKAP BMN</h2>' +
+    '<p style="margin:0 0 14px;font-size:13px;color:#4b5563;">Tanggal pengecekan: <strong>' + _bmnEscHtml(todayIso) + '</strong> &middot; Total kendaraan perlu tindak lanjut: <strong>' + (items ? items.length : 0) + ' unit</strong>.</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
+      '<thead><tr style="background:#0f172a;color:#ffffff;text-align:left;">' +
+        '<th style="padding:8px;border:1px solid #0f172a;">No. Polisi</th>' +
+        '<th style="padding:8px;border:1px solid #0f172a;">Kendaraan</th>' +
+        '<th style="padding:8px;border:1px solid #0f172a;">Lokasi / Pemegang</th>' +
+        '<th style="padding:8px;border:1px solid #0f172a;">Pajak Tahunan</th>' +
+        '<th style="padding:8px;border:1px solid #0f172a;">STNK 5 Tahunan</th>' +
+        '<th style="padding:8px;border:1px solid #0f172a;">Status Urgensi</th>' +
+      '</tr></thead>' +
+      '<tbody>' + rowsHtml + '</tbody>' +
+    '</table>' +
+    '<p style="margin:14px 0 0;font-size:12px;color:#6b7280;">Email ini dikirim otomatis oleh modul BMN SIKAP Dit. POA khusus kepada PIC BMN yang ditetapkan di Panel Admin.</p>' +
+  '</div>';
+}
+
+/**
+ * Mengirim email ringkasan jatuh tempo Pajak/STNK kendaraan dinas HANYA ke daftar PIC BMN (`STNK_PIC_EMAILS`).
+ * Tidak pernah menggunakan Session.getActiveUser().getEmail() sebagai penerima.
+ *
+ * @param {Object} [opts] - { forceSend, isTest, sendIfEmpty, actorUserId }
+ */
+function bmn_sendStnkEmailAlerts(opts) {
+  var o = opts || {};
+  var forceSend = !!o.forceSend;
+  var isTest = !!o.isTest;
+  var sendIfEmpty = !!o.sendIfEmpty;
+
+  var props = PropertiesService.getScriptProperties();
+  var enabled = props.getProperty(PROP_KEY.STNK_EMAIL_ENABLED) === 'true';
+  if (!enabled && !forceSend) {
+    return { success: true, skipped: true, reason: 'DISABLED' };
+  }
+
+  var parsed = _bmnParsePicEmails(props.getProperty(PROP_KEY.STNK_PIC_EMAILS));
+  if (parsed.valid.length === 0) {
+    Logger.log('WARNING: STNK_PIC_EMAILS belum dikonfigurasi. Pengiriman alert STNK dilewati.');
+    return {
+      success: false,
+      skipped: true,
+      reason: 'NO_PIC_EMAILS',
+      error: 'Daftar email PIC BMN belum dikonfigurasi. Atur di Panel Admin.'
+    };
+  }
+
+  var now = new Date();
+  var todayIso = (typeof Utilities !== 'undefined' && typeof Utilities.formatDate === 'function')
+    ? Utilities.formatDate(now, 'Asia/Jakarta', 'yyyy-MM-dd')
+    : (now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2));
+
+  var lastSent = String(props.getProperty(PROP_KEY.STNK_EMAIL_LAST_SENT_DATE) || '').trim();
+  if (lastSent === todayIso && !forceSend) {
+    return {
+      success: true,
+      skipped: true,
+      reason: 'ALREADY_SENT_TODAY',
+      lastSentDate: todayIso
+    };
+  }
+
+  var leads = _bmnGetStnkLeadDays();
+  var items = _bmnCollectDueStnkVehicles(leads.pajak, leads.stnk);
+  if (items.length === 0 && !sendIfEmpty) {
+    return {
+      success: true,
+      skipped: true,
+      reason: 'NO_DUE_VEHICLES',
+      count: 0
+    };
+  }
+
+  var subject = (isTest ? '[UJI COBA] ' : '') +
+    '[SIKAP BMN] Peringatan Jatuh Tempo Pajak/STNK Kendaraan Dinas (' + items.length + ' Unit)';
+  var htmlBody = _bmnBuildStnkEmailHtml(items, todayIso, isTest);
+
+  MailApp.sendEmail({
+    to: parsed.valid.join(','),
+    subject: subject,
+    htmlBody: htmlBody
+  });
+
+  if (!isTest) {
+    props.setProperty(PROP_KEY.STNK_EMAIL_LAST_SENT_DATE, todayIso);
+  }
+
+  try {
+    logAudit(
+      o.actorUserId || 'SYSTEM',
+      isTest ? 'TEST_STNK_EMAIL' : 'SEND_STNK_EMAIL',
+      SHEET_TU.BMN_ASET,
+      'STNK_DIGEST_' + todayIso,
+      { recipients: parsed.valid, count: items.length }
+    );
+  } catch (eAud) {
+    Logger.log('[bmn_sendStnkEmailAlerts audit] ' + eAud.message);
+  }
+
+  // Catat notifikasi in-app khusus user yang email-nya cocok dengan PIC BMN
+  if (items.length > 0 && !isTest) {
+    try {
+      var usersSheet = openMasterSheet(SHEET_MASTER.USERS);
+      var notifSheet = openLogSheet(SHEET_LOG.NOTIFICATIONS);
+      var users = sheetToObjects(usersSheet);
+      var picSet = {};
+      parsed.valid.forEach(function (em) { picSet[em] = true; });
+      var tsNow = new Date();
+      users.forEach(function (u) {
+        var uEmail = String(u['Email'] || '').trim().toLowerCase();
+        if (picSet[uEmail] && u['UserID']) {
+          notifSheet.appendRow([
+            'NTF-STNK-' + tsNow.getTime() + '-' + String(u['UserID']),
+            String(u['UserID']),
+            'STNK_EMAIL_ALERT',
+            'Peringatan jatuh tempo Pajak/STNK (' + items.length + ' kendaraan dinas) dikirim ke email PIC BMN.',
+            false,
+            tsNow
+          ]);
+        }
+      });
+    } catch (eNotif) {
+      Logger.log('[bmn_sendStnkEmailAlerts notif] ' + eNotif.message);
+    }
+  }
+
+  return {
+    success: true,
+    skipped: false,
+    sentCount: items.length,
+    recipients: parsed.valid,
+    sentDate: todayIso,
+    isTest: isTest
+  };
+}
+
