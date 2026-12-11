@@ -160,10 +160,10 @@
       </div>
     </div>
 
-    <!-- ── FORM INPUT MINGGUAN (Tombol terintegrasi di APBN Cockpit Header) ── -->
+    <!-- ── FORM INPUT REALISASI (Tombol terintegrasi di APBN Cockpit Header) ── -->
     <div id="tu-form-section" style="display:none;">
       <button type="button" class="btn-outline" onclick="tuOpenPaguModal()">Kelola Pagu DIPA</button>
-      <button type="button" class="btn-primary" onclick="tuOpenForm()">Input Realisasi Mingguan</button>
+      <button type="button" class="btn-primary" onclick="tuOpenForm()">Input Realisasi</button>
     </div>
 
     <!-- ── MODAL 1 — PENETAPAN / REVISI PAGU ANGGARAN DIPA (TERPISAH) ───────────── -->
@@ -298,14 +298,14 @@
       </div>
     </div>
 
-    <!-- ── MODAL 2 — INPUT REALISASI MINGGUAN (WIDE, STANDAR DESAIN) ───────────── -->
+    <!-- ── MODAL 2 — INPUT REALISASI ANGGARAN FORMAT SHEET POA ───────────── -->
     <div class="n-overlay n-hidden" id="modal-tu-form">
-      <div class="n-modal n-modal-form n-modal-lg">
+      <div class="n-modal n-modal-form n-modal-xl">
         <div class="modal-hd-bar">
           <div>
-            <h2>Input Laporan Realisasi Mingguan</h2>
+            <h2>Input Realisasi Anggaran (Format Sheet POA)</h2>
             <div class="modal-hd-sub">
-              Pencatatan realisasi pencairan kas negara (SP2D) dan capaian komitmen fisik (Akrual) mingguan.
+              Isi Pagu Anggaran, Realisasi SP2D (kumulatif), dan Realisasi Akrual (kumulatif) per Output / Komponen seperti lembar kerja Excel Direktorat POA.
             </div>
           </div>
           <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-tu-form')"
@@ -321,146 +321,76 @@
         <div class="n-modal-form-scroll">
           <div id="tu-form-msg" class="n-msg"></div>
 
-          <!-- Read-Only Active Pagu Context Banner (Pagu di-manage di form terpisah) -->
-          <div class="pagu-context-banner" id="tu-form-context">
-            <div class="pagu-context-metrics">
-              <div class="pagu-context-item">
-                <span class="pagu-context-lbl">Pagu DIPA Reguler Aktif</span>
-                <span class="pagu-context-val" id="tu-ctx-pagu-reg">Rp 0</span>
-              </div>
-              <div class="pagu-context-item">
-                <span class="pagu-context-lbl">Pagu ABT Aktif</span>
-                <span class="pagu-context-val" id="tu-ctx-pagu-abt">Rp 0</span>
-              </div>
-              <div class="pagu-context-item">
-                <span class="pagu-context-lbl">Total Pagu Berjalan</span>
-                <span class="pagu-context-val is-total" id="tu-form-context-value">Rp 0</span>
-              </div>
-            </div>
-            <button type="button" class="btn-outline ctl-sm" onclick="closeModal('modal-tu-form'); tuOpenPaguModal();">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-              </svg>
-              <span>Kelola / Revisi Pagu</span>
-            </button>
-          </div>
-
-          <!-- Hidden Pagu Carry-Forward Inputs (Diisi otomatis dari Pagu Aktif) -->
+          <!-- Hidden compatibility nodes -->
           <input type="hidden" id="tu-pagu-reguler" value="0">
           <input type="hidden" id="tu-pagu-abt" value="0">
           <input type="hidden" id="tu-catatan" value="">
-          <div class="n-hidden" id="tu-pagu-bar">
-            <span id="tu-pagu-bar-txt"></span>
-            <button type="button" id="tu-btn-unlock-pagu"></button>
-            <button type="button" id="tu-btn-lock-pagu"></button>
-          </div>
-          <div class="n-hidden" id="tu-pagu-rev"></div>
-          <div class="n-hidden" id="tu-catatan-wrap"></div>
 
-          <!-- Seksi 1: Pemilihan Periode Pelaporan -->
+          <!-- Seksi 1: Metadata Cut-Off & Sumber Salin -->
           <div class="form-section-card">
-            <div class="form-section-hd">
-              <span class="form-section-title">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-                <span>Periode Laporan Mingguan</span>
-              </span>
-              <span class="form-section-badge" id="tu-periode-hint">Periode: —</span>
-            </div>
-            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
+            <div class="tu-sheet-meta-grid">
               <div class="form-grp" style="margin-bottom:0;">
-                <label for="tu-periode-tahun">Tahun Anggaran</label>
-                <select id="tu-periode-tahun">
-                  <option value="">Tahun</option>
+                <label for="tu-ro-form-cutoff">Tanggal Cut-Off <span style="color:var(--n-crit)">*</span></label>
+                <input type="date" id="tu-ro-form-cutoff" onchange="_tuSyncRoFormMeta()">
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="tu-ro-form-source">Salin Data Awal dari Bulan</label>
+                <select id="tu-ro-form-source" class="ctl-select" onchange="_tuLoadRoFormTemplateFromMonth(this.value)">
+                  <option value="">Template Terbaru</option>
                 </select>
               </div>
               <div class="form-grp" style="margin-bottom:0;">
-                <label for="tu-periode-bulan">Bulan</label>
-                <select id="tu-periode-bulan">
-                  <option value="">Bulan</option>
-                </select>
+                <label for="tu-ro-form-revisi">Revisi Pagu Aktif</label>
+                <input type="text" id="tu-ro-form-revisi" placeholder="Contoh: Revisi 3">
               </div>
               <div class="form-grp" style="margin-bottom:0;">
-                <label for="tu-periode-minggu">Minggu Ke-</label>
-                <select id="tu-periode-minggu">
-                  <option value="">Minggu Ke-</option>
-                </select>
+                <label for="tu-ro-form-catatan">Catatan / Keterangan</label>
+                <input type="text" id="tu-ro-form-catatan" placeholder="Contoh: Realisasi per 11 Desember 2026">
               </div>
             </div>
           </div>
 
-          <!-- Seksi 2: Matriks 2 Kolom Realisasi SP2D (Kas) & Akrual (Fisik) -->
-          <div class="form-split-grid">
-            <!-- Kolom Kiri: Realisasi Kas Negara (SP2D) -->
-            <div class="form-section-card is-white" style="margin-bottom:0;">
-              <div class="form-section-hd">
-                <span class="form-section-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="12" y1="1" x2="12" y2="23"></line>
-                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                  </svg>
-                  <span>Realisasi SP2D (Kas Cair)</span>
-                </span>
-                <span class="form-section-badge" id="tu-sp2d-subtotal-badge">Rp 0</span>
-              </div>
-              <div class="form-grp">
-                <label for="tu-real-sp2d-reguler">SP2D DIPA Reguler Minggu Ini (Rp)</label>
-                <input type="number" id="tu-real-sp2d-reguler" min="0" step="1" placeholder="0" class="tnum"
-                  oninput="_tuUpdateFormRealTotals()">
-              </div>
-              <div class="form-grp" style="margin-bottom:0;">
-                <label for="tu-real-sp2d-abt">SP2D Belanja Tambahan / ABT (Rp)</label>
-                <input type="number" id="tu-real-sp2d-abt" min="0" step="1" placeholder="0" class="tnum"
-                  oninput="_tuUpdateFormRealTotals()">
-              </div>
+          <!-- Seksi 2: Ringkasan Total Otomatis -->
+          <div class="tu-sheet-summary-grid" id="tu-ro-form-summary">
+            <div class="tu-sheet-stat">
+              <div class="tu-sheet-stat-lbl">Total Pagu Anggaran</div>
+              <div class="tu-sheet-stat-val" id="tu-ro-sum-pagu">Rp 0</div>
+              <div class="tu-sheet-stat-sub" id="tu-ro-sum-pagu-split">Reguler: Rp 0 · ABT: Rp 0</div>
             </div>
-
-            <!-- Kolom Kanan: Realisasi Komitmen Fisik (Akrual) -->
-            <div class="form-section-card is-white" style="margin-bottom:0;">
-              <div class="form-section-hd">
-                <span class="form-section-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                  </svg>
-                  <span>Realisasi Akrual (Komitmen Fisik)</span>
-                </span>
-                <span class="form-section-badge" id="tu-akrual-subtotal-badge">Rp 0</span>
-              </div>
-              <div class="form-grp">
-                <label for="tu-real-akrual-reguler">Akrual DIPA Reguler Minggu Ini (Rp)</label>
-                <input type="number" id="tu-real-akrual-reguler" min="0" step="1" placeholder="0" class="tnum"
-                  oninput="_tuUpdateFormRealTotals()">
-              </div>
-              <div class="form-grp" style="margin-bottom:0;">
-                <label for="tu-real-akrual-abt">Akrual Belanja Tambahan / ABT (Rp)</label>
-                <input type="number" id="tu-real-akrual-abt" min="0" step="1" placeholder="0" class="tnum"
-                  oninput="_tuUpdateFormRealTotals()">
-              </div>
+            <div class="tu-sheet-stat">
+              <div class="tu-sheet-stat-lbl">Realisasi SP2D (Kumulatif)</div>
+              <div class="tu-sheet-stat-val text-emerald" id="tu-ro-sum-sp2d">Rp 0</div>
+              <div class="tu-sheet-stat-sub" id="tu-ro-sum-sp2d-sub">0.00% · Sisa Rp 0</div>
+            </div>
+            <div class="tu-sheet-stat">
+              <div class="tu-sheet-stat-lbl">Realisasi Akrual (Kumulatif)</div>
+              <div class="tu-sheet-stat-val" id="tu-ro-sum-akrual">Rp 0</div>
+              <div class="tu-sheet-stat-sub" id="tu-ro-sum-akrual-sub">0.00% dari Pagu</div>
+            </div>
+            <div class="tu-sheet-stat">
+              <div class="tu-sheet-stat-lbl">Ketersediaan Dana</div>
+              <div class="tu-sheet-stat-val" id="tu-ro-sum-ketersediaan">Rp 0</div>
+              <div class="tu-sheet-stat-sub">Pagu Anggaran minus Akrual</div>
             </div>
           </div>
 
-          <div id="tu-real-totals-hint" class="n-form-hint"
-            style="margin-top:-6px; margin-bottom:10px; font-weight:600; color:var(--n-text-secondary);">
-            Total Minggu Ini — SP2D: Rp 0 · Akrual: Rp 0
+          <!-- Seksi 3: Tabel Sheet Editable POA (2350, 2352, 2355) -->
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+            <span style="font-size:0.78rem; color:var(--n-text-secondary); font-weight:600;">
+              Baris induk (2350.QHD.001, 2350.RCG.001, 2350.BHD.001), Sub Jumlah, dan TOTAL dihitung otomatis dari sub-komponen.
+            </span>
+            <button type="button" class="btn-outline ctl-sm" onclick="_tuAddRoFormRow()">Tambah Baris RO / Komponen</button>
           </div>
+          <div class="tu-sheet-scroll" id="tu-ro-form-table-wrap"></div>
 
-          <!-- Seksi 3: Lampiran & Bukti Dukung -->
-          <div id="tu-attach"></div>
+          <!-- Seksi 4: Lampiran & Bukti Dukung -->
+          <div id="tu-attach" style="margin-top:12px;"></div>
         </div>
 
         <div class="modal-foot-bar ctl-lg">
           <button type="button" class="btn-outline" onclick="closeModal('modal-tu-form')">Batal</button>
           <button type="button" class="btn-primary" id="tu-btn-submit" onclick="tuSubmit()">
-            Simpan Realisasi Mingguan
+            Simpan Realisasi
           </button>
         </div>
       </div>

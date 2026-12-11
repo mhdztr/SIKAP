@@ -4245,554 +4245,6 @@
     html += (s.files.length || s.link) ? '</div>' : '';
     el.innerHTML = html;
   }
-  // ── RINCIAN ANGGARAN RO / KEGIATAN & IMPOR EXCEL REALISASI ────
-
-  function _tuLoadAnggaranRO(bulanOverride, silent) {
-    var wrap = document.querySelector('#page-content #tu-ro-table-wrap') || document.getElementById('tu-ro-table-wrap');
-    if (wrap && !silent && !_TU.roData) {
-      wrap.innerHTML = _tableSkeleton(6, 7);
-    }
-    var reqFilter = Object.assign({}, APP.filter || {});
-    if (bulanOverride) reqFilter.bulan = bulanOverride;
-    google.script.run
-      .withSuccessHandler(function (res) {
-        if (!res || !res.success) {
-          if (wrap) wrap.innerHTML = '<div class="n-msg error show" style="margin:12px;">' + _esc((res && res.error) || 'Gagal memuat rincian RO.') + '</div>';
-          return;
-        }
-        _TU.roData = res.data;
-        if (res.data && res.data.bulan) _TU.roSelectedBulan = res.data.bulan;
-        _tuRenderAnggaranRO(res.data);
-      })
-      .withFailureHandler(function (err) {
-        if (wrap) wrap.innerHTML = '<div class="n-msg error show" style="margin:12px;">Gagal memuat rincian RO: ' + _esc((err && err.message) || 'Koneksi terputus.') + '</div>';
-      })
-      .tataUsaha_getAnggaranRO(APP.token, reqFilter);
-  }
-
-  function _tuFormatMonthLabel(ym) {
-    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '—';
-    var mIdx = parseInt(ym.substring(5, 7), 10) - 1;
-    var name = MONTHS[mIdx] || ym.substring(5, 7);
-    return name + ' ' + ym.substring(0, 4);
-  }
-
-  function _tuFilterAnggaranRO(chip) {
-    _TU.roFilter = chip || 'ALL';
-    var chips = document.querySelectorAll('#page-content .tu-ro-chip, #tu-ro-chips .tu-ro-chip');
-    chips.forEach(function (el) {
-      el.classList.toggle('active', el.getAttribute('data-ro-filter') === _TU.roFilter);
-    });
-    if (_TU.roData) _tuRenderAnggaranRO(_TU.roData);
-  }
-
-  function _tuChangeRoMonth(bulan) {
-    _TU.roSelectedBulan = bulan || '';
-    _tuLoadAnggaranRO(bulan || '', false);
-  }
-
-  function _tuRenderSumberBadge(sumber) {
-    var s = String(sumber || 'REGULER').toUpperCase();
-    if (s === 'ABT') return '<span class="tu-ro-badge tu-ro-badge-abt">ABT</span>';
-    if (s === 'MIXED') return '<span class="tu-ro-badge tu-ro-badge-mix">Reguler + ABT</span>';
-    return '<span class="tu-ro-badge tu-ro-badge-reg">Reguler</span>';
-  }
-
-  function _tuRenderAnggaranRO(d) {
-    var wrap = document.querySelector('#page-content #tu-ro-table-wrap') || document.getElementById('tu-ro-table-wrap');
-    if (!wrap) return;
-
-    var cutBadge = document.querySelector('#page-content #tu-ro-cutoff-badge') || document.getElementById('tu-ro-cutoff-badge');
-    if (cutBadge) {
-      if (d && d.tanggalCutOff) {
-        cutBadge.textContent = 'Posisi ' + d.tanggalCutOff;
-        cutBadge.style.display = 'inline-flex';
-      } else {
-        cutBadge.style.display = 'none';
-      }
-    }
-
-    var sel = document.querySelector('#page-content #tu-ro-month-select') || document.getElementById('tu-ro-month-select');
-    if (sel && d && Array.isArray(d.availableMonths)) {
-      var opts = '';
-      if (d.availableMonths.length === 0) {
-        opts = '<option value="">Belum ada data</option>';
-      } else {
-        d.availableMonths.slice().reverse().forEach(function (m) {
-          var selected = (m === d.bulan) ? ' selected' : '';
-          opts += '<option value="' + _esc(m) + '"' + selected + '>' + _esc(_tuFormatMonthLabel(m)) + '</option>';
-        });
-      }
-      sel.innerHTML = opts;
-    }
-
-    if (!d || !Array.isArray(d.kegiatanGroups) || d.kegiatanGroups.length === 0) {
-      wrap.innerHTML = '<div style="padding:28px; text-align:center; color:var(--n-text-muted); font-size:0.84rem;">Belum ada rincian RO / Output untuk periode ini. Gunakan tombol Impor Excel Realisasi di atas untuk memuat data SAKTI/POA.</div>';
-      return;
-    }
-
-    var filterMode = _TU.roFilter || 'ALL';
-    var html = '<table class="tu-ro-table"><thead><tr>' +
-      '<th>Kode</th>' +
-      '<th>Kegiatan / Output / Komponen</th>' +
-      '<th>Sumber</th>' +
-      '<th style="text-align:right;">Pagu Anggaran</th>' +
-      '<th style="text-align:right;">Realisasi SP2D</th>' +
-      '<th style="text-align:right;">% SP2D</th>' +
-      '<th style="text-align:right;">Realisasi Akrual</th>' +
-      '<th style="text-align:right;">% Akrual</th>' +
-      '<th style="text-align:right;">Ketersediaan Dana</th>' +
-      '</tr></thead><tbody>';
-
-    var grandPagu = 0, grandSp2d = 0, grandAkrual = 0;
-    var renderedAny = false;
-
-    d.kegiatanGroups.forEach(function (g) {
-      if (filterMode !== 'ALL' && filterMode !== 'ABT' && g.kode !== filterMode) return;
-
-      var rowsToShow = (g.rows || []).filter(function (it) {
-        if (filterMode === 'ABT') {
-          return it.sumberDana === 'ABT' || it.sumberDana === 'MIXED';
-        }
-        return true;
-      });
-      if (rowsToShow.length === 0) return;
-      renderedAny = true;
-
-      html += '<tr class="tu-ro-row-keg">' +
-        '<td class="tnum">' + _esc(g.kode) + '</td>' +
-        '<td colspan="8">' + _esc(g.nama) + '</td>' +
-        '</tr>';
-
-      var subPagu = 0, subSp2d = 0, subAkrual = 0;
-      if (filterMode === 'ABT') {
-        rowsToShow.forEach(function (it) {
-          if (it.sumberDana === 'ABT') {
-            subPagu += it.pagu;
-            subSp2d += it.sp2d;
-            subAkrual += it.akrual;
-          }
-        });
-      } else {
-        subPagu = g.pagu;
-        subSp2d = g.sp2d;
-        subAkrual = g.akrual;
-      }
-
-      rowsToShow.forEach(function (it) {
-        var rowCls = it.level === 'KOMPONEN' ? 'tu-ro-row-komp' : 'tu-ro-row-output';
-        html += '<tr class="' + rowCls + '">' +
-          '<td class="tnum">' + _esc(it.kodeRO) + '</td>' +
-          '<td class="tu-ro-uraian-cell">' + _esc(it.namaUraian) + '</td>' +
-          '<td>' + _tuRenderSumberBadge(it.sumberDana) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.pagu) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.sp2d) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + Number(it.pctSP2D || 0).toFixed(2) + '%</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.akrual) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + Number(it.pctAkrual || 0).toFixed(2) + '%</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.ketersediaanDana) + '</td>' +
-          '</tr>';
-      });
-
-      var subPctS = subPagu > 0 ? ((subSp2d / subPagu) * 100).toFixed(2) : '0.00';
-      var subPctA = subPagu > 0 ? ((subAkrual / subPagu) * 100).toFixed(2) : '0.00';
-      var subKet = subPagu - subAkrual;
-      grandPagu += subPagu;
-      grandSp2d += subSp2d;
-      grandAkrual += subAkrual;
-
-      html += '<tr class="tu-ro-row-subtotal">' +
-        '<td></td>' +
-        '<td colspan="2">Sub Jumlah ' + _esc(g.kode) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subPagu) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subSp2d) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + subPctS + '%</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subAkrual) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + subPctA + '%</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subKet) + '</td>' +
-        '</tr>';
-    });
-
-    if (!renderedAny) {
-      wrap.innerHTML = '<div style="padding:24px; text-align:center; color:var(--n-text-muted); font-size:0.84rem;">Tidak ada item RO yang cocok dengan filter terpilih.</div>';
-      return;
-    }
-
-    var grandPctS = grandPagu > 0 ? ((grandSp2d / grandPagu) * 100).toFixed(2) : '0.00';
-    var grandPctA = grandPagu > 0 ? ((grandAkrual / grandPagu) * 100).toFixed(2) : '0.00';
-    var grandKet = grandPagu - grandAkrual;
-
-    html += '<tr class="tu-ro-row-total">' +
-      '<td></td>' +
-      '<td colspan="2">TOTAL DIREKTORAT POA (' + _esc(_tuFormatMonthLabel(d.bulan)) + ')</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandPagu) + '</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandSp2d) + '</td>' +
-      '<td class="tnum" style="text-align:right;">' + grandPctS + '%</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandAkrual) + '</td>' +
-      '<td class="tnum" style="text-align:right;">' + grandPctA + '%</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandKet) + '</td>' +
-      '</tr>';
-
-    html += '</tbody></table>';
-    wrap.innerHTML = html;
-  }
-
-  function _tuExportAnggaranROExcel() {
-    if (!_TU.roData || !_TU.roData.rows || !_TU.roData.rows.length) {
-      toast('Belum ada data RO untuk diekspor.', 'error');
-      return;
-    }
-    _loadSheetJS(function () {
-      if (typeof XLSX === 'undefined') {
-        toast('Library SheetJS belum siap.', 'error');
-        return;
-      }
-      var rows = [
-        ['Bulan', 'Cut-Off', 'Kode Kegiatan', 'Kode RO / Komponen', 'Level', 'Uraian', 'Sumber Dana', 'Pagu Anggaran', 'Realisasi SP2D', '% SP2D', 'Realisasi Akrual', '% Akrual', 'Ketersediaan Dana']
-      ];
-      _TU.roData.rows.forEach(function (it) {
-        rows.push([
-          it.bulan, it.tanggalCutOff, it.kodeKegiatan, it.kodeRO, it.level,
-          it.namaUraian, it.sumberDana, it.pagu, it.sp2d, it.pctSP2D, it.akrual, it.pctAkrual, it.ketersediaanDana
-        ]);
-      });
-      var tot = _TU.roData.total || {};
-      rows.push([
-        _TU.roData.bulan, _TU.roData.tanggalCutOff, 'TOTAL', '', '', 'TOTAL DIREKTORAT POA', '',
-        tot.pagu || 0, tot.sp2d || 0, tot.pctSP2D || 0, tot.akrual || 0, tot.pctAkrual || 0, tot.ketersediaanDana || 0
-      ]);
-      var ws = XLSX.utils.aoa_to_sheet(rows);
-      var wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Realisasi_RO');
-      XLSX.writeFile(wb, 'Realisasi_Anggaran_POA_' + (_TU.roData.bulan || '2026') + '.xlsx');
-    });
-  }
-
-  function tuOpenImportRealisasiModal() {
-    var inp = document.getElementById('tu-ro-import-file');
-    if (inp) inp.value = '';
-    var msg = document.getElementById('tu-ro-import-msg');
-    if (msg) { msg.className = 'n-msg'; msg.innerHTML = ''; }
-    var sum = document.getElementById('tu-ro-import-summary');
-    if (sum) sum.textContent = 'Pilih file Excel Realisasi Anggaran (.xlsx) untuk menampilkan pratinjau snapshot per bulan.';
-    var prev = document.getElementById('tu-ro-import-preview');
-    if (prev) prev.innerHTML = '';
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    if (btn) btn.disabled = true;
-    _TU.roImportSnapshots = [];
-    openModal('modal-tu-import-realisasi');
-  }
-
-  function tuCloseImportRealisasiModal() {
-    closeModal('modal-tu-import-realisasi');
-  }
-
-  function _tuDetectSheetMonthInfo(sheetName) {
-    var s = String(sheetName || '').trim();
-    var mMap = [
-      { re: /agust|aguat|aug/i, mm: '08', lastDay: 31 },
-      { re: /sept|sep/i, mm: '09', lastDay: 30 },
-      { re: /okt|oct/i, mm: '10', lastDay: 31 },
-      { re: /nov/i, mm: '11', lastDay: 30 },
-      { re: /des|dec/i, mm: '12', lastDay: 31 },
-      { re: /jan/i, mm: '01', lastDay: 31 },
-      { re: /feb/i, mm: '02', lastDay: 28 },
-      { re: /mar/i, mm: '03', lastDay: 31 },
-      { re: /apr/i, mm: '04', lastDay: 30 },
-      { re: /mei|may/i, mm: '05', lastDay: 31 },
-      { re: /jun/i, mm: '06', lastDay: 30 },
-      { re: /jul/i, mm: '07', lastDay: 31 }
-    ];
-    var mm = '', lastDay = 28;
-    for (var i = 0; i < mMap.length; i++) {
-      if (mMap[i].re.test(s)) { mm = mMap[i].mm; lastDay = mMap[i].lastDay; break; }
-    }
-    if (!mm) return null;
-    var yMatch = s.match(/(20\d{2})/);
-    var year = yMatch ? yMatch[1] : String((APP.filter && APP.filter.year) || new Date().getFullYear());
-    var dMatch = s.match(/^\s*(\d{1,2})\b/);
-    var day = dMatch ? Math.min(lastDay, Math.max(1, parseInt(dMatch[1], 10))) : lastDay;
-    var dd = day < 10 ? '0' + day : String(day);
-    return {
-      bulan: year + '-' + mm,
-      tanggalCutOff: year + '-' + mm + '-' + dd
-    };
-  }
-
-  function _tuSplitEarlyRoCodeName(raw) {
-    var s = String(raw || '').replace(/\s+/g, ' ').trim();
-    // Normalisasi titik ganda dan spasi sebelum/sesudah titik pada awalan kode (contoh: "2350..BHD. 003 Operasional..." atau "2350.QHD. 001 .054.A Operasional KP (ABT)")
-    var m = s.match(/^(\d{4}(?:[\s.]*[A-Z]{2,4})?(?:[\s.]*\d{2,3}[A-Z]?)?(?:[\s.]*0\d{2}(?:\.[A-Z](?:-[A-Z](?:,\s*[A-Z]\s*dan\s*[A-Z]|\s*dan\s*[A-Z])?)?)?)?)\s*(.*)$/);
-    if (!m) return { kode: '', nama: s };
-    var rawCode = m[1].replace(/\s*\.\.+\s*/g, '.').replace(/\s*\.\s*/g, '.').replace(/\.$/, '').trim();
-    var rest = (m[2] || '').trim();
-    return { kode: rawCode, nama: rest || rawCode };
-  }
-
-  function _tuCleanRoCode(raw) {
-    return String(raw || '')
-      .replace(/\s*\.\.+\s*/g, '.')
-      .replace(/\s*\.\s*/g, '.')
-      .replace(/\s+/g, ' ')
-      .replace(/\.$/, '')
-      .trim();
-  }
-
-  function _tuParseRealisasiWorkbook(wb) {
-    var canonicalNames = {
-      '2350.QHD.001': 'Operasi Kapal Pengawas',
-      '2350.QHD.001.051.A': 'Perencanaan Operasi Kapal Pengawas',
-      '2350.QHD.001.052.A-F dan K': 'Pelaksanaan Operasi Kapal Pengawas',
-      '2350.QHD.001.052.A-F, K dan R': 'Pelaksanaan Operasi Kapal Pengawas',
-      '2350.QHD.001.053.A': 'Monitoring dan Evaluasi Kegiatan Operasi Kapal Pengawas',
-      '2350.QHD.001.054.A': 'Penyediaan Logistik Kapal Pengawas dan Awak Kapal'
-    };
-
-    var parsed = [];
-    (wb.SheetNames || []).forEach(function (sheetName) {
-      var info = _tuDetectSheetMonthInfo(sheetName);
-      if (!info) return;
-
-      var sheet = wb.Sheets[sheetName];
-      var aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-      if (!aoa || aoa.length < 5) return;
-
-      var headerIdx = -1;
-      var colMap = null;
-      for (var r = 0; r < Math.min(10, aoa.length); r++) {
-        var row = aoa[r] || [];
-        var normCells = row.map(function (c) { return String(c || '').replace(/\s+/g, ' ').toUpperCase().trim(); });
-        var hasAnggaran = normCells.some(function (t) { return t === 'ANGGARAN' || t === 'PAGU ANGGARAN'; });
-        if (!hasAnggaran) continue;
-
-        var idxPagu = normCells.findIndex(function (t) { return t === 'ANGGARAN' || t === 'PAGU ANGGARAN'; });
-        var idxSp2d = normCells.findIndex(function (t) { return t.indexOf('REALISASI SP2D') !== -1; });
-        var idxAkru = normCells.findIndex(function (t) { return t.indexOf('REALISASI AKRUAL') !== -1; });
-        var idxKodeOut = normCells.findIndex(function (t) { return t.indexOf('KODE OUTPUT') !== -1; });
-        var idxNamaOut = normCells.findIndex(function (t) { return t.indexOf('NAMA OUTPUT') !== -1 || t.indexOf('RINCIAN KEGIATAN') !== -1; });
-        var idxRincian = normCells.findIndex(function (t) { return t === 'RINCIAN OUTPUT'; });
-
-        if (idxPagu >= 0 && idxSp2d >= 0 && idxAkru >= 0 && (idxKodeOut >= 0 || idxRincian >= 0)) {
-          headerIdx = r;
-          colMap = {
-            hierarchical: idxKodeOut >= 0,
-            kode: idxKodeOut >= 0 ? idxKodeOut : idxRincian,
-            nama: idxNamaOut >= 0 ? idxNamaOut : -1,
-            pagu: idxPagu,
-            sp2d: idxSp2d,
-            akrual: idxAkru
-          };
-          break;
-        }
-      }
-      if (headerIdx === -1 || !colMap) return;
-
-      var rows = [];
-      var curKeg = '2350';
-      var lastOutputKode = '';
-      var totalOutputPagu = 0;
-      var totalOutputSp2d = 0;
-      var totalOutputAkrual = 0;
-
-      for (var ri = headerIdx + 1; ri < aoa.length; ri++) {
-        var line = aoa[ri] || [];
-        var c0 = String(line[0] || '').trim();
-        var c0Up = c0.toUpperCase();
-        if (/^(SUB\.?\s*TOTAL|SUB\s*JUMLAH|TOTAL)/.test(c0Up)) continue;
-        if (/^\d{4}$/.test(c0)) {
-          curKeg = c0;
-          continue;
-        }
-
-        var rawKodeCell = String(line[colMap.kode] || '').trim();
-        if (!rawKodeCell) continue;
-
-        var kodeRO = '';
-        var namaUraian = '';
-        if (colMap.hierarchical) {
-          kodeRO = _tuCleanRoCode(rawKodeCell);
-          namaUraian = colMap.nama >= 0 ? String(line[colMap.nama] || '').replace(/\s+/g, ' ').trim() : '';
-        } else {
-          var split = _tuSplitEarlyRoCodeName(rawKodeCell);
-          kodeRO = split.kode || _tuCleanRoCode(rawKodeCell);
-          namaUraian = canonicalNames[kodeRO] || split.nama || kodeRO;
-        }
-
-        if (!/^\d{4}\./.test(kodeRO)) continue;
-        var kodeKeg = kodeRO.substring(0, 4) || curKeg;
-        var pagu = _tuExcelCellNum(line[colMap.pagu]);
-        var sp2d = _tuExcelCellNum(line[colMap.sp2d]);
-        var akrual = _tuExcelCellNum(line[colMap.akrual]);
-
-        var isNumbered = /^\d+$/.test(c0);
-        var isChildKomp = !isNumbered && lastOutputKode && kodeRO.indexOf(lastOutputKode + '.') === 0;
-        var level = isChildKomp ? 'KOMPONEN' : 'OUTPUT';
-        var parentKode = isChildKomp ? lastOutputKode : '';
-        if (level === 'OUTPUT') {
-          lastOutputKode = kodeRO;
-          totalOutputPagu += pagu;
-          totalOutputSp2d += sp2d;
-          totalOutputAkrual += akrual;
-        }
-
-        rows.push({
-          kodeKegiatan: kodeKeg,
-          kodeRO: kodeRO,
-          parentKode: parentKode,
-          level: level,
-          namaUraian: namaUraian,
-          pagu: pagu,
-          sp2d: sp2d,
-          akrual: akrual
-        });
-      }
-
-      // Lewati sheet template yang masih kosong / belum terisi (mis. 6 Nov 2026 hanya 1 baris Rp 29 jt)
-      if (rows.length < 5 || totalOutputPagu < 100000000) return;
-
-      parsed.push({
-        sheetName: sheetName,
-        bulan: info.bulan,
-        tanggalCutOff: info.tanggalCutOff,
-        rows: rows,
-        totalPagu: totalOutputPagu,
-        totalSp2d: totalOutputSp2d,
-        totalAkrual: totalOutputAkrual,
-        selected: false
-      });
-    });
-
-    // Untuk bulan dengan beberapa sheet mingguan, centang otomatis tanggal cut-off paling akhir per bulan
-    var latestByBulan = {};
-    parsed.forEach(function (sp, idx) {
-      if (!latestByBulan[sp.bulan] || sp.tanggalCutOff >= parsed[latestByBulan[sp.bulan]].tanggalCutOff) {
-        latestByBulan[sp.bulan] = idx;
-      }
-    });
-    Object.keys(latestByBulan).forEach(function (b) {
-      parsed[latestByBulan[b]].selected = true;
-    });
-
-    return parsed;
-  }
-
-  function _tuHandleRealisasiImportFile(ev) {
-    var file = ev && ev.target && ev.target.files && ev.target.files[0];
-    var msgId = 'tu-ro-import-msg';
-    var sum = document.getElementById('tu-ro-import-summary');
-    var prev = document.getElementById('tu-ro-import-preview');
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    if (btn) btn.disabled = true;
-    if (!file) return;
-
-    _msg(msgId, 'info', 'Membaca workbook ' + file.name + '...');
-    _loadSheetJS(function () {
-      if (typeof XLSX === 'undefined') {
-        _msg(msgId, 'error', 'Library SheetJS gagal dimuat.');
-        return;
-      }
-      var reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
-          var snaps = _tuParseRealisasiWorkbook(wb);
-          _TU.roImportSnapshots = snaps;
-
-          if (!snaps.length) {
-            _msg(msgId, 'error', 'Tidak ditemukan sheet Realisasi Anggaran yang valid & terisi lengkap.');
-            if (prev) prev.innerHTML = '';
-            return;
-          }
-
-          var msgEl = document.getElementById(msgId);
-          if (msgEl) { msgEl.className = 'n-msg'; msgEl.innerHTML = ''; }
-          if (sum) sum.textContent = 'Terdeteksi ' + snaps.length + ' sheet valid dari "' + file.name + '". Snapshot cut-off akhir per bulan dipilih otomatis (centang/ubah sesuai kebutuhan):';
-          if (prev) {
-            var html = '<table class="n-table" style="width:100%; font-size:0.76rem;"><thead><tr>' +
-              '<th>Pilih</th><th>Sheet</th><th>Bulan</th><th>Cut-Off</th><th>Baris</th><th style="text-align:right;">Pagu</th><th style="text-align:right;">SP2D</th><th style="text-align:right;">Akrual</th>' +
-              '</tr></thead><tbody>';
-            snaps.forEach(function (sp, idx) {
-              html += '<tr>' +
-                '<td><input type="checkbox" ' + (sp.selected ? 'checked' : '') + ' onchange="_tuToggleImportMonthCheck(' + idx + ', this.checked)"></td>' +
-                '<td>' + _esc(sp.sheetName) + '</td>' +
-                '<td class="tnum">' + _esc(sp.bulan) + '</td>' +
-                '<td class="tnum">' + _esc(sp.tanggalCutOff) + '</td>' +
-                '<td class="tnum">' + sp.rows.length + '</td>' +
-                '<td class="tnum" style="text-align:right;">' + _rupiah(sp.totalPagu) + '</td>' +
-                '<td class="tnum" style="text-align:right;">' + _rupiah(sp.totalSp2d) + '</td>' +
-                '<td class="tnum" style="text-align:right;">' + _rupiah(sp.totalAkrual) + '</td>' +
-                '</tr>';
-            });
-            html += '</tbody></table>';
-            prev.innerHTML = html;
-          }
-          if (btn) btn.disabled = !snaps.some(function (s) { return s.selected; });
-        } catch (err) {
-          _msg(msgId, 'error', 'Gagal mem-parsing workbook Excel: ' + err.message);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    });
-  }
-
-  function _tuToggleImportMonthCheck(idx, checked) {
-    if (_TU.roImportSnapshots && _TU.roImportSnapshots[idx]) {
-      _TU.roImportSnapshots[idx].selected = Boolean(checked);
-    }
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    if (btn) btn.disabled = !(_TU.roImportSnapshots || []).some(function (s) { return s.selected; });
-  }
-
-  function tuSubmitImportRealisasi() {
-    var chosen = (_TU.roImportSnapshots || []).filter(function (s) { return s.selected; });
-    if (!chosen.length) {
-      _msg('tu-ro-import-msg', 'error', 'Pilih minimal satu snapshot bulan.');
-      return;
-    }
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    _setLoading(btn, true);
-    _msg('tu-ro-import-msg', 'info', 'Mengimpor ' + chosen.length + ' snapshot bulanan ke SIKAP...');
-
-    var payload = {
-      snapshots: chosen.map(function (sp) {
-        return {
-          bulan: sp.bulan,
-          tanggalCutOff: sp.tanggalCutOff,
-          catatanRevisi: 'Impor Realisasi Excel (' + sp.sheetName + ')',
-          rows: sp.rows
-        };
-      })
-    };
-
-    google.script.run
-      .withSuccessHandler(function (res) {
-        _setLoading(btn, false);
-        if (!res || !res.success) {
-          _msg('tu-ro-import-msg', 'error', (res && res.error) || 'Gagal mengimpor Realisasi Anggaran.');
-          return;
-        }
-        tuCloseImportRealisasiModal();
-        _tuInvalidateFresh('anggaran');
-        _TU.kpi = null;
-        _TU.roData = null;
-        _tuLoadKPI();
-        toast('Berhasil mengimpor ' + res.data.importedMonths.length + ' bulan (' + res.data.totalRoRows + ' baris RO).', 'success');
-      })
-      .withFailureHandler(function (err) {
-        _setLoading(btn, false);
-        _msg('tu-ro-import-msg', 'error', 'Koneksi gagal: ' + ((err && err.message) || 'Coba lagi.'));
-      })
-      .tataUsaha_importRealisasiExcel(APP.token, payload);
-  }
-
-  window.tuOpenImportRealisasiModal = tuOpenImportRealisasiModal;
-  window.tuCloseImportRealisasiModal = tuCloseImportRealisasiModal;
-  window.tuSubmitImportRealisasi = tuSubmitImportRealisasi;
-  window._tuFilterAnggaranRO = _tuFilterAnggaranRO;
-  window._tuChangeRoMonth = _tuChangeRoMonth;
-  window._tuExportAnggaranROExcel = _tuExportAnggaranROExcel;
-  window._tuHandleRealisasiImportFile = _tuHandleRealisasiImportFile;
-  window._tuToggleImportMonthCheck = _tuToggleImportMonthCheck;
 
   function _attachMsg(key, type, text) {
     var el = document.getElementById(key + '-attach-msg');
@@ -5059,6 +4511,7 @@
     roFilter: 'ALL',
     roSelectedBulan: '',
     roImportSnapshots: [],
+    roFormRows: [],
     _fresh: {},
     _freshAt: {}
   };
@@ -5199,7 +4652,7 @@
       '</button>' +
       '<button type="button" class="btn-primary" onclick="tuOpenForm()">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
-      '<span>Input Realisasi Mingguan</span>' +
+      '<span>Input Realisasi</span>' +
       '</button>' +
       '</div>' +
       '</div>' +
@@ -5704,7 +5157,7 @@
       }
 
       // Lewati sheet template yang masih kosong / belum terisi (mis. 6 Nov 2026 hanya 1 baris Rp 29 jt)
-      if (rows.length < 5 || totalOutputPagu < 100000000) return;
+      if (rows.length < 5 || totalOutputPagu < 100000000 || (totalOutputSp2d < 100000000 && totalOutputAkrual < 100000000)) return;
 
       parsed.push({
         sheetName: sheetName,
@@ -5769,7 +5222,7 @@
               '</tr></thead><tbody>';
             snaps.forEach(function (sp, idx) {
               html += '<tr>' +
-                '<td><input type="checkbox" ' + (sp.selected ? 'checked' : '') + ' onchange="_tuToggleImportMonthCheck(' + idx + ', this.checked)"></td>' +
+                '<td><input type="checkbox" id="tu-ro-import-chk-' + idx + '" ' + (sp.selected ? 'checked' : '') + ' onchange="_tuToggleImportMonthCheck(' + idx + ', this.checked)"></td>' +
                 '<td>' + _esc(sp.sheetName) + '</td>' +
                 '<td class="tnum">' + _esc(sp.bulan) + '</td>' +
                 '<td class="tnum">' + _esc(sp.tanggalCutOff) + '</td>' +
@@ -5792,11 +5245,23 @@
   }
 
   function _tuToggleImportMonthCheck(idx, checked) {
-    if (_TU.roImportSnapshots && _TU.roImportSnapshots[idx]) {
-      _TU.roImportSnapshots[idx].selected = Boolean(checked);
+    var snaps = _TU.roImportSnapshots || [];
+    if (snaps[idx]) {
+      var targetBulan = snaps[idx].bulan;
+      snaps[idx].selected = Boolean(checked);
+      // Pastikan hanya 1 cut-off terpilih per bulan agar realisasi tidak terhitung ganda
+      if (checked) {
+        snaps.forEach(function (s, i) {
+          if (i !== idx && s.bulan === targetBulan && s.selected) {
+            s.selected = false;
+            var el = document.getElementById('tu-ro-import-chk-' + i);
+            if (el) el.checked = false;
+          }
+        });
+      }
     }
     var btn = document.getElementById('tu-ro-import-btn-submit');
-    if (btn) btn.disabled = !(_TU.roImportSnapshots || []).some(function (s) { return s.selected; });
+    if (btn) btn.disabled = !snaps.some(function (s) { return s.selected; });
   }
 
   function tuSubmitImportRealisasi() {
@@ -6101,714 +5566,458 @@
       .tataUsaha_submitPagu(APP.token, params);
   }
 
-  // ── FORM REALISASI MINGGUAN (POPUP, BACKLOG A) ──────────────────────────────
+  // ── FORM INPUT REALISASI (FORMAT SHEET EXCEL POA) ─────────────────────────
 
-  function tuOpenForm() {
-    ['tahun', 'bulan', 'minggu'].forEach(function (k) {
-      var sel = document.getElementById('tu-periode-' + k);
-      if (sel) sel.onchange = function () { _tuSyncPeriodeHint(); };
-    });
-    _opsInitPeriodeUi('tu-');
-    _tuSyncPeriodeHint();
-    [
-      'tu-pagu-reguler', 'tu-pagu-abt',
-      'tu-real-sp2d-reguler', 'tu-real-sp2d-abt',
-      'tu-real-akrual-reguler', 'tu-real-akrual-abt',
-      'tu-catatan'
-    ].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.value = '';
-    });
-    _tuUpdateFormRealTotals();
+  var _TU_SHEET_KEG_NAMES = {
+    '2350': '2350 - Pengendalian Operasi Armada Pengawasan',
+    '2352': '2352 - Pemantauan Sumber Daya Kelautan dan Perikanan',
+    '2355': '2355 - Dukungan Manajemen Direktorat POA'
+  };
 
-    // Pagu: otomatis diwarisi dari Pagu aktif saat ini (dikelola terpisah lewat tuOpenPaguModal)
-    _TU._paguBase = { r: null, a: null };
-    var k = _TU.kpi;
-    var kp = (k && (Number(k.paguReguler) > 0 || Number(k.paguABT) > 0)) ? k : null;
-    if (kp) {
-      _TU._paguBase = { r: Number(kp.paguReguler), a: Number(kp.paguABT) };
-      var pr = document.getElementById('tu-pagu-reguler');
-      var pa = document.getElementById('tu-pagu-abt');
-      if (pr) pr.value = kp.paguReguler;
-      if (pa) pa.value = kp.paguABT;
-    }
-
-    _tuFillFormContext();
-    _msg('tu-form-msg', '', '');
-    _attachInit('tu', { refSheet: 'TX_TataUsaha' });
-    openModal('modal-tu-form');
+  function _tuDefaultRoTemplateRows() {
+    return [
+      { kodeKegiatan: '2350', kodeRO: '2350.QHD.001', parentKode: '', level: 'OUTPUT', namaUraian: 'Operasi Kapal Pengawas', pagu: 292262901000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.QHD.001.051.A', parentKode: '2350.QHD.001', level: 'KOMPONEN', namaUraian: 'Perencanaan Operasi Kapal Pengawas', pagu: 19845000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.QHD.001.052.A-F, K dan R', parentKode: '2350.QHD.001', level: 'KOMPONEN', namaUraian: 'Pelaksanaan Operasi Kapal Pengawas', pagu: 182266486000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.QHD.001.053.A', parentKode: '2350.QHD.001', level: 'KOMPONEN', namaUraian: 'Monitoring dan Evaluasi Kegiatan Operasi Kapal Pengawas', pagu: 11502000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.QHD.001.054.A', parentKode: '2350.QHD.001', level: 'KOMPONEN', namaUraian: 'Penyediaan Logistik Kapal Pengawas dan Awak Kapal', pagu: 109965068000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.QHD.002', parentKode: '', level: 'OUTPUT', namaUraian: 'Operasional Pesawat Patroli', pagu: 82030299000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.QHD.003', parentKode: '', level: 'OUTPUT', namaUraian: 'Operasi Speedboat Pengawas (ABT)', pagu: 4526380000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.RCG.001', parentKode: '', level: 'OUTPUT', namaUraian: 'Armada Pengawasan Sumber Daya Kelautan dan Perikanan yang Dirawat', pagu: 30466362000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.RCG.001.052.A', parentKode: '2350.RCG.001', level: 'KOMPONEN', namaUraian: 'Perencanaan Pemeliharaan dan Perawatan Kapal Pengawas', pagu: 8160000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.RCG.001.053.A-F', parentKode: '2350.RCG.001', level: 'KOMPONEN', namaUraian: 'Pemeliharaan dan Perawatan Kapal Pengawas', pagu: 30452217000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.RCG.001.054.A', parentKode: '2350.RCG.001', level: 'KOMPONEN', namaUraian: 'Monitoring dan Evaluasi Pemeliharaan dan Perawatan Kapal Pengawas', pagu: 5985000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.BHD.001', parentKode: '', level: 'OUTPUT', namaUraian: 'Operasional Pengawakan dan Logistik Kapal Pengawas', pagu: 5757098000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.BHD.001.051.A', parentKode: '2350.BHD.001', level: 'KOMPONEN', namaUraian: 'Perencanaan Kegiatan Operasional Awak Kapal Pengawas', pagu: 50544000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.BHD.001.052.A-M', parentKode: '2350.BHD.001', level: 'KOMPONEN', namaUraian: 'Pelaksanaan Operasional Awak Kapal Pengawas', pagu: 5706002000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.BHD.001.053.A', parentKode: '2350.BHD.001', level: 'KOMPONEN', namaUraian: 'Monitoring dan Evaluasi Kegiatan Operasional Awak Kapal Pengawas', pagu: 552000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.BHD.003', parentKode: '', level: 'OUTPUT', namaUraian: 'Operasional Tim Pesawat Patroli', pagu: 1828896000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.AEB.001', parentKode: '', level: 'OUTPUT', namaUraian: 'Forum Operasi Pengawasan serta Intelijen Kelautan dan Perikanan', pagu: 120191000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.FAE.001', parentKode: '', level: 'OUTPUT', namaUraian: 'Penjaminan Kualitas Pelaksanaan Operasi Armada', pagu: 422830000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2350', kodeRO: '2350.AFA.001', parentKode: '', level: 'OUTPUT', namaUraian: 'NSPK bidang Operasi Armada serta Pengembangan Prasarana dan Sarana PSDKP', pagu: 43608000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2352', kodeRO: '2352.RDS.001', parentKode: '', level: 'OUTPUT', namaUraian: 'Sistem Pemantauan SDKP Terintegrasi yang Operasional', pagu: 3465766000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2352', kodeRO: '2352.ACA.001', parentKode: '', level: 'OUTPUT', namaUraian: 'Surat Keterangan Aktivasi Transmitter (SKAT) yang diterbitkan', pagu: 475840000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2355', kodeRO: '2355.EBA.962.051', parentKode: '', level: 'OUTPUT', namaUraian: 'Layanan Umum Rumah Tangga Direktorat POA', pagu: 80796000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2355', kodeRO: '2355.EBA.994.002', parentKode: '', level: 'OUTPUT', namaUraian: 'Operasional dan Pemeliharaan Kantor Direktorat POA', pagu: 1132026000, sp2d: 0, akrual: 0 },
+      { kodeKegiatan: '2355', kodeRO: '2355.EBB.951', parentKode: '', level: 'OUTPUT', namaUraian: 'Pengadaan peralatan fasilitas perkantoran Dit POA', pagu: 29409000, sp2d: 0, akrual: 0 }
+    ];
   }
 
-  // Status bar kunci Pagu: 'lock' (terkunci, ikut laporan sebelumnya), 'unlock' (bisa diubah), 'none' (belum ada laporan sebelumnya).
-  function _tuSetPaguBar(state) {
-    var bar = document.getElementById('tu-pagu-bar');
-    var txt = document.getElementById('tu-pagu-bar-txt');
-    var btnU = document.getElementById('tu-btn-unlock-pagu');
-    var btnL = document.getElementById('tu-btn-lock-pagu');
-    var pr = document.getElementById('tu-pagu-reguler');
-    var pa = document.getElementById('tu-pagu-abt');
-    if (pr) pr.readOnly = (state === 'lock');
-    if (pa) pa.readOnly = (state === 'lock');
-    _tuWatchPagu(state === 'unlock');
-    if (state === 'none') {
-      if (bar) bar.classList.add('n-hidden');
-      if (btnU) btnU.classList.add('n-hidden');
-      if (btnL) btnL.classList.add('n-hidden');
+  function _tuRoCloneRows(rows) {
+    return (rows || []).map(function (r) {
+      return {
+        kodeKegiatan: String(r.kodeKegiatan || '').trim() || '2350',
+        kodeRO: String(r.kodeRO || '').trim(),
+        parentKode: String(r.parentKode || '').trim(),
+        level: String(r.level || 'OUTPUT').toUpperCase().trim(),
+        namaUraian: String(r.namaUraian || '').trim(),
+        sumberDana: String(r.sumberDana || '').toUpperCase().trim(),
+        pagu: Number(r.pagu || 0),
+        sp2d: Number(r.sp2d || 0),
+        akrual: Number(r.akrual || 0),
+        isCustom: Boolean(r.isCustom)
+      };
+    });
+  }
+
+  function _tuSyncRoFormMeta() {
+    var cutEl = document.getElementById('tu-ro-form-cutoff');
+    var catEl = document.getElementById('tu-ro-form-catatan');
+    var cutVal = cutEl ? cutEl.value : '';
+    if (catEl && !catEl.dataset.touched && cutVal) {
+      catEl.value = 'Realisasi anggaran per ' + cutVal;
+    }
+  }
+
+  function _tuPopulateRoSourceSelect(selectedBulan) {
+    var sel = document.getElementById('tu-ro-form-source');
+    if (!sel) return;
+    var months = (_TU.roData && Array.isArray(_TU.roData.availableMonths)) ? _TU.roData.availableMonths : [];
+    var opts = '<option value="DEFAULT_2026">Template Standar Dit. POA (Pagu 2026)</option>';
+    months.slice().reverse().forEach(function (m) {
+      var isSel = (selectedBulan && m === selectedBulan) ? ' selected' : '';
+      opts += '<option value="' + _esc(m) + '"' + isSel + '>Salin dari ' + _esc(_tuFormatMonthLabel(m)) + '</option>';
+    });
+    sel.innerHTML = opts;
+    if (selectedBulan && months.indexOf(selectedBulan) !== -1) {
+      sel.value = selectedBulan;
+    } else if (months.length > 0) {
+      sel.value = months[months.length - 1];
+    }
+  }
+
+  function _tuLoadRoFormTemplateFromMonth(bulan) {
+    if (!bulan || bulan === 'DEFAULT_2026') {
+      _TU.roFormRows = _tuRoCloneRows(_tuDefaultRoTemplateRows());
+      _tuRenderRoFormTable();
       return;
     }
-    if (bar) {
-      bar.classList.remove('n-hidden');
-      bar.classList.toggle('unlocked', state === 'unlock');
+    if (_TU.roData && _TU.roData.bulan === bulan && Array.isArray(_TU.roData.rows) && _TU.roData.rows.length > 0) {
+      _TU.roFormRows = _tuRoCloneRows(_TU.roData.rows);
+      _tuRenderRoFormTable();
+      return;
     }
-    if (txt) {
-      txt.textContent = (state === 'lock')
-        ? 'Pagu terkunci \u2014 mengikuti laporan sebelumnya (Reguler Rp ' + _rupiah(_TU._paguBase.r) + ' \u00B7 ABT Rp ' + _rupiah(_TU._paguBase.a) + '). Klik "Ubah Pagu" hanya bila pagu berubah.'
-        : 'Pagu dibuka untuk diubah \u2014 wajib isi Catatan Revisi Pagu saat menyimpan.';
-    }
-    if (btnU) btnU.classList.toggle('n-hidden', state !== 'lock');
-    if (btnL) btnL.classList.toggle('n-hidden', state !== 'unlock');
-  }
-
-  // Pasang/lepas pemantau perubahan nilai Pagu. Ditempel di satu tempat
-  // (_tuSetPaguBar) supaya tidak ada listener nyangkut saat modal ditutup
-  // dalam keadaan pagu terbuka — kalau nyangkut, penghitung akan ikut
-  // berubah di luar modal.
-  function _tuWatchPagu(on) {
-    ['tu-pagu-reguler', 'tu-pagu-abt'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (!el) return;
-      if (on) el.addEventListener('input', _tuPaguBerubah);
-      else el.removeEventListener('input', _tuPaguBerubah);
-    });
-  }
-
-  function _tuShowCatatan(show) {
-    var wrap = document.getElementById('tu-catatan-wrap');
-    if (wrap) wrap.classList.toggle('n-hidden', !show);
-  }
-
-  // Penghitung "Revisi pagu: sudah N kali" (server: _tuHitungRevisiPagu di
-  // TataUsahaService, lewat KPI.revisiPagu). Angka = revisi yang SUDAH terjadi.
-  // Saat pagu dibuka untuk diubah, tambahkan prediksi "Jika disimpan, menjadi
-  // revisi ke-(N+1)" — user jadi tahu nomor yang akan terpakai sebelum menyimpan.
-  function _tuRenderRevisiPagu(elId, next) {
-    var el = document.getElementById(elId);
-    if (!el) return;
-    var k = _TU.kpi;
-    el.classList.remove('is-next');
-    // KPI belum termuat → jangan tampilkan "Belum pernah direvisi": itu klaim
-    // yang belum terverifikasi. Tanda hubung netral sampai data tiba.
-    if (!k) { el.textContent = '\u2014'; return; }
-    var n = parseInt(k.revisiPagu, 10);
-    if (isNaN(n) || n < 0) n = 0;
-    var html = n > 0
-      ? 'Revisi pagu: sudah <b>' + n + '</b> kali'
-      : 'Belum pernah direvisi';
-    if (next) {
-      html += ' \u2014 jika disimpan, menjadi <b>revisi ke-' + (n + 1) + '</b>.';
-      el.classList.add('is-next');
-    }
-    el.innerHTML = html;
-  }
-  // ── RINCIAN ANGGARAN RO / KEGIATAN & IMPOR EXCEL REALISASI ────
-
-  function _tuLoadAnggaranRO(bulanOverride, silent) {
-    var wrap = document.querySelector('#page-content #tu-ro-table-wrap') || document.getElementById('tu-ro-table-wrap');
-    if (wrap && !silent && !_TU.roData) {
-      wrap.innerHTML = _tableSkeleton(6, 7);
-    }
-    var reqFilter = Object.assign({}, APP.filter || {});
-    if (bulanOverride) reqFilter.bulan = bulanOverride;
+    var wrap = document.getElementById('tu-ro-form-table-wrap');
+    if (wrap) wrap.innerHTML = _tableSkeleton(6, 7);
     google.script.run
       .withSuccessHandler(function (res) {
-        if (!res || !res.success) {
-          if (wrap) wrap.innerHTML = '<div class="n-msg error show" style="margin:12px;">' + _esc((res && res.error) || 'Gagal memuat rincian RO.') + '</div>';
-          return;
+        if (res && res.success && res.data && Array.isArray(res.data.rows) && res.data.rows.length > 0) {
+          _TU.roFormRows = _tuRoCloneRows(res.data.rows);
+        } else {
+          _TU.roFormRows = _tuRoCloneRows(_tuDefaultRoTemplateRows());
         }
-        _TU.roData = res.data;
-        if (res.data && res.data.bulan) _TU.roSelectedBulan = res.data.bulan;
-        _tuRenderAnggaranRO(res.data);
+        _tuRenderRoFormTable();
       })
-      .withFailureHandler(function (err) {
-        if (wrap) wrap.innerHTML = '<div class="n-msg error show" style="margin:12px;">Gagal memuat rincian RO: ' + _esc((err && err.message) || 'Koneksi terputus.') + '</div>';
+      .withFailureHandler(function () {
+        _TU.roFormRows = _tuRoCloneRows(_tuDefaultRoTemplateRows());
+        _tuRenderRoFormTable();
       })
-      .tataUsaha_getAnggaranRO(APP.token, reqFilter);
+      .tataUsaha_getAnggaranRO(APP.token, { bulan: bulan });
   }
 
-  function _tuFormatMonthLabel(ym) {
-    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '—';
-    var mIdx = parseInt(ym.substring(5, 7), 10) - 1;
-    var name = MONTHS[mIdx] || ym.substring(5, 7);
-    return name + ' ' + ym.substring(0, 4);
-  }
-
-  function _tuFilterAnggaranRO(chip) {
-    _TU.roFilter = chip || 'ALL';
-    var chips = document.querySelectorAll('#page-content .tu-ro-chip, #tu-ro-chips .tu-ro-chip');
-    chips.forEach(function (el) {
-      el.classList.toggle('active', el.getAttribute('data-ro-filter') === _TU.roFilter);
+  function _tuComputeRoFormComputed() {
+    var rows = _TU.roFormRows || [];
+    var childrenByParent = {};
+    rows.forEach(function (r, idx) {
+      if (r.level === 'KOMPONEN' && r.parentKode) {
+        if (!childrenByParent[r.parentKode]) childrenByParent[r.parentKode] = [];
+        childrenByParent[r.parentKode].push(idx);
+      }
     });
-    if (_TU.roData) _tuRenderAnggaranRO(_TU.roData);
-  }
 
-  function _tuChangeRoMonth(bulan) {
-    _TU.roSelectedBulan = bulan || '';
-    _tuLoadAnggaranRO(bulan || '', false);
-  }
-
-  function _tuRenderSumberBadge(sumber) {
-    var s = String(sumber || 'REGULER').toUpperCase();
-    if (s === 'ABT') return '<span class="tu-ro-badge tu-ro-badge-abt">ABT</span>';
-    if (s === 'MIXED') return '<span class="tu-ro-badge tu-ro-badge-mix">Reguler + ABT</span>';
-    return '<span class="tu-ro-badge tu-ro-badge-reg">Reguler</span>';
-  }
-
-  function _tuRenderAnggaranRO(d) {
-    var wrap = document.querySelector('#page-content #tu-ro-table-wrap') || document.getElementById('tu-ro-table-wrap');
-    if (!wrap) return;
-
-    var cutBadge = document.querySelector('#page-content #tu-ro-cutoff-badge') || document.getElementById('tu-ro-cutoff-badge');
-    if (cutBadge) {
-      if (d && d.tanggalCutOff) {
-        cutBadge.textContent = 'Posisi ' + d.tanggalCutOff;
-        cutBadge.style.display = 'inline-flex';
-      } else {
-        cutBadge.style.display = 'none';
-      }
-    }
-
-    var sel = document.querySelector('#page-content #tu-ro-month-select') || document.getElementById('tu-ro-month-select');
-    if (sel && d && Array.isArray(d.availableMonths)) {
-      var opts = '';
-      if (d.availableMonths.length === 0) {
-        opts = '<option value="">Belum ada data</option>';
-      } else {
-        d.availableMonths.slice().reverse().forEach(function (m) {
-          var selected = (m === d.bulan) ? ' selected' : '';
-          opts += '<option value="' + _esc(m) + '"' + selected + '>' + _esc(_tuFormatMonthLabel(m)) + '</option>';
+    // Hitung ulang baris OUTPUT induk dari KOMPONEN anaknya
+    rows.forEach(function (r) {
+      if (r.level === 'OUTPUT' && childrenByParent[r.kodeRO] && childrenByParent[r.kodeRO].length > 0) {
+        var p = 0, s = 0, a = 0;
+        childrenByParent[r.kodeRO].forEach(function (cIdx) {
+          p += Number(rows[cIdx].pagu || 0);
+          s += Number(rows[cIdx].sp2d || 0);
+          a += Number(rows[cIdx].akrual || 0);
         });
+        r.pagu = p;
+        r.sp2d = s;
+        r.akrual = a;
       }
-      sel.innerHTML = opts;
-    }
+    });
 
-    if (!d || !Array.isArray(d.kegiatanGroups) || d.kegiatanGroups.length === 0) {
-      wrap.innerHTML = '<div style="padding:28px; text-align:center; color:var(--n-text-muted); font-size:0.84rem;">Belum ada rincian RO / Output untuk periode ini. Gunakan tombol Impor Excel Realisasi di atas untuk memuat data SAKTI/POA.</div>';
-      return;
-    }
+    // Ringkasan per Kegiatan & Total
+    var subByKeg = {};
+    var totPagu = 0, totSp2d = 0, totAkru = 0, regPagu = 0, abtPagu = 0;
+    rows.forEach(function (r) {
+      var keg = r.kodeKegiatan || '2350';
+      if (!subByKeg[keg]) subByKeg[keg] = { pagu: 0, sp2d: 0, akrual: 0 };
+      if (r.level === 'OUTPUT') {
+        subByKeg[keg].pagu += Number(r.pagu || 0);
+        subByKeg[keg].sp2d += Number(r.sp2d || 0);
+        subByKeg[keg].akrual += Number(r.akrual || 0);
+        totPagu += Number(r.pagu || 0);
+        totSp2d += Number(r.sp2d || 0);
+        totAkru += Number(r.akrual || 0);
 
-    var filterMode = _TU.roFilter || 'ALL';
-    var html = '<table class="tu-ro-table"><thead><tr>' +
-      '<th>Kode</th>' +
-      '<th>Kegiatan / Output / Komponen</th>' +
-      '<th>Sumber</th>' +
-      '<th style="text-align:right;">Pagu Anggaran</th>' +
-      '<th style="text-align:right;">Realisasi SP2D</th>' +
-      '<th style="text-align:right;">% SP2D</th>' +
-      '<th style="text-align:right;">Realisasi Akrual</th>' +
-      '<th style="text-align:right;">% Akrual</th>' +
-      '<th style="text-align:right;">Ketersediaan Dana</th>' +
+        var children = childrenByParent[r.kodeRO];
+        if (children && children.length > 0) {
+          children.forEach(function (cIdx) {
+            var lf = rows[cIdx];
+            var isAbt = lf.kodeRO.indexOf('QHD.001.054') !== -1 || lf.kodeRO.indexOf('QHD.003') !== -1 || /\bABT\b/i.test(lf.namaUraian);
+            if (isAbt) abtPagu += Number(lf.pagu || 0);
+            else regPagu += Number(lf.pagu || 0);
+          });
+        } else {
+          var isOutAbt = r.kodeRO.indexOf('QHD.001.054') !== -1 || r.kodeRO.indexOf('QHD.003') !== -1 || /\bABT\b/i.test(r.namaUraian);
+          if (isOutAbt) abtPagu += Number(r.pagu || 0);
+          else regPagu += Number(r.pagu || 0);
+        }
+      }
+    });
+
+    return {
+      childrenByParent: childrenByParent,
+      subByKeg: subByKeg,
+      totPagu: totPagu,
+      totSp2d: totSp2d,
+      totAkru: totAkru,
+      regPagu: regPagu,
+      abtPagu: abtPagu
+    };
+  }
+
+  function _tuRefreshRoFormCellsOnly() {
+    var rows = _TU.roFormRows || [];
+    var calc = _tuComputeRoFormComputed();
+
+    rows.forEach(function (r, idx) {
+      var pagu = Number(r.pagu || 0);
+      var sp2d = Number(r.sp2d || 0);
+      var akru = Number(r.akrual || 0);
+      var pctS = pagu > 0 ? ((sp2d / pagu) * 100).toFixed(2) + '%' : '0.00%';
+      var pctA = pagu > 0 ? ((akru / pagu) * 100).toFixed(2) + '%' : '0.00%';
+
+      var isParent = r.level === 'OUTPUT' && calc.childrenByParent[r.kodeRO] && calc.childrenByParent[r.kodeRO].length > 0;
+      if (isParent) {
+        var elP = document.getElementById('tu-ro-cell-pagu-' + idx);
+        var elS = document.getElementById('tu-ro-cell-sp2d-' + idx);
+        var elA = document.getElementById('tu-ro-cell-akrual-' + idx);
+        if (elP) elP.textContent = _rupiah(pagu);
+        if (elS) elS.textContent = _rupiah(sp2d);
+        if (elA) elA.textContent = _rupiah(akru);
+      }
+
+      var elPctS = document.getElementById('tu-ro-cell-pcts-' + idx);
+      var elSisa = document.getElementById('tu-ro-cell-sisa-' + idx);
+      var elPctA = document.getElementById('tu-ro-cell-pcta-' + idx);
+      var elKet = document.getElementById('tu-ro-cell-ket-' + idx);
+      if (elPctS) elPctS.textContent = pctS;
+      if (elSisa) elSisa.textContent = _rupiah(pagu - sp2d);
+      if (elPctA) elPctA.textContent = pctA;
+      if (elKet) elKet.textContent = _rupiah(pagu - akru);
+    });
+
+    Object.keys(calc.subByKeg).forEach(function (keg) {
+      var s = calc.subByKeg[keg];
+      var pctS = s.pagu > 0 ? ((s.sp2d / s.pagu) * 100).toFixed(2) + '%' : '0.00%';
+      var pctA = s.pagu > 0 ? ((s.akrual / s.pagu) * 100).toFixed(2) + '%' : '0.00%';
+      var eP = document.getElementById('tu-ro-sub-pagu-' + keg);
+      var eS = document.getElementById('tu-ro-sub-sp2d-' + keg);
+      var ePS = document.getElementById('tu-ro-sub-pcts-' + keg);
+      var eSi = document.getElementById('tu-ro-sub-sisa-' + keg);
+      var eA = document.getElementById('tu-ro-sub-akrual-' + keg);
+      var ePA = document.getElementById('tu-ro-sub-pcta-' + keg);
+      var eK = document.getElementById('tu-ro-sub-ket-' + keg);
+      if (eP) eP.textContent = _rupiah(s.pagu);
+      if (eS) eS.textContent = _rupiah(s.sp2d);
+      if (ePS) ePS.textContent = pctS;
+      if (eSi) eSi.textContent = _rupiah(s.pagu - s.sp2d);
+      if (eA) eA.textContent = _rupiah(s.akrual);
+      if (ePA) ePA.textContent = pctA;
+      if (eK) eK.textContent = _rupiah(s.pagu - s.akrual);
+    });
+
+    var gPctS = calc.totPagu > 0 ? ((calc.totSp2d / calc.totPagu) * 100).toFixed(2) : '0.00';
+    var gPctA = calc.totPagu > 0 ? ((calc.totAkru / calc.totPagu) * 100).toFixed(2) : '0.00';
+    var gSisa = calc.totPagu - calc.totSp2d;
+    var gKet = calc.totPagu - calc.totAkru;
+
+    var tP = document.getElementById('tu-ro-tot-pagu');
+    var tS = document.getElementById('tu-ro-tot-sp2d');
+    var tPS = document.getElementById('tu-ro-tot-pcts');
+    var tSi = document.getElementById('tu-ro-tot-sisa');
+    var tA = document.getElementById('tu-ro-tot-akrual');
+    var tPA = document.getElementById('tu-ro-tot-pcta');
+    var tK = document.getElementById('tu-ro-tot-ket');
+    if (tP) tP.textContent = _rupiah(calc.totPagu);
+    if (tS) tS.textContent = _rupiah(calc.totSp2d);
+    if (tPS) tPS.textContent = gPctS + '%';
+    if (tSi) tSi.textContent = _rupiah(gSisa);
+    if (tA) tA.textContent = _rupiah(calc.totAkru);
+    if (tPA) tPA.textContent = gPctA + '%';
+    if (tK) tK.textContent = _rupiah(gKet);
+
+    var sP = document.getElementById('tu-ro-sum-pagu');
+    var sPS = document.getElementById('tu-ro-sum-pagu-split');
+    var sSp = document.getElementById('tu-ro-sum-sp2d');
+    var sSpS = document.getElementById('tu-ro-sum-sp2d-sub');
+    var sAk = document.getElementById('tu-ro-sum-akrual');
+    var sAkS = document.getElementById('tu-ro-sum-akrual-sub');
+    var sKt = document.getElementById('tu-ro-sum-ketersediaan');
+    if (sP) sP.textContent = _rupiah(calc.totPagu);
+    if (sPS) sPS.textContent = 'Reguler: ' + _rupiah(calc.regPagu) + ' · ABT: ' + _rupiah(calc.abtPagu);
+    if (sSp) sSp.textContent = _rupiah(calc.totSp2d);
+    if (sSpS) sSpS.textContent = gPctS + '% · Sisa ' + _rupiah(gSisa);
+    if (sAk) sAk.textContent = _rupiah(calc.totAkru);
+    if (sAkS) sAkS.textContent = gPctA + '% dari Pagu';
+    if (sKt) sKt.textContent = _rupiah(gKet);
+  }
+
+  function _tuOnRoFormInput(idx, field, val) {
+    var rows = _TU.roFormRows || [];
+    if (!rows[idx]) return;
+    var num = parseFloat(val);
+    rows[idx][field] = isNaN(num) || num < 0 ? 0 : Math.round(num);
+    _tuRefreshRoFormCellsOnly();
+  }
+
+  function _tuOnRoFormText(idx, field, val) {
+    var rows = _TU.roFormRows || [];
+    if (!rows[idx]) return;
+    rows[idx][field] = String(val || '').trim();
+    if (field === 'kodeRO' && /^\d{4}\./.test(rows[idx][field])) {
+      rows[idx].kodeKegiatan = rows[idx][field].substring(0, 4);
+    }
+  }
+
+  function _tuAddRoFormRow() {
+    if (!_TU.roFormRows) _TU.roFormRows = [];
+    _TU.roFormRows.push({
+      kodeKegiatan: '2350',
+      kodeRO: '',
+      parentKode: '',
+      level: 'OUTPUT',
+      namaUraian: '',
+      pagu: 0,
+      sp2d: 0,
+      akrual: 0,
+      isCustom: true
+    });
+    _tuRenderRoFormTable();
+  }
+
+  function _tuRemoveRoFormRow(idx) {
+    if (!_TU.roFormRows || !_TU.roFormRows[idx]) return;
+    _TU.roFormRows.splice(idx, 1);
+    _tuRenderRoFormTable();
+  }
+
+  function _tuRenderRoFormTable() {
+    var wrap = document.getElementById('tu-ro-form-table-wrap');
+    if (!wrap) return;
+    var rows = _TU.roFormRows || [];
+    var calc = _tuComputeRoFormComputed();
+
+    var kegOrder = [];
+    var byKeg = {};
+    rows.forEach(function (r, idx) {
+      var keg = r.kodeKegiatan || '2350';
+      if (!byKeg[keg]) { byKeg[keg] = []; kegOrder.push(keg); }
+      byKeg[keg].push({ row: r, idx: idx });
+    });
+
+    var html = '<table class="tu-sheet-table"><thead><tr>' +
+      '<th>NO</th>' +
+      '<th>KODE OUTPUT / SUB OUTPUT / KOMPONEN</th>' +
+      '<th>NAMA OUTPUT / SUB OUTPUT / KOMPONEN</th>' +
+      '<th style="text-align:right;">PAGU ANGGARAN</th>' +
+      '<th style="text-align:right;">REALISASI SP2D</th>' +
+      '<th style="text-align:right;">%</th>' +
+      '<th style="text-align:right;">SISA ANGGARAN</th>' +
+      '<th style="text-align:right;">REALISASI AKRUAL</th>' +
+      '<th style="text-align:right;">%</th>' +
+      '<th style="text-align:right;">KETERSEDIAAN DANA</th>' +
       '</tr></thead><tbody>';
 
-    var grandPagu = 0, grandSp2d = 0, grandAkrual = 0;
-    var renderedAny = false;
+    kegOrder.forEach(function (keg) {
+      html += '<tr class="tu-sheet-keg-row"><td colspan="10">' + _esc(_TU_SHEET_KEG_NAMES[keg] || ('Kegiatan ' + keg)) + '</td></tr>';
+      var outNo = 0;
 
-    d.kegiatanGroups.forEach(function (g) {
-      if (filterMode !== 'ALL' && filterMode !== 'ABT' && g.kode !== filterMode) return;
+      byKeg[keg].forEach(function (entry) {
+        var r = entry.row;
+        var idx = entry.idx;
+        var isOut = r.level === 'OUTPUT';
+        var noStr = isOut ? String(++outNo) : '';
+        var isParent = isOut && calc.childrenByParent[r.kodeRO] && calc.childrenByParent[r.kodeRO].length > 0;
+        var pagu = Number(r.pagu || 0);
+        var sp2d = Number(r.sp2d || 0);
+        var akru = Number(r.akrual || 0);
+        var pctS = pagu > 0 ? ((sp2d / pagu) * 100).toFixed(2) + '%' : '0.00%';
+        var pctA = pagu > 0 ? ((akru / pagu) * 100).toFixed(2) + '%' : '0.00%';
 
-      var rowsToShow = (g.rows || []).filter(function (it) {
-        if (filterMode === 'ABT') {
-          return it.sumberDana === 'ABT' || it.sumberDana === 'MIXED';
+        var trCls = isParent ? 'tu-sheet-parent-row' : (r.level === 'KOMPONEN' ? 'tu-sheet-komp-row' : '');
+        html += '<tr class="' + trCls + '">' +
+          '<td class="tnum">' + noStr + '</td>';
+
+        if (r.isCustom) {
+          html += '<td><input type="text" class="tu-sheet-text-input tnum" value="' + _esc(r.kodeRO) + '" placeholder="2350.QHD.004" oninput="_tuOnRoFormText(' + idx + ', \'kodeRO\', this.value)"></td>' +
+            '<td class="tu-sheet-name-col"><div style="display:flex; gap:6px; align-items:center;"><input type="text" class="tu-sheet-text-input" value="' + _esc(r.namaUraian) + '" placeholder="Nama Output / Komponen" oninput="_tuOnRoFormText(' + idx + ', \'namaUraian\', this.value)"><button type="button" class="btn-ghost ctl-sm" onclick="_tuRemoveRoFormRow(' + idx + ')">Hapus</button></div></td>';
+        } else {
+          html += '<td class="tnum">' + _esc(r.kodeRO) + '</td>' +
+            '<td class="tu-sheet-name-col">' + _esc(r.namaUraian) + '</td>';
         }
-        return true;
-      });
-      if (rowsToShow.length === 0) return;
-      renderedAny = true;
 
-      html += '<tr class="tu-ro-row-keg">' +
-        '<td class="tnum">' + _esc(g.kode) + '</td>' +
-        '<td colspan="8">' + _esc(g.nama) + '</td>' +
-        '</tr>';
+        if (isParent) {
+          html += '<td class="tnum" style="text-align:right;" id="tu-ro-cell-pagu-' + idx + '">' + _rupiah(pagu) + '</td>' +
+            '<td class="tnum" style="text-align:right;" id="tu-ro-cell-sp2d-' + idx + '">' + _rupiah(sp2d) + '</td>';
+        } else {
+          html += '<td><input type="number" min="0" step="1" class="tu-sheet-input tnum" value="' + pagu + '" oninput="_tuOnRoFormInput(' + idx + ', \'pagu\', this.value)"></td>' +
+            '<td><input type="number" min="0" step="1" class="tu-sheet-input tnum" value="' + sp2d + '" oninput="_tuOnRoFormInput(' + idx + ', \'sp2d\', this.value)"></td>';
+        }
 
-      var subPagu = 0, subSp2d = 0, subAkrual = 0;
-      if (filterMode === 'ABT') {
-        rowsToShow.forEach(function (it) {
-          if (it.sumberDana === 'ABT') {
-            subPagu += it.pagu;
-            subSp2d += it.sp2d;
-            subAkrual += it.akrual;
-          }
-        });
-      } else {
-        subPagu = g.pagu;
-        subSp2d = g.sp2d;
-        subAkrual = g.akrual;
-      }
+        html += '<td class="tnum" style="text-align:right;" id="tu-ro-cell-pcts-' + idx + '">' + pctS + '</td>' +
+          '<td class="tnum" style="text-align:right;" id="tu-ro-cell-sisa-' + idx + '">' + _rupiah(pagu - sp2d) + '</td>';
 
-      rowsToShow.forEach(function (it) {
-        var rowCls = it.level === 'KOMPONEN' ? 'tu-ro-row-komp' : 'tu-ro-row-output';
-        html += '<tr class="' + rowCls + '">' +
-          '<td class="tnum">' + _esc(it.kodeRO) + '</td>' +
-          '<td class="tu-ro-uraian-cell">' + _esc(it.namaUraian) + '</td>' +
-          '<td>' + _tuRenderSumberBadge(it.sumberDana) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.pagu) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.sp2d) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + Number(it.pctSP2D || 0).toFixed(2) + '%</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.akrual) + '</td>' +
-          '<td class="tnum" style="text-align:right;">' + Number(it.pctAkrual || 0).toFixed(2) + '%</td>' +
-          '<td class="tnum" style="text-align:right;">' + _rupiah(it.ketersediaanDana) + '</td>' +
+        if (isParent) {
+          html += '<td class="tnum" style="text-align:right;" id="tu-ro-cell-akrual-' + idx + '">' + _rupiah(akru) + '</td>';
+        } else {
+          html += '<td><input type="number" min="0" step="1" class="tu-sheet-input tnum" value="' + akru + '" oninput="_tuOnRoFormInput(' + idx + ', \'akrual\', this.value)"></td>';
+        }
+
+        html += '<td class="tnum" style="text-align:right;" id="tu-ro-cell-pcta-' + idx + '">' + pctA + '</td>' +
+          '<td class="tnum" style="text-align:right;" id="tu-ro-cell-ket-' + idx + '">' + _rupiah(pagu - akru) + '</td>' +
           '</tr>';
       });
 
-      var subPctS = subPagu > 0 ? ((subSp2d / subPagu) * 100).toFixed(2) : '0.00';
-      var subPctA = subPagu > 0 ? ((subAkrual / subPagu) * 100).toFixed(2) : '0.00';
-      var subKet = subPagu - subAkrual;
-      grandPagu += subPagu;
-      grandSp2d += subSp2d;
-      grandAkrual += subAkrual;
-
-      html += '<tr class="tu-ro-row-subtotal">' +
+      var sk = calc.subByKeg[keg] || { pagu: 0, sp2d: 0, akrual: 0 };
+      html += '<tr class="tu-sheet-sub-row">' +
         '<td></td>' +
-        '<td colspan="2">Sub Jumlah ' + _esc(g.kode) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subPagu) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subSp2d) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + subPctS + '%</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subAkrual) + '</td>' +
-        '<td class="tnum" style="text-align:right;">' + subPctA + '%</td>' +
-        '<td class="tnum" style="text-align:right;">' + _rupiah(subKet) + '</td>' +
+        '<td colspan="2">Sub Jumlah ' + _esc(keg) + '</td>' +
+        '<td class="tnum" style="text-align:right;" id="tu-ro-sub-pagu-' + _esc(keg) + '">' + _rupiah(sk.pagu) + '</td>' +
+        '<td class="tnum" style="text-align:right;" id="tu-ro-sub-sp2d-' + _esc(keg) + '">' + _rupiah(sk.sp2d) + '</td>' +
+        '<td class="tnum" style="text-align:right;" id="tu-ro-sub-pcts-' + _esc(keg) + '">' + (sk.pagu > 0 ? ((sk.sp2d / sk.pagu) * 100).toFixed(2) : '0.00') + '%</td>' +
+        '<td class="tnum" style="text-align:right;" id="tu-ro-sub-sisa-' + _esc(keg) + '">' + _rupiah(sk.pagu - sk.sp2d) + '</td>' +
+        '<td class="tnum" style="text-align:right;" id="tu-ro-sub-akrual-' + _esc(keg) + '">' + _rupiah(sk.akrual) + '</td>' +
+        '<td class="tnum" style="text-align:right;" id="tu-ro-sub-pcta-' + _esc(keg) + '">' + (sk.pagu > 0 ? ((sk.akrual / sk.pagu) * 100).toFixed(2) : '0.00') + '%</td>' +
+        '<td class="tnum" style="text-align:right;" id="tu-ro-sub-ket-' + _esc(keg) + '">' + _rupiah(sk.pagu - sk.akrual) + '</td>' +
         '</tr>';
     });
 
-    if (!renderedAny) {
-      wrap.innerHTML = '<div style="padding:24px; text-align:center; color:var(--n-text-muted); font-size:0.84rem;">Tidak ada item RO yang cocok dengan filter terpilih.</div>';
-      return;
-    }
-
-    var grandPctS = grandPagu > 0 ? ((grandSp2d / grandPagu) * 100).toFixed(2) : '0.00';
-    var grandPctA = grandPagu > 0 ? ((grandAkrual / grandPagu) * 100).toFixed(2) : '0.00';
-    var grandKet = grandPagu - grandAkrual;
-
-    html += '<tr class="tu-ro-row-total">' +
+    html += '<tr class="tu-sheet-total-row">' +
       '<td></td>' +
-      '<td colspan="2">TOTAL DIREKTORAT POA (' + _esc(_tuFormatMonthLabel(d.bulan)) + ')</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandPagu) + '</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandSp2d) + '</td>' +
-      '<td class="tnum" style="text-align:right;">' + grandPctS + '%</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandAkrual) + '</td>' +
-      '<td class="tnum" style="text-align:right;">' + grandPctA + '%</td>' +
-      '<td class="tnum" style="text-align:right;">' + _rupiah(grandKet) + '</td>' +
+      '<td colspan="2">TOTAL DIREKTORAT POA</td>' +
+      '<td class="tnum" style="text-align:right;" id="tu-ro-tot-pagu">' + _rupiah(calc.totPagu) + '</td>' +
+      '<td class="tnum" style="text-align:right;" id="tu-ro-tot-sp2d">' + _rupiah(calc.totSp2d) + '</td>' +
+      '<td class="tnum" style="text-align:right;" id="tu-ro-tot-pcts">' + (calc.totPagu > 0 ? ((calc.totSp2d / calc.totPagu) * 100).toFixed(2) : '0.00') + '%</td>' +
+      '<td class="tnum" style="text-align:right;" id="tu-ro-tot-sisa">' + _rupiah(calc.totPagu - calc.totSp2d) + '</td>' +
+      '<td class="tnum" style="text-align:right;" id="tu-ro-tot-akrual">' + _rupiah(calc.totAkru) + '</td>' +
+      '<td class="tnum" style="text-align:right;" id="tu-ro-tot-pcta">' + (calc.totPagu > 0 ? ((calc.totAkru / calc.totPagu) * 100).toFixed(2) : '0.00') + '%</td>' +
+      '<td class="tnum" style="text-align:right;" id="tu-ro-tot-ket">' + _rupiah(calc.totPagu - calc.totAkru) + '</td>' +
       '</tr>';
 
     html += '</tbody></table>';
     wrap.innerHTML = html;
+    _tuRefreshRoFormCellsOnly();
   }
 
-  function _tuExportAnggaranROExcel() {
-    if (!_TU.roData || !_TU.roData.rows || !_TU.roData.rows.length) {
-      toast('Belum ada data RO untuk diekspor.', 'error');
-      return;
+  function tuOpenForm() {
+    var cutEl = document.getElementById('tu-ro-form-cutoff');
+    var revEl = document.getElementById('tu-ro-form-revisi');
+    var catEl = document.getElementById('tu-ro-form-catatan');
+
+    var defaultCutOff = (_TU.roData && _TU.roData.tanggalCutOff) || new Date().toISOString().substring(0, 10);
+    if (cutEl) cutEl.value = defaultCutOff;
+    if (revEl) revEl.value = (_TU.kpi && _TU.kpi.revisiKeAktif) || 'Revisi 3';
+    if (catEl) {
+      delete catEl.dataset.touched;
+      catEl.value = 'Realisasi anggaran per ' + defaultCutOff;
+      catEl.oninput = function () { catEl.dataset.touched = '1'; };
     }
-    _loadSheetJS(function () {
-      if (typeof XLSX === 'undefined') {
-        toast('Library SheetJS belum siap.', 'error');
-        return;
-      }
-      var rows = [
-        ['Bulan', 'Cut-Off', 'Kode Kegiatan', 'Kode RO / Komponen', 'Level', 'Uraian', 'Sumber Dana', 'Pagu Anggaran', 'Realisasi SP2D', '% SP2D', 'Realisasi Akrual', '% Akrual', 'Ketersediaan Dana']
-      ];
-      _TU.roData.rows.forEach(function (it) {
-        rows.push([
-          it.bulan, it.tanggalCutOff, it.kodeKegiatan, it.kodeRO, it.level,
-          it.namaUraian, it.sumberDana, it.pagu, it.sp2d, it.pctSP2D, it.akrual, it.pctAkrual, it.ketersediaanDana
-        ]);
-      });
-      var tot = _TU.roData.total || {};
-      rows.push([
-        _TU.roData.bulan, _TU.roData.tanggalCutOff, 'TOTAL', '', '', 'TOTAL DIREKTORAT POA', '',
-        tot.pagu || 0, tot.sp2d || 0, tot.pctSP2D || 0, tot.akrual || 0, tot.pctAkrual || 0, tot.ketersediaanDana || 0
-      ]);
-      var ws = XLSX.utils.aoa_to_sheet(rows);
-      var wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Realisasi_RO');
-      XLSX.writeFile(wb, 'Realisasi_Anggaran_POA_' + (_TU.roData.bulan || '2026') + '.xlsx');
-    });
-  }
 
-  function tuOpenImportRealisasiModal() {
-    var inp = document.getElementById('tu-ro-import-file');
-    if (inp) inp.value = '';
-    var msg = document.getElementById('tu-ro-import-msg');
-    if (msg) { msg.className = 'n-msg'; msg.innerHTML = ''; }
-    var sum = document.getElementById('tu-ro-import-summary');
-    if (sum) sum.textContent = 'Pilih file Excel Realisasi Anggaran (.xlsx) untuk menampilkan pratinjau snapshot per bulan.';
-    var prev = document.getElementById('tu-ro-import-preview');
-    if (prev) prev.innerHTML = '';
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    if (btn) btn.disabled = true;
-    _TU.roImportSnapshots = [];
-    openModal('modal-tu-import-realisasi');
-  }
+    _tuPopulateRoSourceSelect(_TU.roData && _TU.roData.bulan ? _TU.roData.bulan : '');
+    _msg('tu-form-msg', '', '');
+    _attachInit('tu', { refSheet: 'TX_TataUsaha' });
+    openModal('modal-tu-form');
 
-  function tuCloseImportRealisasiModal() {
-    closeModal('modal-tu-import-realisasi');
-  }
-
-  function _tuDetectSheetMonthInfo(sheetName) {
-    var s = String(sheetName || '').trim();
-    var mMap = [
-      { re: /agust|aguat|aug/i, mm: '08', lastDay: 31 },
-      { re: /sept|sep/i, mm: '09', lastDay: 30 },
-      { re: /okt|oct/i, mm: '10', lastDay: 31 },
-      { re: /nov/i, mm: '11', lastDay: 30 },
-      { re: /des|dec/i, mm: '12', lastDay: 31 },
-      { re: /jan/i, mm: '01', lastDay: 31 },
-      { re: /feb/i, mm: '02', lastDay: 28 },
-      { re: /mar/i, mm: '03', lastDay: 31 },
-      { re: /apr/i, mm: '04', lastDay: 30 },
-      { re: /mei|may/i, mm: '05', lastDay: 31 },
-      { re: /jun/i, mm: '06', lastDay: 30 },
-      { re: /jul/i, mm: '07', lastDay: 31 }
-    ];
-    var mm = '', lastDay = 28;
-    for (var i = 0; i < mMap.length; i++) {
-      if (mMap[i].re.test(s)) { mm = mMap[i].mm; lastDay = mMap[i].lastDay; break; }
-    }
-    if (!mm) return null;
-    var yMatch = s.match(/(20\d{2})/);
-    var year = yMatch ? yMatch[1] : String((APP.filter && APP.filter.year) || new Date().getFullYear());
-    var dMatch = s.match(/^\s*(\d{1,2})\b/);
-    var day = dMatch ? Math.min(lastDay, Math.max(1, parseInt(dMatch[1], 10))) : lastDay;
-    var dd = day < 10 ? '0' + day : String(day);
-    return {
-      bulan: year + '-' + mm,
-      tanggalCutOff: year + '-' + mm + '-' + dd
-    };
-  }
-
-  function _tuSplitEarlyRoCodeName(raw) {
-    var s = String(raw || '').replace(/\s+/g, ' ').trim();
-    // Normalisasi titik ganda dan spasi sebelum/sesudah titik pada awalan kode (contoh: "2350..BHD. 003 Operasional..." atau "2350.QHD. 001 .054.A Operasional KP (ABT)")
-    var m = s.match(/^(\d{4}(?:[\s.]*[A-Z]{2,4})?(?:[\s.]*\d{2,3}[A-Z]?)?(?:[\s.]*0\d{2}(?:\.[A-Z](?:-[A-Z](?:,\s*[A-Z]\s*dan\s*[A-Z]|\s*dan\s*[A-Z])?)?)?)?)\s*(.*)$/);
-    if (!m) return { kode: '', nama: s };
-    var rawCode = m[1].replace(/\s*\.\.+\s*/g, '.').replace(/\s*\.\s*/g, '.').replace(/\.$/, '').trim();
-    var rest = (m[2] || '').trim();
-    return { kode: rawCode, nama: rest || rawCode };
-  }
-
-  function _tuCleanRoCode(raw) {
-    return String(raw || '')
-      .replace(/\s*\.\.+\s*/g, '.')
-      .replace(/\s*\.\s*/g, '.')
-      .replace(/\s+/g, ' ')
-      .replace(/\.$/, '')
-      .trim();
-  }
-
-  function _tuParseRealisasiWorkbook(wb) {
-    var canonicalNames = {
-      '2350.QHD.001': 'Operasi Kapal Pengawas',
-      '2350.QHD.001.051.A': 'Perencanaan Operasi Kapal Pengawas',
-      '2350.QHD.001.052.A-F dan K': 'Pelaksanaan Operasi Kapal Pengawas',
-      '2350.QHD.001.052.A-F, K dan R': 'Pelaksanaan Operasi Kapal Pengawas',
-      '2350.QHD.001.053.A': 'Monitoring dan Evaluasi Kegiatan Operasi Kapal Pengawas',
-      '2350.QHD.001.054.A': 'Penyediaan Logistik Kapal Pengawas dan Awak Kapal'
-    };
-
-    var parsed = [];
-    (wb.SheetNames || []).forEach(function (sheetName) {
-      var info = _tuDetectSheetMonthInfo(sheetName);
-      if (!info) return;
-
-      var sheet = wb.Sheets[sheetName];
-      var aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-      if (!aoa || aoa.length < 5) return;
-
-      var headerIdx = -1;
-      var colMap = null;
-      for (var r = 0; r < Math.min(10, aoa.length); r++) {
-        var row = aoa[r] || [];
-        var normCells = row.map(function (c) { return String(c || '').replace(/\s+/g, ' ').toUpperCase().trim(); });
-        var hasAnggaran = normCells.some(function (t) { return t === 'ANGGARAN' || t === 'PAGU ANGGARAN'; });
-        if (!hasAnggaran) continue;
-
-        var idxPagu = normCells.findIndex(function (t) { return t === 'ANGGARAN' || t === 'PAGU ANGGARAN'; });
-        var idxSp2d = normCells.findIndex(function (t) { return t.indexOf('REALISASI SP2D') !== -1; });
-        var idxAkru = normCells.findIndex(function (t) { return t.indexOf('REALISASI AKRUAL') !== -1; });
-        var idxKodeOut = normCells.findIndex(function (t) { return t.indexOf('KODE OUTPUT') !== -1; });
-        var idxNamaOut = normCells.findIndex(function (t) { return t.indexOf('NAMA OUTPUT') !== -1 || t.indexOf('RINCIAN KEGIATAN') !== -1; });
-        var idxRincian = normCells.findIndex(function (t) { return t === 'RINCIAN OUTPUT'; });
-
-        if (idxPagu >= 0 && idxSp2d >= 0 && idxAkru >= 0 && (idxKodeOut >= 0 || idxRincian >= 0)) {
-          headerIdx = r;
-          colMap = {
-            hierarchical: idxKodeOut >= 0,
-            kode: idxKodeOut >= 0 ? idxKodeOut : idxRincian,
-            nama: idxNamaOut >= 0 ? idxNamaOut : -1,
-            pagu: idxPagu,
-            sp2d: idxSp2d,
-            akrual: idxAkru
-          };
-          break;
-        }
-      }
-      if (headerIdx === -1 || !colMap) return;
-
-      var rows = [];
-      var curKeg = '2350';
-      var lastOutputKode = '';
-      var totalOutputPagu = 0;
-      var totalOutputSp2d = 0;
-      var totalOutputAkrual = 0;
-
-      for (var ri = headerIdx + 1; ri < aoa.length; ri++) {
-        var line = aoa[ri] || [];
-        var c0 = String(line[0] || '').trim();
-        var c0Up = c0.toUpperCase();
-        if (/^(SUB\.?\s*TOTAL|SUB\s*JUMLAH|TOTAL)/.test(c0Up)) continue;
-        if (/^\d{4}$/.test(c0)) {
-          curKeg = c0;
-          continue;
-        }
-
-        var rawKodeCell = String(line[colMap.kode] || '').trim();
-        if (!rawKodeCell) continue;
-
-        var kodeRO = '';
-        var namaUraian = '';
-        if (colMap.hierarchical) {
-          kodeRO = _tuCleanRoCode(rawKodeCell);
-          namaUraian = colMap.nama >= 0 ? String(line[colMap.nama] || '').replace(/\s+/g, ' ').trim() : '';
-        } else {
-          var split = _tuSplitEarlyRoCodeName(rawKodeCell);
-          kodeRO = split.kode || _tuCleanRoCode(rawKodeCell);
-          namaUraian = canonicalNames[kodeRO] || split.nama || kodeRO;
-        }
-
-        if (!/^\d{4}\./.test(kodeRO)) continue;
-        var kodeKeg = kodeRO.substring(0, 4) || curKeg;
-        var pagu = _tuExcelCellNum(line[colMap.pagu]);
-        var sp2d = _tuExcelCellNum(line[colMap.sp2d]);
-        var akrual = _tuExcelCellNum(line[colMap.akrual]);
-
-        var isNumbered = /^\d+$/.test(c0);
-        var isChildKomp = !isNumbered && lastOutputKode && kodeRO.indexOf(lastOutputKode + '.') === 0;
-        var level = isChildKomp ? 'KOMPONEN' : 'OUTPUT';
-        var parentKode = isChildKomp ? lastOutputKode : '';
-        if (level === 'OUTPUT') {
-          lastOutputKode = kodeRO;
-          totalOutputPagu += pagu;
-          totalOutputSp2d += sp2d;
-          totalOutputAkrual += akrual;
-        }
-
-        rows.push({
-          kodeKegiatan: kodeKeg,
-          kodeRO: kodeRO,
-          parentKode: parentKode,
-          level: level,
-          namaUraian: namaUraian,
-          pagu: pagu,
-          sp2d: sp2d,
-          akrual: akrual
-        });
-      }
-
-      // Lewati sheet template yang masih kosong / belum terisi (mis. 6 Nov 2026 hanya 1 baris Rp 29 jt)
-      if (rows.length < 5 || totalOutputPagu < 100000000) return;
-
-      parsed.push({
-        sheetName: sheetName,
-        bulan: info.bulan,
-        tanggalCutOff: info.tanggalCutOff,
-        rows: rows,
-        totalPagu: totalOutputPagu,
-        totalSp2d: totalOutputSp2d,
-        totalAkrual: totalOutputAkrual,
-        selected: false
-      });
-    });
-
-    // Untuk bulan dengan beberapa sheet mingguan, centang otomatis tanggal cut-off paling akhir per bulan
-    var latestByBulan = {};
-    parsed.forEach(function (sp, idx) {
-      if (!latestByBulan[sp.bulan] || sp.tanggalCutOff >= parsed[latestByBulan[sp.bulan]].tanggalCutOff) {
-        latestByBulan[sp.bulan] = idx;
-      }
-    });
-    Object.keys(latestByBulan).forEach(function (b) {
-      parsed[latestByBulan[b]].selected = true;
-    });
-
-    return parsed;
-  }
-
-  function _tuHandleRealisasiImportFile(ev) {
-    var file = ev && ev.target && ev.target.files && ev.target.files[0];
-    var msgId = 'tu-ro-import-msg';
-    var sum = document.getElementById('tu-ro-import-summary');
-    var prev = document.getElementById('tu-ro-import-preview');
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    if (btn) btn.disabled = true;
-    if (!file) return;
-
-    _msg(msgId, 'info', 'Membaca workbook ' + file.name + '...');
-    _loadSheetJS(function () {
-      if (typeof XLSX === 'undefined') {
-        _msg(msgId, 'error', 'Library SheetJS gagal dimuat.');
-        return;
-      }
-      var reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
-          var snaps = _tuParseRealisasiWorkbook(wb);
-          _TU.roImportSnapshots = snaps;
-
-          if (!snaps.length) {
-            _msg(msgId, 'error', 'Tidak ditemukan sheet Realisasi Anggaran yang valid & terisi lengkap.');
-            if (prev) prev.innerHTML = '';
-            return;
-          }
-
-          var msgEl = document.getElementById(msgId);
-          if (msgEl) { msgEl.className = 'n-msg'; msgEl.innerHTML = ''; }
-          if (sum) sum.textContent = 'Terdeteksi ' + snaps.length + ' sheet valid dari "' + file.name + '". Snapshot cut-off akhir per bulan dipilih otomatis (centang/ubah sesuai kebutuhan):';
-          if (prev) {
-            var html = '<table class="n-table" style="width:100%; font-size:0.76rem;"><thead><tr>' +
-              '<th>Pilih</th><th>Sheet</th><th>Bulan</th><th>Cut-Off</th><th>Baris</th><th style="text-align:right;">Pagu</th><th style="text-align:right;">SP2D</th><th style="text-align:right;">Akrual</th>' +
-              '</tr></thead><tbody>';
-            snaps.forEach(function (sp, idx) {
-              html += '<tr>' +
-                '<td><input type="checkbox" ' + (sp.selected ? 'checked' : '') + ' onchange="_tuToggleImportMonthCheck(' + idx + ', this.checked)"></td>' +
-                '<td>' + _esc(sp.sheetName) + '</td>' +
-                '<td class="tnum">' + _esc(sp.bulan) + '</td>' +
-                '<td class="tnum">' + _esc(sp.tanggalCutOff) + '</td>' +
-                '<td class="tnum">' + sp.rows.length + '</td>' +
-                '<td class="tnum" style="text-align:right;">' + _rupiah(sp.totalPagu) + '</td>' +
-                '<td class="tnum" style="text-align:right;">' + _rupiah(sp.totalSp2d) + '</td>' +
-                '<td class="tnum" style="text-align:right;">' + _rupiah(sp.totalAkrual) + '</td>' +
-                '</tr>';
-            });
-            html += '</tbody></table>';
-            prev.innerHTML = html;
-          }
-          if (btn) btn.disabled = !snaps.some(function (s) { return s.selected; });
-        } catch (err) {
-          _msg(msgId, 'error', 'Gagal mem-parsing workbook Excel: ' + err.message);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    });
-  }
-
-  function _tuToggleImportMonthCheck(idx, checked) {
-    if (_TU.roImportSnapshots && _TU.roImportSnapshots[idx]) {
-      _TU.roImportSnapshots[idx].selected = Boolean(checked);
-    }
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    if (btn) btn.disabled = !(_TU.roImportSnapshots || []).some(function (s) { return s.selected; });
-  }
-
-  function tuSubmitImportRealisasi() {
-    var chosen = (_TU.roImportSnapshots || []).filter(function (s) { return s.selected; });
-    if (!chosen.length) {
-      _msg('tu-ro-import-msg', 'error', 'Pilih minimal satu snapshot bulan.');
-      return;
-    }
-    var btn = document.getElementById('tu-ro-import-btn-submit');
-    _setLoading(btn, true);
-    _msg('tu-ro-import-msg', 'info', 'Mengimpor ' + chosen.length + ' snapshot bulanan ke SIKAP...');
-
-    var payload = {
-      snapshots: chosen.map(function (sp) {
-        return {
-          bulan: sp.bulan,
-          tanggalCutOff: sp.tanggalCutOff,
-          catatanRevisi: 'Impor Realisasi Excel (' + sp.sheetName + ')',
-          rows: sp.rows
-        };
-      })
-    };
-
-    google.script.run
-      .withSuccessHandler(function (res) {
-        _setLoading(btn, false);
-        if (!res || !res.success) {
-          _msg('tu-ro-import-msg', 'error', (res && res.error) || 'Gagal mengimpor Realisasi Anggaran.');
-          return;
-        }
-        tuCloseImportRealisasiModal();
-        _tuInvalidateFresh('anggaran');
-        _TU.kpi = null;
-        _TU.roData = null;
-        _tuLoadKPI();
-        toast('Berhasil mengimpor ' + res.data.importedMonths.length + ' bulan (' + res.data.totalRoRows + ' baris RO).', 'success');
-      })
-      .withFailureHandler(function (err) {
-        _setLoading(btn, false);
-        _msg('tu-ro-import-msg', 'error', 'Koneksi gagal: ' + ((err && err.message) || 'Coba lagi.'));
-      })
-      .tataUsaha_importRealisasiExcel(APP.token, payload);
-  }
-
-  window.tuOpenImportRealisasiModal = tuOpenImportRealisasiModal;
-  window.tuCloseImportRealisasiModal = tuCloseImportRealisasiModal;
-  window.tuSubmitImportRealisasi = tuSubmitImportRealisasi;
-  window._tuFilterAnggaranRO = _tuFilterAnggaranRO;
-  window._tuChangeRoMonth = _tuChangeRoMonth;
-  window._tuExportAnggaranROExcel = _tuExportAnggaranROExcel;
-  window._tuHandleRealisasiImportFile = _tuHandleRealisasiImportFile;
-  window._tuToggleImportMonthCheck = _tuToggleImportMonthCheck;
-
-  // Apakah nilai Pagu saat ini benar-benar berbeda dari nilai dasar (dari
-  // laporan sebelumnya)? Membuka "Ubah Pagu" tanpa mengubah angka TIDAK
-  // menambah revisi — jadi prediksi "revisi ke-N" harus hilang kalau nilai
-  // dikembalikan ke nilai asal.
-  function _tuPaguBerubah() {
-    var pr = document.getElementById('tu-pagu-reguler');
-    var pa = document.getElementById('tu-pagu-abt');
-    var base = _TU._paguBase || { r: null, a: null };
-    var berubah =
-      (pr && Number(pr.value || 0) !== Number(base.r)) ||
-      (pa && Number(pa.value || 0) !== Number(base.a));
-    _tuRenderRevisiPagu('tu-pagu-rev', berubah);
-  }
-
-  function tuUnlockPagu(enable) {
-    if (enable) {
-      // Kunci dulu nilai lama agar "Batalkan" bisa mengembalikannya.
-      if (!_TU._paguBase || _TU._paguBase.r === null) {
-        _TU._paguBase = {
-          r: (document.getElementById('tu-pagu-reguler') || {}).value || 0,
-          a: (document.getElementById('tu-pagu-abt') || {}).value || 0
-        };
-      }
-      _tuSetPaguBar('unlock');
-      _tuShowCatatan(true);
-      // Nilai saat unlock masih sama dengan nilai dasar → belum sebuah revisi.
-      _tuRenderRevisiPagu('tu-pagu-rev', false);
+    if (_TU.roData && Array.isArray(_TU.roData.rows) && _TU.roData.rows.length > 0) {
+      _TU.roFormRows = _tuRoCloneRows(_TU.roData.rows);
+      _tuRenderRoFormTable();
     } else {
-      var pr = document.getElementById('tu-pagu-reguler');
-      var pa = document.getElementById('tu-pagu-abt');
-      if (pr && _TU._paguBase.r !== null) pr.value = _TU._paguBase.r;
-      if (pa && _TU._paguBase.a !== null) pa.value = _TU._paguBase.a;
-      var cl = document.getElementById('tu-catatan');
-      if (cl) cl.value = '';
-      _tuSetPaguBar('lock');
-      _tuShowCatatan(false);
-      _tuRenderRevisiPagu('tu-pagu-rev', false);
+      _tuLoadRoFormTemplateFromMonth('');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.success && res.data && Array.isArray(res.data.rows) && res.data.rows.length > 0) {
+            _TU.roData = res.data;
+            _tuPopulateRoSourceSelect(res.data.bulan);
+            _TU.roFormRows = _tuRoCloneRows(res.data.rows);
+            _tuRenderRoFormTable();
+          }
+        })
+        .tataUsaha_getAnggaranRO(APP.token, APP.filter || {});
     }
-    _msg('tu-form-msg', null);
   }
 
-  function _tuFillFormContext() {
-    var d = _TU.kpi;
-    var regEl = document.getElementById('tu-ctx-pagu-reg');
-    var abtEl = document.getElementById('tu-ctx-pagu-abt');
-    var ctx = document.getElementById('tu-form-context-value');
-    if (regEl) regEl.textContent = d ? _rupiah(d.paguReguler || 0) : 'Rp 0';
-    if (abtEl) abtEl.textContent = d ? _rupiah(d.paguABT || 0) : 'Rp 0';
-    if (ctx) ctx.textContent = d ? _rupiah(d.paguTotal || ((d.paguReguler || 0) + (d.paguABT || 0))) : 'Rp 0';
-  }
+  window._tuSyncRoFormMeta = _tuSyncRoFormMeta;
+  window._tuLoadRoFormTemplateFromMonth = _tuLoadRoFormTemplateFromMonth;
+  window._tuOnRoFormInput = _tuOnRoFormInput;
+  window._tuOnRoFormText = _tuOnRoFormText;
+  window._tuAddRoFormRow = _tuAddRoFormRow;
+  window._tuRemoveRoFormRow = _tuRemoveRoFormRow;
 
   // ── HISTORY ───────────────────────────────────────────────
 
@@ -6892,54 +6101,71 @@
     _msg('tu-form-msg', null);
     var attachErr = _attachValidate('tu');
     if (attachErr) { _msg('tu-form-msg', 'error', attachErr); return; }
-    var periode = _composePeriode('tu-');
-    if (!periode) { _msg('tu-form-msg', 'error', 'Periode wajib dipilih.'); return; }
+
+    var cutOff = ((document.getElementById('tu-ro-form-cutoff') || {}).value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cutOff)) {
+      _msg('tu-form-msg', 'error', 'Tanggal cut-off wajib dipilih.');
+      return;
+    }
+    var rows = (_TU.roFormRows || []).filter(function (r) {
+      return Boolean(String(r.kodeRO || '').trim() || String(r.namaUraian || '').trim());
+    });
+    if (!rows.length) {
+      _msg('tu-form-msg', 'error', 'Rincian RO / Komponen tidak boleh kosong.');
+      return;
+    }
+
+    _tuComputeRoFormComputed();
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r.kodeRO || !r.namaUraian) {
+        _msg('tu-form-msg', 'error', 'Kode RO dan Uraian wajib diisi pada baris ke-' + (i + 1) + '.');
+        return;
+      }
+      if (r.pagu < 0 || r.sp2d < 0 || r.akrual < 0) {
+        _msg('tu-form-msg', 'error', 'Nominal anggaran tidak boleh bernilai negatif.');
+        return;
+      }
+      if (r.pagu > 0 && (r.sp2d > r.pagu || r.akrual > r.pagu)) {
+        _msg('tu-form-msg', 'error', 'SP2D maupun Akrual pada ' + r.kodeRO + ' tidak boleh melebihi Pagu Anggaran.');
+        return;
+      }
+    }
+
     _setLoading(btn, true);
-
-    var sReg = Number((document.getElementById('tu-real-sp2d-reguler') || {}).value) || 0;
-    var sAbt = Number((document.getElementById('tu-real-sp2d-abt') || {}).value) || 0;
-    var aReg = Number((document.getElementById('tu-real-akrual-reguler') || {}).value) || 0;
-    var aAbt = Number((document.getElementById('tu-real-akrual-abt') || {}).value) || 0;
-    var pRegHid = Number((document.getElementById('tu-pagu-reguler') || {}).value) || 0;
-    var pAbtHid = Number((document.getElementById('tu-pagu-abt') || {}).value) || 0;
-    var kPagu = (_TU.kpi && Number(_TU.kpi.paguTotal)) || (pRegHid + pAbtHid);
-
-    if (sReg < 0 || sAbt < 0 || aReg < 0 || aAbt < 0) {
-      _setLoading(btn, false);
-      _msg('tu-form-msg', 'error', 'Nominal realisasi SP2D maupun Akrual tidak boleh bernilai negatif.');
-      return;
-    }
-    if (kPagu > 0 && ((sReg + sAbt) > kPagu || (aReg + aAbt) > kPagu)) {
-      _setLoading(btn, false);
-      _msg('tu-form-msg', 'error', 'Realisasi SP2D maupun Akrual minggu ini tidak boleh melebihi total Pagu DIPA aktif.');
-      return;
-    }
-    if (kPagu <= 0 && ((sReg + sAbt) > 0 || (aReg + aAbt) > 0)) {
-      _setLoading(btn, false);
-      _msg('tu-form-msg', 'error', 'Tetapkan Pagu DIPA terlebih dahulu sebelum menginput realisasi anggaran.');
-      return;
-    }
-
     var params = {
-      periode: periode,
-      paguReguler: (document.getElementById('tu-pagu-reguler') || {}).value || 0,
-      paguABT: (document.getElementById('tu-pagu-abt') || {}).value || 0,
-      realisasiSP2D_Reguler: sReg,
-      realisasiSP2D_ABT: sAbt,
-      realisasiAkrual_Reguler: aReg,
-      realisasiAkrual_ABT: aAbt,
-      realisasiSP2D: sReg + sAbt,
-      realisasiAkrual: aReg + aAbt,
-      catatanRevisiPagu: (document.getElementById('tu-catatan') || {}).value || ''
+      bulan: cutOff.substring(0, 7),
+      tanggalCutOff: cutOff,
+      revisiKe: ((document.getElementById('tu-ro-form-revisi') || {}).value || '').trim(),
+      catatanRevisi: ((document.getElementById('tu-ro-form-catatan') || {}).value || '').trim(),
+      rows: rows.map(function (r) {
+        return {
+          kodeKegiatan: r.kodeKegiatan,
+          kodeRO: r.kodeRO,
+          parentKode: r.parentKode || '',
+          level: r.level || 'OUTPUT',
+          namaUraian: r.namaUraian,
+          pagu: Number(r.pagu || 0),
+          sp2d: Number(r.sp2d || 0),
+          akrual: Number(r.akrual || 0)
+        };
+      })
     };
 
     google.script.run
       .withSuccessHandler(function (res) {
         _setLoading(btn, false);
-        if (!res.success) { _msg('tu-form-msg', 'error', res.error); return; }
-        _msg('tu-form-msg', 'success', res.data.message);
-        _attachUploadAll('tu', [res.data.rowId], function (ok) {
-          _formSubmitDone('modal-tu-form', 'Pagu dan realisasi minggu ini tersimpan.', function () {
+        if (!res || !res.success) {
+          _msg('tu-form-msg', 'error', (res && res.error) || 'Gagal menyimpan realisasi.');
+          return;
+        }
+        var rowId = (res.data && res.data.rowId) || ('TU-' + cutOff.substring(0, 7));
+        _tuInvalidateFresh('anggaran');
+        _TU.kpi = null;
+        _TU.roData = null;
+        _attachUploadAll('tu', [rowId], function (ok) {
+          _formSubmitDone('modal-tu-form', (res.data && res.data.message) || 'Realisasi anggaran berhasil disimpan.', function () {
             _tuLoadKPI();
           }, ok);
         });
@@ -6948,7 +6174,7 @@
         _setLoading(btn, false);
         _msg('tu-form-msg', 'error', 'Terjadi kesalahan koneksi. Coba lagi.');
       })
-      .tataUsaha_submitMingguan(APP.token, params);
+      .tataUsaha_submitRealisasiRO(APP.token, params);
   }
 
   // ── REVISI ────────────────────────────────────────────────

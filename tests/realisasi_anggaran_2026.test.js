@@ -265,3 +265,121 @@ test('4. tataUsaha_importRealisasiExcel: impor ulang idempoten, supersede bulan 
   assert.equal(kpiSepAfter.data.realisasiSP2D, 241772059228);
   assert.equal(kpiSepAfter.data.realisasiAkrual, 308890621733);
 });
+
+test('5. tataUsaha_importRealisasiExcel: deduplikasi banyak sheet per bulan & tolak sheet template kosong (6 Nov)', () => {
+  const { ctx, tuSheet, roSheet } = createSikapSandbox({ empty: true });
+
+  const toRows = (bulan) => matrixToObjs(FIXTURE.TX_Anggaran_RO)
+    .filter((r) => r.Bulan === bulan)
+    .map((r) => ({
+      kodeKegiatan: r.KodeKegiatan,
+      kodeRO: r.KodeRO,
+      parentKode: r.ParentKode,
+      level: r.Level,
+      namaUraian: r.NamaUraian,
+      pagu: r.PaguAnggaran,
+      sp2d: r.RealisasiSP2D,
+      akrual: r.RealisasiAkrual
+    }));
+
+  const augObjs = toRows('2026-08');
+  const sepEarlyObjs = toRows('2026-09').map((r) => ({
+    ...r,
+    sp2d: Math.round(r.sp2d * 0.5),
+    akrual: Math.round(r.akrual * 0.5)
+  }));
+  const sepLateObjs = toRows('2026-09');
+  const novBlankTemplateObjs = toRows('2026-11').map((r, idx) => ({
+    ...r,
+    sp2d: idx === 0 ? 29409000 : 0,
+    akrual: 0
+  }));
+
+  const res = ctx.tataUsaha_importRealisasiExcel('TOK', {
+    sumberInput: 'IMPORT_EXCEL',
+    snapshots: [
+      { bulan: '2026-08', tanggalCutOff: '2026-08-31', revisiKe: 'Awal', rows: augObjs },
+      { bulan: '2026-09', tanggalCutOff: '2026-09-05', revisiKe: 'Awal', rows: sepEarlyObjs },
+      { bulan: '2026-09', tanggalCutOff: '2026-09-26', revisiKe: 'Awal', rows: sepLateObjs },
+      { bulan: '2026-11', tanggalCutOff: '2026-11-06', revisiKe: 'Revisi 2', rows: novBlankTemplateObjs }
+    ]
+  });
+
+  assert.equal(res.success, true);
+  assert.deepEqual(Array.from(res.data.importedMonths), ['2026-08', '2026-09']);
+  const activeTu = matrixToObjs(tuSheet.rows).filter((r) => r.Status === 'ACTIVE');
+  assert.equal(activeTu.length, 2);
+  assert.equal(activeTu.some((r) => r.Bulan === '2026-11'), false);
+  const activeRoNov = matrixToObjs(roSheet.rows).filter((r) => r.Bulan === '2026-11' && r.Status === 'ACTIVE');
+  assert.equal(activeRoNov.length, 0);
+
+  const kpiSep = ctx.tataUsaha_getKPI('TOK', { mode: 'monthly', month: 9, year: 2026 });
+  assert.equal(kpiSep.data.realisasiSP2D, 241772059228);
+  assert.equal(kpiSep.data.realisasiAkrual, 308890621733);
+});
+
+test('6. tataUsaha_submitRealisasiRO: submit manual per-sheet memperbarui bulan terkait & menghitung ulang delta bulan berikutnya', () => {
+  const { ctx, tuSheet } = createSikapSandbox();
+  const kpiNovBefore = ctx.tataUsaha_getKPI('TOK', { mode: 'monthly', month: 11, year: 2026 });
+  const decBefore = matrixToObjs(tuSheet.rows).find((r) => String(r.Periode || '').startsWith('2026-12') && r.Status === 'ACTIVE');
+  assert.ok(decBefore);
+
+  const novRows = matrixToObjs(FIXTURE.TX_Anggaran_RO)
+    .filter((r) => r.Bulan === '2026-11')
+    .map((r) => ({
+      kodeKegiatan: r.KodeKegiatan,
+      kodeRO: r.KodeRO,
+      parentKode: r.ParentKode,
+      level: r.Level,
+      namaUraian: r.NamaUraian,
+      pagu: r.PaguAnggaran,
+      sp2d: r.RealisasiSP2D,
+      akrual: r.RealisasiAkrual
+    }));
+
+  // Validasi penolakan jika SP2D melebihi pagu pada baris berpagu > 0
+  const invalidRows = novRows.map((r, i) => (i === 0 ? { ...r, sp2d: r.pagu + 1000 } : r));
+  const errRes = ctx.tataUsaha_submitRealisasiRO('TOK', {
+    bulan: '2026-11',
+    tanggalCutOff: '2026-11-28',
+    revisiKe: 'Revisi 2',
+    rows: invalidRows
+  });
+  assert.equal(errRes.success, false);
+  assert.match(errRes.error, /melebihi Pagu Anggaran/i);
+
+  // Ubah SP2D salah satu baris komponen (+1.000.000) dan submit ulang 2026-11
+  const editedRows = novRows.map((r) => ({ ...r }));
+  const compIdx = editedRows.findIndex((r) => r.level === 'KOMPONEN' && r.sp2d + 1000000 <= r.pagu);
+  assert.ok(compIdx >= 0);
+  const comp = editedRows[compIdx];
+  comp.sp2d += 1000000;
+  // Sinkronkan parent RO jika perlu
+  if (comp.parentKode) {
+    const parent = editedRows.find((r) => r.kodeRO === comp.parentKode);
+    if (parent) parent.sp2d += 1000000;
+  }
+
+  const resSubmit = ctx.tataUsaha_submitRealisasiRO('TOK', {
+    bulan: '2026-11',
+    tanggalCutOff: '2026-11-28',
+    revisiKe: 'Revisi 2',
+    catatanRevisi: 'Koreksi input manual sheet November',
+    rows: editedRows
+  });
+  assert.equal(resSubmit.success, true);
+  assert.deepEqual(Array.from(resSubmit.data.importedMonths), ['2026-11']);
+  assert.equal(resSubmit.data.summary.bulan, '2026-11');
+
+  // KPI November naik +1.000.000 SP2D dan delta Desember TX_TataUsaha menyesuaikan (-1.000.000)
+  // sehingga KPI Desember YTD harus tetap presisi
+  const kpiNovEdited = ctx.tataUsaha_getKPI('TOK', { mode: 'monthly', month: 11, year: 2026 });
+  assert.equal(kpiNovEdited.data.realisasiSP2D, kpiNovBefore.data.realisasiSP2D + 1000000);
+  const activeDecTu = matrixToObjs(tuSheet.rows).filter((r) => String(r.Periode || '').startsWith('2026-12') && r.Status === 'ACTIVE');
+  assert.equal(activeDecTu.length, 1);
+  assert.equal(activeDecTu[0].RealisasiSP2D_Minggu, decBefore.RealisasiSP2D_Minggu - 1000000);
+  const kpiDec = ctx.tataUsaha_getKPI('TOK', { mode: 'monthly', month: 12, year: 2026 });
+  assert.equal(kpiDec.data.realisasiSP2D, 378592995733);
+  assert.equal(kpiDec.data.realisasiAkrual, 415457285564);
+  assert.equal(kpiDec.data.ketersediaanDana, 7185116436);
+});
