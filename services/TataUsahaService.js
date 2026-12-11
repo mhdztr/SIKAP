@@ -26,6 +26,169 @@
 
 var _TU_DIVISI_ID = 'DIV-TU';
 
+var _TU_KEGIATAN_NAMES = {
+  '2350': 'Pengendalian Operasi Armada Pengawasan',
+  '2352': 'Pemantauan Sumber Daya Kelautan dan Perikanan',
+  '2355': 'Dukungan Manajemen Direktorat POA'
+};
+
+function _tuDateToYm(dt) {
+  if (!dt) return '';
+  var d = dt instanceof Date ? dt : new Date(dt);
+  if (isNaN(d.getTime())) return '';
+  var m = d.getMonth() + 1;
+  return d.getFullYear() + '-' + (m < 10 ? '0' + m : String(m));
+}
+
+function _tuFormatYmd(val) {
+  if (!val) return '';
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    var m = val.getMonth() + 1;
+    var day = val.getDate();
+    return val.getFullYear() + '-' + (m < 10 ? '0' + m : String(m)) + '-' + (day < 10 ? '0' + day : String(day));
+  }
+  var s = String(val).trim();
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.substring(0, 10) : s;
+}
+
+function _tuBuildRoHierarchyData(roRows, targetBulan) {
+  var filtered = roRows.filter(function (r) {
+    return String(r['Status']) === ROW_STATUS.ACTIVE &&
+           (!targetBulan || String(r['Bulan'] || '').trim() === targetBulan);
+  });
+
+  var groupsMap = {};
+  var groupOrder = [];
+  var outRows = [];
+  var totalPagu = 0, totalSp2d = 0, totalAkrual = 0;
+
+  filtered.forEach(function (r) {
+    var keg = String(r['KodeKegiatan'] || '').trim() || 'LAINNYA';
+    var kodeRO = String(r['KodeRO'] || '').trim();
+    var parentKode = String(r['ParentKode'] || '').trim();
+    var level = String(r['Level'] || 'OUTPUT').toUpperCase().trim() || 'OUTPUT';
+    var nama = String(r['NamaUraian'] || '').trim();
+    var sumber = String(r['SumberDana'] || 'REGULER').toUpperCase().trim() || 'REGULER';
+    var pagu = _num(r['PaguAnggaran']);
+    var sp2d = _num(r['RealisasiSP2D']);
+    var akrual = _num(r['RealisasiAkrual']);
+    var ketersediaan = r['KetersediaanDana'] !== '' && r['KetersediaanDana'] !== undefined && r['KetersediaanDana'] !== null
+      ? _num(r['KetersediaanDana'])
+      : (pagu - akrual);
+    var pctSP2D = pagu > 0 ? _round((sp2d / pagu) * 100, 2) : 0;
+    var pctAkrual = pagu > 0 ? _round((akrual / pagu) * 100, 2) : 0;
+    var sisaSP2D = pagu - sp2d;
+
+    var item = {
+      rowId: String(r['RowID'] || ''),
+      bulan: String(r['Bulan'] || '').trim(),
+      tanggalCutOff: _tuFormatYmd(r['TanggalCutOff']),
+      kodeKegiatan: keg,
+      kodeRO: kodeRO,
+      parentKode: parentKode,
+      level: level,
+      namaUraian: nama,
+      sumberDana: sumber,
+      pagu: pagu,
+      sp2d: sp2d,
+      akrual: akrual,
+      pctSP2D: pctSP2D,
+      pctAkrual: pctAkrual,
+      sisaSP2D: sisaSP2D,
+      ketersediaanDana: ketersediaan,
+      selisihAkrualSp2d: akrual - sp2d
+    };
+    outRows.push(item);
+
+    if (!groupsMap[keg]) {
+      groupsMap[keg] = {
+        kode: keg,
+        nama: _TU_KEGIATAN_NAMES[keg] || ('Kegiatan ' + keg),
+        rows: [],
+        outputRows: [],
+        pagu: 0, sp2d: 0, akrual: 0,
+        pctSP2D: 0, pctAkrual: 0, sisaSP2D: 0, ketersediaanDana: 0
+      };
+      groupOrder.push(keg);
+    }
+    groupsMap[keg].rows.push(item);
+    if (level === 'OUTPUT') {
+      groupsMap[keg].outputRows.push(item);
+    }
+  });
+
+  var kegiatanGroups = groupOrder.map(function (keg) {
+    var g = groupsMap[keg];
+    // Anti double-counting: jumlahkan hanya Level === OUTPUT (fallback ke semua baris bila tidak ada OUTPUT)
+    var sourceForSum = g.outputRows.length > 0 ? g.outputRows : g.rows;
+    sourceForSum.forEach(function (it) {
+      g.pagu += it.pagu;
+      g.sp2d += it.sp2d;
+      g.akrual += it.akrual;
+    });
+    g.sisaSP2D = g.pagu - g.sp2d;
+    g.ketersediaanDana = g.pagu - g.akrual;
+    g.pctSP2D = g.pagu > 0 ? _round((g.sp2d / g.pagu) * 100, 2) : 0;
+    g.pctAkrual = g.pagu > 0 ? _round((g.akrual / g.pagu) * 100, 2) : 0;
+
+    totalPagu += g.pagu;
+    totalSp2d += g.sp2d;
+    totalAkrual += g.akrual;
+
+    return {
+      kode: g.kode,
+      nama: g.nama,
+      pagu: g.pagu,
+      sp2d: g.sp2d,
+      akrual: g.akrual,
+      pctSP2D: g.pctSP2D,
+      pctAkrual: g.pctAkrual,
+      sisaSP2D: g.sisaSP2D,
+      ketersediaanDana: g.ketersediaanDana,
+      rows: g.rows
+    };
+  });
+
+  var cutOff = outRows.length ? outRows[0].tanggalCutOff : '';
+
+  return {
+    bulan: targetBulan || '',
+    tanggalCutOff: cutOff,
+    kegiatanGroups: kegiatanGroups,
+    rows: outRows,
+    total: {
+      pagu: totalPagu,
+      sp2d: totalSp2d,
+      akrual: totalAkrual,
+      pctSP2D: totalPagu > 0 ? _round((totalSp2d / totalPagu) * 100, 2) : 0,
+      pctAkrual: totalPagu > 0 ? _round((totalAkrual / totalPagu) * 100, 2) : 0,
+      sisaSP2D: totalPagu - totalSp2d,
+      ketersediaanDana: totalPagu - totalAkrual
+    }
+  };
+}
+
+function _tuReadRoRowsSafe() {
+  try {
+    if (typeof SHEET_TU === 'undefined' || !SHEET_TU.ANGGARAN_RO) return [];
+    var roSheet = openTuSheet(SHEET_TU.ANGGARAN_RO);
+    return sheetToObjects(roSheet) || [];
+  } catch (e) {
+    Logger.log('[_tuReadRoRowsSafe] ' + e.message);
+    return [];
+  }
+}
+
+function _tuExtractAvailableRoMonths(roRows) {
+  var seen = {};
+  (roRows || []).forEach(function (r) {
+    if (String(r['Status']) !== ROW_STATUS.ACTIVE) return;
+    var b = String(r['Bulan'] || '').trim();
+    if (/^\d{4}-\d{2}$/.test(b)) seen[b] = true;
+  });
+  return Object.keys(seen).sort();
+}
+
 /**
  * Berapa kali Pagu sudah direvisi.
  *
@@ -90,10 +253,16 @@ function tataUsaha_getKPI(token, filter) {
              isInRange(new Date(r['Timestamp']), range);
     });
 
-    // Pagu: ambil dari baris ACTIVE terbaru (bisa di luar range — pagu bersifat kumulatif)
+    // Pagu: ambil dari baris ACTIVE terbaru s.d. range.endDate agar revisi pagu di bulan depan tidak bocor ke masa lalu
     var activeAll = rows.filter(function (r) { return String(r['Status']) === ROW_STATUS.ACTIVE; });
+    var activeUpToEnd = activeAll.filter(function (r) {
+      var ts = new Date(r['Timestamp']);
+      return !isNaN(ts.getTime()) && ts <= range.endDate;
+    });
+    activeUpToEnd.sort(function (a, b) { return new Date(b['Timestamp']) - new Date(a['Timestamp']); });
     activeAll.sort(function (a, b) { return new Date(b['Timestamp']) - new Date(a['Timestamp']); });
-    var latestActive = activeAll[0] || null;
+    var latestActive = activeUpToEnd[0] || activeAll[0] || null;
+    var revisiScopeRows = activeUpToEnd.length > 0 ? activeUpToEnd : activeAll;
 
     var paguReguler = latestActive ? _num(latestActive['PaguReguler']) : 0;
     var paguABT     = latestActive ? _num(latestActive['PaguABT'])     : 0;
@@ -119,7 +288,7 @@ function tataUsaha_getKPI(token, filter) {
         var legSP2D = _num(r['RealisasiSP2D_Minggu']);
         var legAkru = _num(r['RealisasiAkrual_Minggu']);
 
-        if (sp2dReg > 0 || sp2dAbt > 0) {
+        if (sp2dReg !== 0 || sp2dAbt !== 0) {
           realisasiSP2D_Reguler += sp2dReg;
           realisasiSP2D_ABT     += sp2dAbt;
         } else {
@@ -127,7 +296,7 @@ function tataUsaha_getKPI(token, filter) {
           realisasiSP2D_Reguler += legSP2D;
         }
 
-        if (akruReg > 0 || akruAbt > 0) {
+        if (akruReg !== 0 || akruAbt !== 0) {
           realisasiAkrual_Reguler += akruReg;
           realisasiAkrual_ABT     += akruAbt;
         } else {
@@ -163,13 +332,37 @@ function tataUsaha_getKPI(token, filter) {
       return new Date(b['Timestamp']) - new Date(a['Timestamp']);
     })[0];
 
+    var endYm = _tuDateToYm(range.endDate);
+    var roRows = _tuReadRoRowsSafe();
+    var roMonths = _tuExtractAvailableRoMonths(roRows);
+    var roMonthsLeq = roMonths.filter(function (m) { return !endYm || m <= endYm; });
+    var roTargetBulan = roMonthsLeq.length ? roMonthsLeq[roMonthsLeq.length - 1] : '';
+    var kegiatanSummary = [];
+    if (roTargetBulan) {
+      var roAgg = _tuBuildRoHierarchyData(roRows, roTargetBulan);
+      kegiatanSummary = roAgg.kegiatanGroups.map(function (g) {
+        return {
+          kode: g.kode,
+          nama: g.nama,
+          pagu: g.pagu,
+          sp2d: g.sp2d,
+          akrual: g.akrual,
+          pctSP2D: g.pctSP2D,
+          pctAkrual: g.pctAkrual,
+          ketersediaanDana: g.ketersediaanDana
+        };
+      });
+    }
+
     return {
       success: true,
       data: {
         paguReguler:             paguReguler,
         paguABT:                 paguABT,
         paguTotal:               paguTotal,
-        revisiPagu:              _tuHitungRevisiPagu(activeAll),
+        revisiPagu:              _tuHitungRevisiPagu(revisiScopeRows),
+        revisiKeAktif:           latestActive && latestActive['RevisiKeAktif'] ? String(latestActive['RevisiKeAktif']) : '',
+        tanggalCutOff:           latestActive && latestActive['TanggalCutOff'] ? _tuFormatYmd(latestActive['TanggalCutOff']) : (latestActive ? _tuFormatYmd(latestActive['Timestamp']) : ''),
         realisasiSP2D:           realisasiSP2D_Total,
         realisasiSP2D_Reguler:   realisasiSP2D_Reguler,
         realisasiSP2D_ABT:       realisasiSP2D_ABT,
@@ -182,6 +375,9 @@ function tataUsaha_getKPI(token, filter) {
         sisaAkrual:              sisaAkrual_Total,
         sisaAkrual_Reguler:      sisaAkrual_Reguler,
         sisaAkrual_ABT:          sisaAkrual_ABT,
+        ketersediaanDana:        sisaAkrual_Total,
+        ketersediaanDana_Reguler: sisaAkrual_Reguler,
+        ketersediaanDana_ABT:    sisaAkrual_ABT,
         pctSP2D:                 pctSerapanNasional,
         pctSP2D_Reguler:         pctSP2D_Reguler,
         pctSP2D_ABT:             pctSP2D_ABT,
@@ -189,6 +385,8 @@ function tataUsaha_getKPI(token, filter) {
         pctAkrual:               pctAkrual_Total,
         pctAkrual_Reguler:       pctAkrual_Reguler,
         pctAkrual_ABT:           pctAkrual_ABT,
+        kegiatanSummary:         kegiatanSummary,
+        roBulan:                 roTargetBulan,
         mingguTerakhirSubmit:    latest ? String(latest['Periode']) : null,
         periodeAktif:            getCurrentPeriode()
       }
@@ -227,14 +425,12 @@ function tataUsaha_getHistory(token, filter) {
     var data = filtered.map(function (r) {
       var paguReguler = _num(r['PaguReguler']);
       var paguABT     = _num(r['PaguABT']);
-      var paguReguler = _num(r['PaguReguler']);
-      var paguABT     = _num(r['PaguABT']);
       var sp2dReg     = _num(r['RealisasiSP2D_Reguler_Minggu']);
       var sp2dAbt     = _num(r['RealisasiSP2D_ABT_Minggu']);
       var akruReg     = _num(r['RealisasiAkrual_Reguler_Minggu']);
       var akruAbt     = _num(r['RealisasiAkrual_ABT_Minggu']);
-      var sp2dTot     = (sp2dReg + sp2dAbt) || _num(r['RealisasiSP2D_Minggu']);
-      var akruTot     = (akruReg + akruAbt) || _num(r['RealisasiAkrual_Minggu']);
+      var sp2dTot     = (sp2dReg !== 0 || sp2dAbt !== 0) ? (sp2dReg + sp2dAbt) : _num(r['RealisasiSP2D_Minggu']);
+      var akruTot     = (akruReg !== 0 || akruAbt !== 0) ? (akruReg + akruAbt) : _num(r['RealisasiAkrual_Minggu']);
 
       return {
         rowId:                   String(r['RowID']),
@@ -850,8 +1046,8 @@ function tataUsaha_getTren(token, filter) {
       var sp2dAbt = _num(r['RealisasiSP2D_ABT_Minggu']);
       var akruReg = _num(r['RealisasiAkrual_Reguler_Minggu']);
       var akruAbt = _num(r['RealisasiAkrual_ABT_Minggu']);
-      var sp2dRow = (sp2dReg + sp2dAbt) || _num(r['RealisasiSP2D_Minggu']);
-      var akruRow = (akruReg + akruAbt) || _num(r['RealisasiAkrual_Minggu']);
+      var sp2dRow = (sp2dReg !== 0 || sp2dAbt !== 0) ? (sp2dReg + sp2dAbt) : _num(r['RealisasiSP2D_Minggu']);
+      var akruRow = (akruReg !== 0 || akruAbt !== 0) ? (akruReg + akruAbt) : _num(r['RealisasiAkrual_Minggu']);
 
       sp2dBulanan[idx[mm]] += sp2dRow;
       akrualBulanan[idx[mm]] += akruRow;
@@ -865,12 +1061,20 @@ function tataUsaha_getTren(token, filter) {
       akrualYtd.push(ca);
     }
 
-    // Pagu terbaru dari laporan ACTIVE terakhir
-    var lat = null;
+    // Pagu terbaru hingga bulan terakhir pada grafik tren (fallback ke terbaru global)
+    var endYm = months.length ? months[months.length - 1] : '';
+    var latInRange = null;
+    var latAll = null;
     for (var l = 0; l < rows.length; l++) {
       if (String(rows[l]['Status']) !== ROW_STATUS.ACTIVE) continue;
-      if (!lat || new Date(rows[l]['Timestamp']) > new Date(lat['Timestamp'])) lat = rows[l];
+      var tsL = new Date(rows[l]['Timestamp']);
+      if (!latAll || tsL > new Date(latAll['Timestamp'])) latAll = rows[l];
+      var mmL = _tuDateToYm(tsL) || String(rows[l]['Periode'] || '').substring(0, 7);
+      if (!endYm || mmL <= endYm) {
+        if (!latInRange || tsL > new Date(latInRange['Timestamp'])) latInRange = rows[l];
+      }
     }
+    var lat = latInRange || latAll;
 
     return { success: true, data: {
       months:        months,
@@ -883,6 +1087,385 @@ function tataUsaha_getTren(token, filter) {
     } };
   } catch (e) {
     Logger.log('[tataUsaha_getTren] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+// ── RINCIAN RO/OUTPUT/KOMPONEN & IMPOR EXCEL REALISASI ────
+
+function _tuClassifySumberLeaf(kodeRO, namaUraian) {
+  var k = String(kodeRO || '').toUpperCase();
+  var n = String(namaUraian || '');
+  if (k.indexOf('QHD.001.054') !== -1 || k.indexOf('QHD.003') !== -1 || /\bABT\b/i.test(n)) {
+    return 'ABT';
+  }
+  return 'REGULER';
+}
+
+function _tuNormalizeSnapshotRows(rawRows) {
+  var items = (rawRows || []).map(function (r) {
+    var kodeRO = String(r.kodeRO || r['KodeRO'] || '').trim();
+    var kodeKegiatan = String(r.kodeKegiatan || r['KodeKegiatan'] || '').trim();
+    if (!kodeKegiatan && /^\d{4}\./.test(kodeRO)) {
+      kodeKegiatan = kodeRO.substring(0, 4);
+    }
+    var parentKode = String(r.parentKode || r['ParentKode'] || '').trim();
+    var level = String(r.level || r['Level'] || (parentKode ? 'KOMPONEN' : 'OUTPUT')).toUpperCase().trim();
+    var namaUraian = String(r.namaUraian || r['NamaUraian'] || '').trim();
+    var explicitSumber = String(r.sumberDana || r['SumberDana'] || '').toUpperCase().trim();
+    var pagu = _num(r.pagu !== undefined ? r.pagu : (r.paguAnggaran !== undefined ? r.paguAnggaran : r['PaguAnggaran']));
+    var sp2d = _num(r.sp2d !== undefined ? r.sp2d : (r.realisasiSP2D !== undefined ? r.realisasiSP2D : r['RealisasiSP2D']));
+    var akrual = _num(r.akrual !== undefined ? r.akrual : (r.realisasiAkrual !== undefined ? r.realisasiAkrual : r['RealisasiAkrual']));
+    return {
+      kodeKegiatan: kodeKegiatan,
+      kodeRO: kodeRO,
+      parentKode: parentKode,
+      level: level,
+      namaUraian: namaUraian,
+      sumberDana: explicitSumber,
+      pagu: pagu,
+      sp2d: sp2d,
+      akrual: akrual,
+      ketersediaanDana: pagu - akrual
+    };
+  }).filter(function (it) { return Boolean(it.kodeRO || it.namaUraian); });
+
+  var childrenByParent = {};
+  items.forEach(function (it) {
+    if (it.level === 'KOMPONEN' && it.parentKode) {
+      if (!childrenByParent[it.parentKode]) childrenByParent[it.parentKode] = [];
+      childrenByParent[it.parentKode].push(it);
+    }
+  });
+
+  // Auto-classify SumberDana (leaf first, then OUTPUT parent = MIXED/ABT/REGULER)
+  items.forEach(function (it) {
+    if (!it.sumberDana) {
+      it.sumberDana = _tuClassifySumberLeaf(it.kodeRO, it.namaUraian);
+    }
+  });
+
+  items.forEach(function (it) {
+    if (it.level === 'OUTPUT' && childrenByParent[it.kodeRO] && childrenByParent[it.kodeRO].length > 0) {
+      var hasAbt = false, hasReg = false;
+      childrenByParent[it.kodeRO].forEach(function (ch) {
+        if (ch.sumberDana === 'ABT') hasAbt = true;
+        else hasReg = true;
+      });
+      if (hasAbt && hasReg) it.sumberDana = 'MIXED';
+      else if (hasAbt) it.sumberDana = 'ABT';
+      else it.sumberDana = 'REGULER';
+    }
+  });
+
+  // Hitung kumulatif Reguler vs ABT tanpa double-counting parent OUTPUT + child KOMPONEN
+  var paguReg = 0, paguAbt = 0, sp2dReg = 0, sp2dAbt = 0, akruReg = 0, akruAbt = 0;
+  items.forEach(function (it) {
+    if (it.level !== 'OUTPUT') return;
+    var children = childrenByParent[it.kodeRO];
+    var leaves = (children && children.length > 0) ? children : [it];
+    leaves.forEach(function (lf) {
+      if (lf.sumberDana === 'ABT') {
+        paguAbt += lf.pagu;
+        sp2dAbt += lf.sp2d;
+        akruAbt += lf.akrual;
+      } else {
+        paguReg += lf.pagu;
+        sp2dReg += lf.sp2d;
+        akruReg += lf.akrual;
+      }
+    });
+  });
+
+  return {
+    items: items,
+    totals: {
+      paguReg: paguReg,
+      paguAbt: paguAbt,
+      paguTotal: paguReg + paguAbt,
+      sp2dReg: sp2dReg,
+      sp2dAbt: sp2dAbt,
+      sp2dTotal: sp2dReg + sp2dAbt,
+      akruReg: akruReg,
+      akruAbt: akruAbt,
+      akruTotal: akruReg + akruAbt
+    }
+  };
+}
+
+/**
+ * Mengembalikan rincian anggaran hierarkis (Kegiatan -> Output -> Komponen) untuk satu bulan cut-off.
+ */
+function tataUsaha_getAnggaranRO(token, filter) {
+  try {
+    var session = _tuRequireSession(token);
+    _tuAssertRead(session);
+
+    var roRows = _tuReadRoRowsSafe();
+    var availableMonths = _tuExtractAvailableRoMonths(roRows);
+    var requestedBulan = (filter && filter.bulan) ? String(filter.bulan).trim() : '';
+
+    var targetBulan = '';
+    if (requestedBulan && availableMonths.indexOf(requestedBulan) !== -1) {
+      targetBulan = requestedBulan;
+    } else if (availableMonths.length > 0) {
+      var range = filterToDateRange(filter || { mode: 'monthly', month: new Date().getMonth() + 1, year: new Date().getFullYear() });
+      var endYm = _tuDateToYm(range.endDate);
+      var leq = availableMonths.filter(function (m) { return !endYm || m <= endYm; });
+      targetBulan = leq.length ? leq[leq.length - 1] : availableMonths[availableMonths.length - 1];
+    }
+
+    var built = _tuBuildRoHierarchyData(roRows, targetBulan);
+    built.availableMonths = availableMonths;
+
+    return { success: true, data: built };
+  } catch (e) {
+    Logger.log('[tataUsaha_getAnggaranRO] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+function _tuExtractRowSplits(r) {
+  var sReg = _num(r['RealisasiSP2D_Reguler_Minggu']);
+  var sAbt = _num(r['RealisasiSP2D_ABT_Minggu']);
+  var aReg = _num(r['RealisasiAkrual_Reguler_Minggu']);
+  var aAbt = _num(r['RealisasiAkrual_ABT_Minggu']);
+  if (sReg === 0 && sAbt === 0) sReg = _num(r['RealisasiSP2D_Minggu']);
+  if (aReg === 0 && aAbt === 0) aReg = _num(r['RealisasiAkrual_Minggu']);
+  return { sReg: sReg, sAbt: sAbt, aReg: aReg, aAbt: aAbt };
+}
+
+function _tuBatchMarkSuperseded(sheet, rowIndices, headers) {
+  if (!rowIndices || rowIndices.length === 0) return;
+  var statusColIdx = headers.indexOf('Status') + 1;
+  if (statusColIdx < 1) return;
+  rowIndices.forEach(function (rowIdx) {
+    sheet.getRange(rowIdx, statusColIdx).setValue(ROW_STATUS.SUPERSEDED);
+  });
+}
+
+function _tuBatchAppendObjects(sheet, headers, objs) {
+  if (!objs || objs.length === 0) return;
+  var startRow = Math.max(sheet.getLastRow() + 1, 2);
+  var normFn = (typeof _normalizeSikapWriteValue === 'function') ? _normalizeSikapWriteValue : function (_c, v) { return v; };
+  var matrix = objs.map(function (obj) {
+    return headers.map(function (h) {
+      var colName = String(h || '').trim();
+      var val = obj[colName] !== undefined ? obj[colName] : '';
+      return normFn(colName, val);
+    });
+  });
+  sheet.getRange(startRow, 1, matrix.length, headers.length).setValues(matrix);
+}
+
+/**
+ * Mengimpor 1 atau lebih snapshot bulanan dari workbook Excel Realisasi Anggaran ke TX_Anggaran_RO
+ * sekaligus menyinkronkan ringkasan delta bulanan pada TX_TataUsaha.
+ */
+function tataUsaha_importRealisasiExcel(token, payload) {
+  try {
+    return withLock(function () {
+      var session = _tuRequireSession(token);
+      _tuAssertWrite(session);
+
+      if (!payload || !Array.isArray(payload.snapshots) || payload.snapshots.length === 0) {
+        return { success: false, error: 'Payload snapshots kosong. Pilih minimal satu sheet bulanan untuk diimpor.' };
+      }
+
+      var snapshots = payload.snapshots.slice().sort(function (a, b) {
+        return String(a.bulan || '').localeCompare(String(b.bulan || ''));
+      });
+
+      for (var sIdx = 0; sIdx < snapshots.length; sIdx++) {
+        var sp = snapshots[sIdx];
+        if (!/^\d{4}-\d{2}$/.test(String(sp.bulan || '').trim())) {
+          return { success: false, error: 'Format bulan snapshot tidak valid: ' + sp.bulan + ' (harus YYYY-MM).' };
+        }
+        if (!Array.isArray(sp.rows) || sp.rows.length === 0) {
+          return { success: false, error: 'Snapshot bulan ' + sp.bulan + ' tidak memiliki baris rincian RO.' };
+        }
+      }
+
+      var roSheet = openTuSheet(SHEET_TU.ANGGARAN_RO);
+      var tuSheet = openTuSheet(SHEET_TU.TATA_USAHA);
+      if (typeof ensureTataUsahaColumns === 'function') ensureTataUsahaColumns(tuSheet);
+
+      var roHeaders = roSheet.getRange(1, 1, 1, roSheet.getLastColumn()).getValues()[0];
+      var tuHeaders = tuSheet.getRange(1, 1, 1, tuSheet.getLastColumn()).getValues()[0];
+
+      var existingRoRows = sheetToObjects(roSheet);
+      var existingTuRows = sheetToObjects(tuSheet);
+
+      var importBulanSet = {};
+      snapshots.forEach(function (sp) { importBulanSet[String(sp.bulan).trim()] = true; });
+
+      // Supersede baris RO & TU aktif untuk bulan yang masuk di batch impor ini
+      var roSupersedeRows = [];
+      existingRoRows.forEach(function (r, idx) {
+        if (String(r['Status']) === ROW_STATUS.ACTIVE && importBulanSet[String(r['Bulan'] || '').trim()]) {
+          roSupersedeRows.push(idx + 2);
+        }
+      });
+      _tuBatchMarkSuperseded(roSheet, roSupersedeRows, roHeaders);
+
+      var tuSupersedeRows = [];
+      var activePriorTuRows = [];
+      existingTuRows.forEach(function (r, idx) {
+        if (String(r['Status']) !== ROW_STATUS.ACTIVE) return;
+        var ym = String(r['Periode'] || '').substring(0, 7) || _tuDateToYm(r['Timestamp']);
+        if (importBulanSet[ym]) {
+          tuSupersedeRows.push(idx + 2);
+        } else {
+          activePriorTuRows.push(r);
+        }
+      });
+      _tuBatchMarkSuperseded(tuSheet, tuSupersedeRows, tuHeaders);
+
+      // Rekam ringkasan kumulatif per bulan dari bulan existing (di luar batch) agar delta akurat
+      var monthlyByYm = {};
+      activePriorTuRows.forEach(function (r) {
+        var ym = String(r['Periode'] || '').substring(0, 7) || _tuDateToYm(r['Timestamp']);
+        if (!/^\d{4}-\d{2}$/.test(ym)) return;
+        var sp = _tuExtractRowSplits(r);
+        if (!monthlyByYm[ym]) monthlyByYm[ym] = { sp2dReg: 0, sp2dAbt: 0, akruReg: 0, akruAbt: 0 };
+        monthlyByYm[ym].sp2dReg += sp.sReg;
+        monthlyByYm[ym].sp2dAbt += sp.sAbt;
+        monthlyByYm[ym].akruReg += sp.aReg;
+        monthlyByYm[ym].akruAbt += sp.aAbt;
+      });
+
+      var roObjectsToAppend = [];
+      var tuObjectsToAppend = [];
+      var importedMonths = [];
+      var lastSummary = null;
+
+      snapshots.forEach(function (sp) {
+        var bulan = String(sp.bulan).trim();
+        var yearPrefix = bulan.substring(0, 4);
+        var cutOff = _tuFormatYmd(sp.tanggalCutOff) || (bulan + '-28');
+        var norm = _tuNormalizeSnapshotRows(sp.rows);
+        var ymCompact = bulan.replace('-', '');
+
+        norm.items.forEach(function (it, i) {
+          var rowId = 'RO-' + ymCompact + '-' + String(i + 1).padStart(3, '0');
+          roObjectsToAppend.push({
+            'RowID': rowId,
+            'DivisiID': _TU_DIVISI_ID,
+            'Periode': bulan + '-W04',
+            'SubmittedBy': session.userId,
+            'Timestamp': cutOff,
+            'Status': ROW_STATUS.ACTIVE,
+            'SupersedesRowID': '',
+            'VoidReason': '',
+            'VoidedBy': '',
+            'VoidedAt': '',
+            'Bulan': bulan,
+            'TanggalCutOff': cutOff,
+            'KodeKegiatan': it.kodeKegiatan,
+            'KodeRO': it.kodeRO,
+            'ParentKode': it.parentKode,
+            'Level': it.level,
+            'NamaUraian': it.namaUraian,
+            'SumberDana': it.sumberDana,
+            'PaguAnggaran': it.pagu,
+            'RealisasiSP2D': it.sp2d,
+            'RealisasiAkrual': it.akrual,
+            'KetersediaanDana': it.ketersediaanDana
+          });
+        });
+
+        // Hitung YTD sebelum bulan ini pada tahun yang sama
+        var priorSp2dReg = 0, priorSp2dAbt = 0, priorAkruReg = 0, priorAkruAbt = 0;
+        Object.keys(monthlyByYm).sort().forEach(function (mKey) {
+          if (mKey.substring(0, 4) === yearPrefix && mKey < bulan) {
+            priorSp2dReg += monthlyByYm[mKey].sp2dReg;
+            priorSp2dAbt += monthlyByYm[mKey].sp2dAbt;
+            priorAkruReg += monthlyByYm[mKey].akruReg;
+            priorAkruAbt += monthlyByYm[mKey].akruAbt;
+          }
+        });
+
+        var dSp2dReg = norm.totals.sp2dReg - priorSp2dReg;
+        var dSp2dAbt = norm.totals.sp2dAbt - priorSp2dAbt;
+        var dAkruReg = norm.totals.akruReg - priorAkruReg;
+        var dAkruAbt = norm.totals.akruAbt - priorAkruAbt;
+
+        monthlyByYm[bulan] = {
+          sp2dReg: dSp2dReg,
+          sp2dAbt: dSp2dAbt,
+          akruReg: dAkruReg,
+          akruAbt: dAkruAbt
+        };
+
+        var dayNum = parseInt(cutOff.substring(8, 10), 10) || 28;
+        var weekNum = Math.min(5, Math.max(1, Math.ceil(dayNum / 7)));
+        var periodeStr = bulan + '-W' + (weekNum < 10 ? '0' + weekNum : String(weekNum));
+        var tuRowId = 'TU-' + bulan;
+
+        tuObjectsToAppend.push({
+          'RowID': tuRowId,
+          'DivisiID': _TU_DIVISI_ID,
+          'Periode': periodeStr,
+          'SubmittedBy': session.userId,
+          'Timestamp': cutOff,
+          'Status': ROW_STATUS.ACTIVE,
+          'SupersedesRowID': '',
+          'VoidReason': '',
+          'VoidedBy': '',
+          'VoidedAt': '',
+          'PaguReguler': norm.totals.paguReg,
+          'PaguABT': norm.totals.paguAbt,
+          'RealisasiSP2D_Minggu': dSp2dReg + dSp2dAbt,
+          'RealisasiAkrual_Minggu': dAkruReg + dAkruAbt,
+          'RealisasiSP2D_Reguler_Minggu': dSp2dReg,
+          'RealisasiSP2D_ABT_Minggu': dSp2dAbt,
+          'RealisasiAkrual_Reguler_Minggu': dAkruReg,
+          'RealisasiAkrual_ABT_Minggu': dAkruAbt,
+          'CatatanRevisiPagu': String(sp.catatanRevisi || ('Impor Realisasi Excel per ' + cutOff)).trim(),
+          'RevisiKeAktif': String(sp.revisiKe || '').trim(),
+          'SumberInput': 'IMPORT_EXCEL',
+          'TanggalCutOff': cutOff
+        });
+
+        importedMonths.push(bulan);
+        lastSummary = {
+          bulan: bulan,
+          tanggalCutOff: cutOff,
+          paguTotal: norm.totals.paguTotal,
+          sp2dTotal: norm.totals.sp2dTotal,
+          akruTotal: norm.totals.akruTotal,
+          ketersediaanDana: norm.totals.paguTotal - norm.totals.akruTotal
+        };
+      });
+
+      _tuBatchAppendObjects(roSheet, roHeaders, roObjectsToAppend);
+      _tuBatchAppendObjects(tuSheet, tuHeaders, tuObjectsToAppend);
+
+      if (typeof bumpTxVersion === 'function') {
+        bumpTxVersion(SHEET_TU.TATA_USAHA);
+      }
+      if (typeof SpreadsheetApp !== 'undefined' && SpreadsheetApp && typeof SpreadsheetApp.flush === 'function') {
+        SpreadsheetApp.flush();
+      }
+
+      _tuAuditLog(
+        session.userId,
+        'IMPORT_REALISASI_EXCEL',
+        importedMonths.join(','),
+        'Impor ' + roObjectsToAppend.length + ' baris RO untuk bulan: ' + importedMonths.join(', ')
+      );
+
+      return {
+        success: true,
+        data: {
+          importedMonths: importedMonths,
+          totalRoRows: roObjectsToAppend.length,
+          summary: lastSummary
+        }
+      };
+    });
+  } catch (e) {
+    Logger.log('[tataUsaha_importRealisasiExcel] ' + e.message);
     return { success: false, error: e.message };
   }
 }
@@ -3176,7 +3759,12 @@ if (typeof module !== 'undefined' && module.exports) {
     _tuComputeKontrakDeadline: _tuComputeKontrakDeadline,
     tataUsaha_getPaket: tataUsaha_getPaket,
     tataUsaha_submitPaket: tataUsaha_submitPaket,
-    tataUsaha_importPaketBatch: tataUsaha_importPaketBatch
+    tataUsaha_importPaketBatch: tataUsaha_importPaketBatch,
+    tataUsaha_getKPI: tataUsaha_getKPI,
+    tataUsaha_getTren: tataUsaha_getTren,
+    tataUsaha_getAnggaranRO: tataUsaha_getAnggaranRO,
+    tataUsaha_importRealisasiExcel: tataUsaha_importRealisasiExcel,
+    _tuNormalizeSnapshotRows: _tuNormalizeSnapshotRows
   };
 }
 

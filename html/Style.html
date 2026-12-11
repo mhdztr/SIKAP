@@ -4782,4 +4782,121 @@ body.simanpoa-mode #app-toolbar {
     -webkit-backdrop-filter: none !important;
   }
 }
+
+/* ============================================================
+   RINCIAN RO / OUTPUT / KOMPONEN ANGGARAN (SIKAP 2026)
+   ============================================================ */
+.tu-ro-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--n-surface-1, #F8FAFC);
+  border: 1px solid var(--n-border-hairline, #E2E8F0);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.tu-ro-chip {
+  height: var(--ctl-h-sm, 26px);
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--n-text-secondary, #475569);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tu-ro-chip.active {
+  background: #0F172A;
+  color: #FFFFFF;
+}
+
+.tu-ro-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tu-ro-table th {
+  background: #F8FAFC;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  padding: 10px 12px;
+  border-bottom: 1px solid #E2E8F0;
+  white-space: nowrap;
+}
+
+.tu-ro-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #1E293B;
+  vertical-align: middle;
+}
+
+.tu-ro-row-keg td {
+  background: #F1F5F9;
+  font-weight: 700;
+  color: #0F172A;
+  border-top: 1px solid #CBD5E1;
+  border-bottom: 1px solid #CBD5E1;
+}
+
+.tu-ro-row-output td {
+  background: #FFFFFF;
+  font-weight: 600;
+}
+
+.tu-ro-row-komp td {
+  background: #FAFCFF;
+  font-weight: 400;
+  color: #475569;
+}
+
+.tu-ro-row-komp td.tu-ro-uraian-cell {
+  padding-left: 28px;
+}
+
+.tu-ro-row-subtotal td {
+  background: #F8FAFC;
+  font-weight: 700;
+  color: #0F172A;
+  border-top: 1px solid #CBD5E1;
+  border-bottom: 2px solid #CBD5E1;
+}
+
+.tu-ro-row-total td {
+  background: #0F172A;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.tu-ro-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tu-ro-badge-reg {
+  background: #ECFEFF;
+  color: #0E7490;
+}
+
+.tu-ro-badge-abt {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.tu-ro-badge-mix {
+  background: #EEF2FF;
+  color: #3730A3;
+}
 </style>

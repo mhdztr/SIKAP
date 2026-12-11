@@ -164,6 +164,9 @@ function openTuSheet(sheetName) {
   if (!sheet) {
     sheet = _autoCreateTuSheet(ss, sheetName);
   }
+  if (sheetName === SHEET_TU.TATA_USAHA && typeof ensureTataUsahaColumns === 'function') {
+    ensureTataUsahaColumns(sheet);
+  }
   return sheet;
 }
 
@@ -208,6 +211,7 @@ function ensureTuSpreadsheet() {
   _autoCreateTuSheet(ss, SHEET_TU.MASTER_BMN_KATEGORI);
   _autoCreateTuSheet(ss, SHEET_TU.MASTER_PAKET);
   _autoCreateTuSheet(ss, SHEET_TU.TATA_USAHA);
+  _autoCreateTuSheet(ss, SHEET_TU.ANGGARAN_RO);
   _autoCreateTuSheet(ss, SHEET_TU.PAKET_PROGRES);
   _autoCreateTuSheet(ss, SHEET_TU.EVIDENCE);
 
@@ -298,7 +302,14 @@ function _autoCreateTuSheet(ss, sheetName) {
     headers = STD_COLS.concat([
       'PaguReguler', 'PaguABT', 'RealisasiSP2D_Minggu', 'RealisasiAkrual_Minggu',
       'RealisasiSP2D_Reguler_Minggu', 'RealisasiSP2D_ABT_Minggu',
-      'RealisasiAkrual_Reguler_Minggu', 'RealisasiAkrual_ABT_Minggu', 'CatatanRevisiPagu'
+      'RealisasiAkrual_Reguler_Minggu', 'RealisasiAkrual_ABT_Minggu', 'CatatanRevisiPagu',
+      'RevisiKeAktif', 'SumberInput', 'TanggalCutOff'
+    ]);
+  } else if (sheetName === SHEET_TU.ANGGARAN_RO) {
+    headers = STD_COLS.concat([
+      'Bulan', 'TanggalCutOff', 'KodeKegiatan', 'KodeRO', 'ParentKode',
+      'Level', 'NamaUraian', 'SumberDana', 'PaguAnggaran',
+      'RealisasiSP2D', 'RealisasiAkrual', 'KetersediaanDana'
     ]);
   } else if (sheetName === SHEET_TU.PAKET_PROGRES) {
     headers = STD_COLS.concat([
@@ -970,6 +981,9 @@ var _SIKAP_FMT_WIDTHS = {
   RekananPenyedia: 210, TahapPekerjaan: 135, TglKontrak: 120, TglMulai: 120,
   TglSelesaiKontrak: 125, TglTargetBAST: 125, NomorBAST: 175, TglBAST: 120,
   EvidenceBAST: 220, SumberDana: 110, AdendumKe: 100, KendalaKeterangan: 260,
+  Bulan: 105, TanggalCutOff: 120, KodeKegiatan: 110, KodeRO: 195, ParentKode: 145,
+  Level: 105, NamaUraian: 340, PaguAnggaran: 155, RealisasiSP2D: 155,
+  RealisasiAkrual: 155, KetersediaanDana: 155, RevisiKeAktif: 120, SumberInput: 135,
   UpdatedAt: 155, UpdatedBy: 145, Timestamp: 155
 };
 
@@ -977,14 +991,16 @@ var _SIKAP_FMT_PLAIN_TEXT = {
   PegawaiID: true, NIP: true, NomorIdentitas: true, NomorSertifikat: true,
   UkuranSepatu: true, KodeBarang: true, NUP: true, RowID: true, RecordID: true,
   KodePelatihan: true, AsetID: true, PenghapusanID: true, EvidenceID: true,
-  PaketID: true, NomorKontrak: true, NomorBAST: true
+  PaketID: true, NomorKontrak: true, NomorBAST: true,
+  Bulan: true, KodeKegiatan: true, KodeRO: true, ParentKode: true
 };
 
 var _SIKAP_FMT_ISO_DATES = {
   TanggalMulai: true, TanggalSelesai: true, BerlakuSampai: true,
   TanggalPerolehan: true, TanggalVerifikasi: true, TglPajakTahunan: true,
   TglStnkLimaTahunan: true, TanggalSuratUsulan: true, TanggalSuratPersetujuan: true, TanggalSK: true,
-  TglKontrak: true, TglMulai: true, TglSelesaiKontrak: true, TglTargetBAST: true, TglBAST: true
+  TglKontrak: true, TglMulai: true, TglSelesaiKontrak: true, TglTargetBAST: true, TglBAST: true,
+  TanggalCutOff: true
 };
 
 var _SIKAP_FMT_TIMESTAMPS = {
@@ -1004,7 +1020,8 @@ var _SIKAP_FMT_CENTER = {
 var _SIKAP_FMT_WRAP = {
   CatatanTambahan: true, CatatanDisparitas: true, JabatanLengkap: true,
   Keterangan: true, VoidReason: true, Catatan: true,
-  NamaPaket: true, KendalaKeterangan: true
+  NamaPaket: true, KendalaKeterangan: true,
+  NamaUraian: true, CatatanRevisiPagu: true
 };
 
 function _formatSikapIsoDate(val) {
@@ -1349,11 +1366,44 @@ function _ensurePaketProgresColumns(sheet) {
   }
 }
 
+/**
+ * Self-healing kolom tambahan pada TX_TataUsaha (RevisiKeAktif, SumberInput, TanggalCutOff)
+ * agar kompatibel dengan spreadsheet yang sudah ada sebelum upgrade Realisasi 2026.
+ */
+var _EXEC_TU_COLS_CHECKED = false;
+function ensureTataUsahaColumns(sheet) {
+  if (!sheet || _EXEC_TU_COLS_CHECKED) return;
+  _EXEC_TU_COLS_CHECKED = true;
+  try {
+    var cache = (typeof CacheService !== 'undefined' && CacheService) ? CacheService.getScriptCache() : null;
+    if (cache && cache.get('sikap_tu_cols_v2') === '1') return;
+
+    var lastCol = sheet.getLastColumn();
+    if (lastCol < 1) return;
+    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0] || [];
+    var extraCols = ['RevisiKeAktif', 'SumberInput', 'TanggalCutOff'];
+    var missing = [];
+    for (var i = 0; i < extraCols.length; i++) {
+      if (headers.indexOf(extraCols[i]) === -1) {
+        missing.push(extraCols[i]);
+      }
+    }
+    if (missing.length > 0) {
+      sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
+      applyFormalSheetFormatting(sheet, SHEET_TU.TATA_USAHA);
+    }
+    if (cache) { try { cache.put('sikap_tu_cols_v2', '1', 21600); } catch (eC) {} }
+  } catch (e) {
+    Logger.log('[ensureTataUsahaColumns] ' + e.message);
+  }
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     sanitizeNamaPersonel: sanitizeNamaPersonel,
     applyFormalSheetFormatting: applyFormalSheetFormatting,
-    _ensurePaketProgresColumns: _ensurePaketProgresColumns
+    _ensurePaketProgresColumns: _ensurePaketProgresColumns,
+    ensureTataUsahaColumns: ensureTataUsahaColumns
   };
 }
 

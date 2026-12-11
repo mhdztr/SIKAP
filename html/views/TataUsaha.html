@@ -466,6 +466,56 @@
       </div>
     </div>
 
+    <!-- ── RINCIAN REALISASI PER KEGIATAN, OUTPUT & KOMPONEN ─────── -->
+    <div id="tu-anggaran-ro-section" class="content-section" style="margin-top:20px;">
+      <div class="content-section-hd hd-row" style="gap:12px; flex-wrap:wrap;">
+        <div>
+          <span>Rincian Realisasi Anggaran per Kegiatan, Output &amp; Komponen</span>
+          <span id="tu-ro-cutoff-badge" class="badge" style="margin-left:8px; background:var(--n-primary-light); color:var(--n-primary); font-size:0.75rem; font-weight:600; display:none;"></span>
+        </div>
+        <div class="ctl-row" style="flex-wrap:wrap; gap:8px;">
+          <div class="tu-ro-chips" id="tu-ro-chips">
+            <button type="button" class="tu-ro-chip active" data-ro-filter="ALL" onclick="_tuFilterAnggaranRO('ALL')">Semua</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="2350" onclick="_tuFilterAnggaranRO('2350')">2350</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="2352" onclick="_tuFilterAnggaranRO('2352')">2352</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="2355" onclick="_tuFilterAnggaranRO('2355')">2355</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="ABT" onclick="_tuFilterAnggaranRO('ABT')">ABT</button>
+          </div>
+          <select id="tu-ro-month-select" class="ctl-select" onchange="_tuChangeRoMonth(this.value)">
+            <option value="">Bulan Terbaru</option>
+          </select>
+          <button type="button" class="btn-outline" onclick="_tuExportAnggaranROExcel()">Ekspor Excel (.xlsx)</button>
+        </div>
+      </div>
+      <div id="tu-ro-msg" class="n-msg"></div>
+      <div class="n-card" style="padding:0; overflow-x:auto;" id="tu-ro-table-wrap">
+        <div class="n-table-wrap">
+          <table class="table-skeleton n-table n-table-full">
+            <thead>
+              <tr>
+                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
+                <th><div class="sk-bar sk-bar-xs sk-w-100"></div></th>
+                <th><div class="sk-bar sk-bar-xs sk-w-50"></div></th>
+                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
+                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
+                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
+                <td><div class="sk-bar sk-bar-sm sk-w-100"></div></td>
+                <td><div class="sk-bar sk-bar-sm sk-w-50"></div></td>
+                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
+                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
+                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- ── TABEL RIWAYAT ANGGARAN ─────────────────────── -->
     <div id="tu-history-section" class="content-section">
       <div class="content-section-hd hd-row" style="gap:12px; flex-wrap:wrap;">
@@ -740,6 +790,48 @@
           <button type="button" class="btn-outline" onclick="tuCloseAnulirModal()">Batal</button>
           <button type="button" class="btn-danger-solid" id="btn-confirm-anulir" onclick="tuAnulirConfirm()">Konfirmasi
             Anulir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL IMPOR EXCEL REALISASI ANGGARAN (.XLSX) ─────────────── -->
+    <div class="n-overlay n-hidden" id="modal-tu-import-realisasi">
+      <div class="n-modal n-modal-form n-modal-lg">
+        <div class="modal-hd-bar">
+          <div>
+            <h2>Impor Realisasi Anggaran Bulanan (.xlsx)</h2>
+            <div class="modal-hd-sub">Unggah file rekap Realisasi Anggaran Direktorat POA untuk memperbarui rincian RO/Komponen dan ikhtisar bulanan secara otomatis.</div>
+          </div>
+          <button type="button" class="btn-ghost" style="padding:4px;" onclick="tuCloseImportRealisasiModal()" aria-label="Tutup">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="n-modal-form-scroll">
+          <div id="tu-ro-import-msg" class="n-msg"></div>
+          <div class="form-section-card">
+            <div class="form-grp" style="margin-bottom:0;">
+              <label for="tu-ro-import-file">Pilih Berkas Excel Realisasi Anggaran (.xlsx)</label>
+              <input type="file" id="tu-ro-import-file" accept=".xlsx,.xls" onchange="_tuHandleRealisasiImportFile(event)">
+              <span class="n-form-hint">Mendukung format rekap bulanan 2026 maupun format hierarkis KODE OUTPUT / SUB OUTPUT / KOMPONEN.</span>
+            </div>
+          </div>
+
+          <div id="tu-ro-import-summary" style="font-size:0.8125rem; color:var(--n-text-secondary); margin:10px 0;">
+            Pilih file Excel Realisasi Anggaran untuk menampilkan pratinjau snapshot per bulan sebelum disimpan.
+          </div>
+          <div id="tu-ro-import-preview" style="overflow-x:auto; max-height:300px; border:1px solid var(--n-border-hairline); border-radius:8px;"></div>
+        </div>
+
+        <div class="modal-foot-bar ctl-lg">
+          <button type="button" class="btn-outline" onclick="tuCloseImportRealisasiModal()">Batal</button>
+          <button type="button" class="btn-primary" id="tu-ro-import-btn-submit" onclick="tuSubmitImportRealisasi()" disabled>
+            Simpan ke Database SIKAP
+          </button>
         </div>
       </div>
     </div>
