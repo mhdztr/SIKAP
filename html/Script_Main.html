@@ -12467,8 +12467,8 @@
 
   function _simanpoaPreprocessCanvas(srcCanvas, mode, radOverride, biasOverride) {
     var maxDim = Math.max(srcCanvas.width || 1, srcCanvas.height || 1);
-    var targetLong = mode === 'bradley' ? 1350 : 1200;
-    var scale = maxDim < targetLong ? Math.min(2.2, targetLong / maxDim) : (maxDim > 1500 ? (targetLong / maxDim) : 1.0);
+    var targetLong = (mode === 'cloud') ? 1800 : ((mode === 'clarity') ? 1750 : ((mode === 'bradley') ? 1450 : 1300));
+    var scale = maxDim < targetLong ? Math.min(2.4, targetLong / maxDim) : (maxDim > targetLong ? (targetLong / maxDim) : 1.0);
 
     var upCanvas = document.createElement('canvas');
     upCanvas.width = Math.max(1, Math.round(srcCanvas.width * scale));
@@ -12476,6 +12476,13 @@
     var ctx = upCanvas.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+
+    if (mode === 'cloud') {
+      ctx.filter = 'contrast(114%) brightness(103%) saturate(90%)';
+      ctx.drawImage(srcCanvas, 0, 0, upCanvas.width, upCanvas.height);
+      ctx.filter = 'none';
+      return upCanvas;
+    }
 
     if (mode === 'fastgray') {
       ctx.filter = 'grayscale(100%) contrast(142%) brightness(106%)';
@@ -12490,6 +12497,56 @@
     var imgData = ctx.getImageData(0, 0, w, h);
     var d = imgData.data;
     var totalPx = w * h;
+
+    if (mode === 'clarity') {
+      // Luminansi terboboti hijau untuk meredam motif kertas pengaman coklat/kuning STNK & TBPKP
+      var gray = new Uint8ClampedArray(totalPx);
+      var hist = new Uint32Array(256);
+      for (var ci = 0, cp = 0; ci < d.length; ci += 4, cp++) {
+        var gVal = Math.round(0.30 * d[ci] + 0.54 * d[ci + 1] + 0.16 * d[ci + 2]);
+        gray[cp] = gVal;
+        hist[gVal]++;
+      }
+
+      // Percentile auto-levels [1.5% .. 98.5%] agar tinta dot-matrix tipis menjadi kontras
+      var lowCut = Math.floor(totalPx * 0.015);
+      var highCut = Math.floor(totalPx * 0.985);
+      var acc = 0, pLow = 0, pHigh = 255;
+      for (var hv = 0; hv < 256; hv++) {
+        acc += hist[hv];
+        if (acc >= lowCut) { pLow = hv; break; }
+      }
+      acc = 0;
+      for (var hv2 = 0; hv2 < 256; hv2++) {
+        acc += hist[hv2];
+        if (acc >= highCut) { pHigh = hv2; break; }
+      }
+      var span = Math.max(24, pHigh - pLow);
+      var stretched = new Uint8ClampedArray(totalPx);
+      for (var sp = 0; sp < totalPx; sp++) {
+        var norm = ((gray[sp] - pLow) * 255) / span;
+        stretched[sp] = norm < 0 ? 0 : (norm > 255 ? 255 : Math.round(norm));
+      }
+
+      // 3x3 Unsharp-Sharpen ringan untuk menyatukan titik dot-matrix tanpa memutus huruf
+      for (var sy = 0; sy < h; sy++) {
+        var yUp = sy > 0 ? sy - 1 : 0;
+        var yDn = sy < h - 1 ? sy + 1 : h - 1;
+        for (var sx = 0; sx < w; sx++) {
+          var xLt = sx > 0 ? sx - 1 : 0;
+          var xRt = sx < w - 1 ? sx + 1 : w - 1;
+          var idxC = sy * w + sx;
+          var blur4 = (stretched[yUp * w + sx] + stretched[yDn * w + sx] + stretched[sy * w + xLt] + stretched[sy * w + xRt]) * 0.25;
+          var sharp = Math.round(stretched[idxC] + 0.85 * (stretched[idxC] - blur4));
+          var finalV = sharp < 0 ? 0 : (sharp > 255 ? 255 : sharp);
+          var pxOff = idxC * 4;
+          d[pxOff] = d[pxOff + 1] = d[pxOff + 2] = finalV;
+          d[pxOff + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return upCanvas;
+    }
 
     if (mode === 'bradley' || mode === 'otsu' || mode === 'binarize') {
       // Penekanan latar biru/merah kertas STNK agar tinta dot-matrix lebih kontras
@@ -12703,10 +12760,29 @@
   }
 
   function _stnkIsModelCodeLine(lineStr) {
-    return /(?:GMDF|M\/T|A\/T|XENIA|AVANZA|INNOVA|HILUX|FORTUNER|PAJERO|DAIHATSU|TOYOTA|HONDA|SUZUKI|MITSUBISHI|\bTYPE\b|\bTIPE\b|\bMERK\b|\bMEREK\b)/.test(lineStr);
+    return /(?:GMDF|M\/T|A\/T|XENIA|AVANZA|INNOVA|HILUX|FORTUNER|PAJERO|DAIHATSU|TOYOTA|HONDA|SUZUKI|MITSUBISHI|KOMISARIS|BPKB|KOHIR|RANGKA|MESIN|IDENT|SKUM|SWDKLLJ|SATU\s*JUTA|NRP\s*\d|\bTYPE\b|\bTIPE\b|\bMERK\b|\bMEREK\b)/.test(lineStr);
   }
 
-  function _stnkExtractDatesWithContext(lines) {
+  function _stnkDetectDocContext(fullUpper) {
+    var hasTbpkp = /(?:TANDA\s*BUKTI\s*PELUNASAN|KEWAJIBAN\s*PEMBAYARAN|PERPANJANGAN\s*STNK|KETETAPAN\s*PAJAK\s*DAERAH|NO\.?\s*KOHIR|SWDKLLJ)/.test(fullUpper);
+    var hasStnk = /(?:SURAT\s*TANDA\s*NOMOR\s*KENDARAAN|NOMOR\s*REGISTRASI)/.test(fullUpper);
+    if (hasTbpkp && hasStnk) return 'DUAL';
+    if (hasTbpkp) return 'TBPKP';
+    return 'STNK';
+  }
+
+  function _stnkCleanHumanName(raw) {
+    var v = String(raw || '').replace(/[^A-Z.\s']/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!v || v.length < 3) return '';
+    // Tolak noise hasil OCR berulang (mis. terlalu banyak token pendek <= 2 huruf seperti "BS II NR BA AV")
+    var words = v.split(' ').filter(Boolean);
+    var shortCount = words.filter(function (w) { return w.length <= 2; }).length;
+    if (words.length >= 4 && shortCount >= Math.ceil(words.length / 2)) return '';
+    if (/(?:\b[A-Z]{1,2}\s+){3,}\b/.test(v)) return '';
+    return v;
+  }
+
+  function _stnkExtractDatesWithContext(lines, docContext) {
     var monthMap = {
       JAN: 1, JANUARI: 1, JANUARY: 1,
       FEB: 2, PEB: 2, FEBRUARI: 2, PEBRUARI: 2, FEBRUARY: 2,
@@ -12734,9 +12810,12 @@
 
       var prevLine = lineIdx > 0 ? lines[lineIdx - 1] : '';
       var ctxStr = (prevLine + ' ' + lineText).toUpperCase();
-      var isIssue = /DITETAPKAN|PENETAPAN|TERBIT|FAKTUR|NO\.?\s*SKUM|NO\.?\s*URUT|KODE\s*LOKASI|TGL\.?\s*(?:DAFTAR|BAYAR)|TANGGAL\s*(?:BAYAR|DAFTAR)/.test(lineText);
-      var isPajakHint = /BERLAKU\s*PAJAK|MASA\s*BERLAKU\s*PAJAK|TGL\.?\s*(?:AKHIR\s*)?PAJAK|JT\.?\s*TEMPO\s*PKB|PKB\s*S\/?D|SWDKLLJ\s*S\/?D/.test(ctxStr);
-      var isStnkHint = /BERLAKU\s*(?:S\/?D|SAMP[A-Z]*)|MASA\s*BERLAKU\s*STNK|TGL\.?\s*AKHIR\s*STNK|STNK\s*(?:5|LIMA)/.test(ctxStr) && !/PAJAK|PKB|SWDKLLJ/.test(lineText);
+      var isIssue = /DITETAPKAN|PENETAPAN|TERBIT|FAKTUR|NO\.?\s*SKUM|NO\.?\s*URUT|NO\.?\s*KOHIR|KODE\s*LOKASI|TGL\.?\s*(?:DAFTAR|BAYAR|SKUM|KOHIR)|TANGGAL\s*(?:BAYAR|DAFTAR)/.test(lineText);
+      var isBerlakuSampai = /BERLAKU\s*(?:S\/?D|SAMP[A-Z]*)/.test(ctxStr);
+      var isTbpkpBottomDate = (docContext === 'TBPKP' && !isIssue && lineIdx >= Math.max(0, lines.length - 4) && y >= curYr);
+      var isPajakHint = /BERLAKU\s*PAJAK|MASA\s*BERLAKU\s*PAJAK|TGL\.?\s*(?:AKHIR\s*)?PAJAK|JT\.?\s*TEMPO\s*PKB|PKB\s*S\/?D|SWDKLLJ\s*S\/?D/.test(ctxStr) ||
+        (docContext === 'TBPKP' && (isBerlakuSampai || isTbpkpBottomDate));
+      var isStnkHint = !isPajakHint && (isBerlakuSampai || /MASA\s*BERLAKU\s*STNK|TGL\.?\s*AKHIR\s*STNK|STNK\s*(?:5|LIMA)/.test(ctxStr)) && !/PAJAK|PKB|SWDKLLJ/.test(lineText);
 
       candidates.push({
         iso: iso,
@@ -12750,7 +12829,7 @@
 
     lines.forEach(function (ln, idx) {
       var up = ln.toUpperCase();
-      var numRe = /\b([0-3OIl]?[0-9OIlS])\s*[\/\-\.\+]\s*([01OIl]?[0-9OIlS])\s*[\/\-\.\+]\s*([12OIl]{1}[0-9OIlSZBG]{1,3}|[0-9OIl]{2})\b/g;
+      var numRe = /(?:^|[^0-9])([0-3OIl]?[0-9OIlS])\s*[\/\-\.\+]\s*([01OIl]?[0-9OIlS])\s*[\/\-\.\+]\s*(20[0-4][0-9]|[12OIl][0-9OIlSZBG]{1,3}|[0-9OIl]{2})(?!\d)/g;
       var m;
       while ((m = numRe.exec(up)) !== null) {
         var dd = parseInt(_stnkNormalizeDigits(m[1]), 10);
@@ -12775,7 +12854,7 @@
     var stnkTagged = candidates.filter(function (c) { return c.isStnkHint && !c.isIssue; });
 
     if (pajakTagged.length > 0) {
-      pajakTagged.sort(function (a, b) { return a.iso.localeCompare(b.iso); });
+      pajakTagged.sort(function (a, b) { return b.iso.localeCompare(a.iso); });
       tglPajak = pajakTagged[0].iso;
     }
     if (stnkTagged.length > 0) {
@@ -12804,14 +12883,18 @@
     if (!tglPajak && !tglStnk && uniq.length >= 2) {
       tglPajak = uniq[0];
       tglStnk = uniq[uniq.length - 1];
-    } else if (!tglPajak && tglStnk) {
+    } else if (!tglPajak && tglStnk && docContext !== 'TBPKP') {
       var earlier = uniq.filter(function (iso) { return iso < tglStnk; });
       if (earlier.length > 0) tglPajak = earlier[earlier.length - 1];
-    } else if (tglPajak && !tglStnk) {
+    } else if (tglPajak && !tglStnk && docContext !== 'TBPKP') {
       var later = uniq.filter(function (iso) { return iso > tglPajak; });
       if (later.length > 0) tglStnk = later[later.length - 1];
     } else if (!tglPajak && !tglStnk && uniq.length === 1) {
-      tglStnk = uniq[0];
+      if (docContext === 'TBPKP') {
+        tglPajak = uniq[0];
+      } else {
+        tglStnk = uniq[0];
+      }
     }
 
     return {
@@ -12821,7 +12904,7 @@
     };
   }
 
-  function _stnkExtractLabelValue(lines, labelRegex, nextStopRegex) {
+  function _stnkExtractLabelValue(lines, labelRegex, nextStopRegex, allowNextLine) {
     for (var i = 0; i < lines.length; i++) {
       var m = lines[i].match(labelRegex);
       if (m) {
@@ -12832,6 +12915,17 @@
         }
         val = val.split('|')[0].replace(/\s+/g, ' ').trim();
         if (val && val.length >= 2) return val;
+      } else if (allowNextLine && i + 1 < lines.length) {
+        var bareRe = new RegExp(labelRegex.source.replace(/\\s\*\[:\\-\]\?\\s\+\(\.\+\)$/, '') + '\\s*[:\\-]?\\s*$', 'i');
+        if (bareRe.test(lines[i])) {
+          var nextVal = lines[i + 1].replace(/^[\s:;.\-|']+/, '').trim();
+          if (nextStopRegex) {
+            var nsIdx = nextVal.search(nextStopRegex);
+            if (nsIdx !== -1) nextVal = nextVal.substring(0, nsIdx).trim();
+          }
+          nextVal = nextVal.split('|')[0].replace(/\s+/g, ' ').trim();
+          if (nextVal && nextVal.length >= 2 && (!nextStopRegex || !nextStopRegex.test(nextVal))) return nextVal;
+        }
       }
     }
     return '';
@@ -12850,15 +12944,17 @@
     var combinedLines = spatialLines.concat(rawLines);
     var upperLines = combinedLines.map(function (l) { return l.toUpperCase(); });
     var fullUpper = upperLines.join('\n');
+    var docContext = _stnkDetectDocContext(fullUpper);
 
-    // 1. Nomor Polisi / Registrasi (fuzzy header + blacklist kode tipe/model kendaraan)
+    // 1. Nomor Polisi / Registrasi (termasuk lookahead multi-baris untuk Google Docs/Drive OCR kolom)
     var noPolisi = '';
+    var plateLabelRe = /(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO[MR]*\.?\s*POL[A-Z]*|NRKB)/;
     for (var i = 0; i < upperLines.length; i++) {
       var ln = upperLines[i];
-      if (/(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO\.?\s*POL[A-Z]*|NRKB)/.test(ln) && !_stnkIsModelCodeLine(ln)) {
-        var scope = ln + (i + 1 < upperLines.length ? (' ' + upperLines[i + 1]) : '');
-        var afterLbl = scope.replace(/^.*?(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO\.?\s*POL[A-Z]*|NRKB)[:\s\-']*/, '');
-        var pm = afterLbl.match(/\b([A-Z0-9]{1,2})\s*[-.]?\s*([0-9OIlSZBG]{1,4})\s*[-.]?\s*([A-Z0-9]{1,3})?\b/);
+      if (plateLabelRe.test(ln) && !_stnkIsModelCodeLine(ln)) {
+        var lookSlice = upperLines.slice(i, Math.min(upperLines.length, i + 4)).join(' | ');
+        var afterLbl = lookSlice.replace(/^.*?(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO[MR]*\.?\s*POL[A-Z]*|NRKB)[:\s\-']*/, '');
+        var pm = afterLbl.match(/\b([A-Z]{1,2})\s*[-.]?\s*([0-9OIlSZBG]{2,4})\s*[-.]?\s*([A-Z0-9]{1,3})?\b/);
         if (pm) {
           var cand = _stnkNormalizePlateCandidate(pm[1], pm[2], pm[3], false);
           if (cand && _STNK_ID_PLATE_PREFIXES[cand.split(' ')[0]]) {
@@ -12888,42 +12984,49 @@
       }
     }
 
-    // 2. Dates (Pajak Tahunan + STNK 5 Tahunan)
-    var dates = _stnkExtractDatesWithContext(upperLines);
+    // 2. Dates (Pajak Tahunan + STNK 5 Tahunan dengan konteks TBPKP vs STNK)
+    var dates = _stnkExtractDatesWithContext(upperLines, docContext);
 
-    // 3. Detailed Vehicle & STNK Identity Fields (separator `:` opsional!)
-    var merk = _stnkExtractLabelValue(upperLines, /\b(?:MEREK|MERK)\s*[:\-]?\s+(.+)/i, /\b(?:TYPE|TIPE|JENIS|MODEL|WARNA|TAHUN)\b/i);
+    // 3. Detailed Vehicle & STNK Identity Fields
+    var merk = _stnkExtractLabelValue(upperLines, /\b(?:MEREK|MERK)\s*[:\-]?\s+(.+)/i, /\b(?:TYPE|TIPE|JENIS|MODEL|WARNA|TAHUN)\b/i, true);
+    merk = merk.replace(/[^A-Z0-9\s\-]/g, '').replace(/\s+/g, ' ').trim();
+    if (!merk || !/[A-Z]{3,}/.test(merk)) merk = '';
     if (!merk) {
       var knownBrand = fullUpper.match(/\b(TOYOTA|DAIHATSU|HONDA|MITSUBISHI|SUZUKI|NISSAN|ISUZU|HINO|YAMAHA|KAWASAKI|MAZDA|FORD|CHEVROLET|WULING|HYUNDAI)\b/);
       if (knownBrand) merk = knownBrand[1];
     }
 
-    var tipe = _stnkExtractLabelValue(upperLines, /\b(?:TYPE|TIPE)\s*[:\-]?\s+(.+)/i, /\b(?:JENIS|MODEL|TAHUN|ISI|WARNA|BAHAN)\b/i);
+    var tipe = _stnkExtractLabelValue(upperLines, /\b(?:TYPE|TIPE)\s*[:\-]?\s+(.+)/i, /\b(?:JENIS|MODEL|TAHUN|ISI|WARNA|BAHAN)\b/i, true);
     if (!tipe) {
-      var modelSpan = fullUpper.match(/\b([A-Z]\s*\d{3,4}\s*[A-Z]{1,3}\s*[-–]\s*[A-Z0-9]{3,10}(?:\s*\([^)]+\))?)/);
+      var modelSpan = fullUpper.match(/\b([A-Z]\s*\d{3,4}\s*[A-Z]{1,3}\s*[-–]\s*[A-Z0-9]{3,10}(?:\s*\([^)]+\))?|\b[A-Z]\d[A-Z0-9]{6,10}(?:\s+(?:AT|MT|A\/T|M\/T))?)\b/);
       if (modelSpan) tipe = modelSpan[1];
     }
 
-    var jenis = _stnkExtractLabelValue(upperLines, /\bJENIS\s*[:\-]?\s+(.+)/i, /\b(?:MODEL|TAHUN|ISI|WARNA)\b/i);
+    var jenis = _stnkExtractLabelValue(upperLines, /\bJENIS\s*[:\-]?\s+(.+)/i, /\b(?:MODEL|TAHUN|ISI|WARNA)\b/i, true);
     if (!jenis) {
       var jnM = fullUpper.match(/\b(MOBIL\s*(?:PENUMPANG|BARANG|BUS)|SEPEDA\s*MOTOR)\b/);
       if (jnM) jenis = jnM[1];
     }
 
-    var model = _stnkExtractLabelValue(upperLines, /\bMODEL\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|ISI|SILINDER|WARNA|NO)\b/i);
+    var model = _stnkExtractLabelValue(upperLines, /\bMODEL\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|ISI|SILINDER|WARNA|NO)\b/i, true);
     if (!model) {
-      var mdM = fullUpper.match(/\b(MINIBUS|DOUBLE\s*CABIN|PICK\s*UP|JEEP|SEDAN|STATION\s*WAGON|TRUCK|SOLO)\b/);
+      var mdM = fullUpper.match(/\b(MINIBUS|DOUBLE\s*CABIN|PICK\s*UP|JEEP|SEDAN|STATION\s*WAGON|TRUCK|SPD\.?\s*MOTOR|SOLO)\b/);
       if (mdM) model = mdM[1];
     }
 
-    var warna = _stnkExtractLabelValue(upperLines, /\bWARNA(?!\s*TNKB)\s*[:\-]?\s+(.+)/i, /\b(?:BAHAN|BBM|WARNA\s*TNKB|TAHUN|NO)\b/i);
+    var warna = _stnkExtractLabelValue(upperLines, /\bWARNA(?!\s*TNKB)\s*[:\-]?\s+(.+)/i, /\b(?:BAHAN|BBM|WARNA\s*TNKB|TAHUN|NO|IDENT|NOMOR)\b/i, true);
+    warna = warna.replace(/\bPUT\s+IH\b/g, 'PUTIH').replace(/[^A-Z\s\-\/]/g, '').replace(/\s+/g, ' ').trim();
+    if (!/[A-Z]{3,}/.test(warna)) warna = '';
     var bahanBakar = _stnkExtractLabelValue(upperLines, /\b(?:BAHAN\s*BAKAR|BBM)\s*[:\-]?\s+(.+)/i, /\b(?:WARNA|TAHUN|KODE|NOMOR)\b/i);
     if (!bahanBakar) {
       var bbmM = fullUpper.match(/\b(PREMIUM|PERTALITE|PERTAMAX|SOLAR|DEXLITE|BENSIN|LISTRIK)\b/);
       if (bbmM) bahanBakar = bbmM[1];
     }
-    var warnaTnkb = _stnkExtractLabelValue(upperLines, /\bWARNA\s*TNKB\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|NOMOR|BERLAKU)\b/i);
-    var namaPemilik = _stnkExtractLabelValue(upperLines, /\b(?:NAMA\s*PEMILIK)\s*[:\-]?\s+(.+)/i, /\bALAMAT\b/i);
+    var warnaTnkb = _stnkExtractLabelValue(upperLines, /\bWARNA\s*TNKB\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|NOMOR|BERLAKU)\b/i, true);
+    warnaTnkb = warnaTnkb.replace(/[^A-Z\s]/g, '').replace(/\s+/g, ' ').trim();
+    if (!/^(?:HITAM|PUTIH|MERAH|KUNING|HIJAU)$/.test(warnaTnkb)) warnaTnkb = '';
+    var rawPemilik = _stnkExtractLabelValue(upperLines, /\b(?:NAMA\s*PEMILIK)\s*[:\-]?\s+(.+)/i, /\b(?:ALAMAT|JL\.?|JALAN)\b/i, true);
+    var namaPemilik = _stnkCleanHumanName(rawPemilik);
 
     var tahunPembuatan = '';
     var thnMatch = fullUpper.match(/(?:TAHUN\s*(?:PEMBUATAN|BUAT|RAKITAN)|THN\.?\s*(?:BUAT|PEMBUATAN))\s*[:\-]?\s*([12][09][0-9OIl]{2})/);
@@ -12933,7 +13036,7 @@
     }
 
     var isiSilinder = '';
-    var ccMatch = fullUpper.match(/(?:ISI\s*SILINDER|SILINDER|DAYA\s*LISTRIK)\s*[:\-]?\s*([0-9OIl]{3,5}(?:\s*(?:CC|KW|WH))?)/);
+    var ccMatch = fullUpper.match(/(?:ISI\s*SILINDER|SILINDER|DAYA\s*LISTRIK)\s*[:\-]?\s*([0-9OIl]{2,5}(?:\s*(?:CC|KW|WH))?)/);
     if (ccMatch) {
       isiSilinder = _stnkNormalizeDigits(ccMatch[1].replace(/\s+/g, ' ').trim());
     }
@@ -12952,12 +13055,12 @@
     if (msnMatch) {
       noMesin = msnMatch[1].trim();
     } else {
-      var msnLine = fullUpper.match(/\b([A-Z]{1,4}\d{5,8})\b/);
-      if (msnLine && (!noPolisi || msnLine[1] !== noPolisi.replace(/\s+/g, ''))) noMesin = msnLine[1];
+      var msnLine = fullUpper.match(/\b([A-Z]{2,4}[0-9]{1,2}[A-Z][0-9]{5,8})\b/);
+      if (msnLine && (!noPolisi || msnLine[1] !== noPolisi.replace(/\s+/g, '')) && msnLine[1] !== noRangka) noMesin = msnLine[1];
     }
 
     var totalPajakRp = '';
-    var pkbMatch = fullUpper.match(/(?:JUMLAH|TOTAL)\s*(?:PEMBAYARAN|PKB|TAGIHAN)?\s*[:\-]?\s*(?:RP\.?\s*|\*{2,3}\s*)?([0-9]{1,3}(?:[.,][0-9]{3})+)/);
+    var pkbMatch = fullUpper.match(/(?:JUMLAH(?:\s+YANG\s+HARUS\s+DIBAYAR)?|TOTAL)\s*(?:PEMBAYARAN|PKB|TAGIHAN)?\s*[:\-]?\s*(?:RP\.?\s*|\*{2,3}\s*)?([0-9]{1,3}(?:[.,][0-9]{3})+)/);
     if (pkbMatch) {
       totalPajakRp = 'Rp ' + pkbMatch[1];
     }
@@ -12971,6 +13074,7 @@
       .filter(function (v) { return !!v; }).length;
 
     return {
+      docContext: docContext,
       noPolisi: noPolisi,
       tglPajakTahunan: dates.tglPajakTahunan,
       tglStnkLimaTahunan: dates.tglStnkLimaTahunan,
@@ -12997,7 +13101,11 @@
   function _stnkMergeParsed(a, b) {
     if (!a) return b;
     if (!b) return a;
+    var docCtx = (a.docContext === 'DUAL' || b.docContext === 'DUAL' || (a.docContext && b.docContext && a.docContext !== b.docContext))
+      ? 'DUAL' : (a.docContext || b.docContext || 'STNK');
     var merged = {
+      docContext: docCtx,
+      ocrEngine: a.ocrEngine || b.ocrEngine || '',
       noPolisi: a.noPolisi || b.noPolisi || '',
       tglPajakTahunan: a.tglPajakTahunan || b.tglPajakTahunan || '',
       tglStnkLimaTahunan: a.tglStnkLimaTahunan || b.tglStnkLimaTahunan || '',
@@ -13027,28 +13135,28 @@
     return merged;
   }
 
-  function _stnkRunOcrPasses(srcCanvas, onProgress, cb) {
-    if (onProgress) onProgress('Menyiapkan engine OCR...');
+  function _stnkRunClientTesseractPasses(srcCanvas, onProgress, seedBest, cb) {
+    if (onProgress) onProgress('Menyiapkan engine OCR lokal...');
     _stnkWarmWorker().then(function (worker) {
       if (!worker) {
-        cb(new Error('Engine Tesseract OCR gagal dimuat dari CDN. Periksa koneksi internet.'), null);
+        if (seedBest) { cb(null, seedBest); return; }
+        cb(new Error('Engine OCR gagal dimuat. Periksa koneksi internet.'), null);
         return;
       }
 
-      if (onProgress) onProgress('Memindai STNK (Adaptive Threshold Tajam)...');
-      var best = null;
+      if (onProgress) onProgress('Memindai STNK (Penajaman Dot-Matrix Clarity)...');
+      var best = seedBest || null;
 
-      worker.recognize(_simanpoaPreprocessCanvas(srcCanvas, 'bradley', 15, 0.89))
+      worker.recognize(_simanpoaPreprocessCanvas(srcCanvas, 'clarity'))
         .then(function (r1) {
           var txt1 = (r1 && r1.data && r1.data.text) || '';
-          best = _stnkParseIndonesianText(txt1, r1 && r1.data);
+          best = _stnkMergeParsed(best, _stnkParseIndonesianText(txt1, r1 && r1.data));
 
-          // Jika orientasi foto potret miring & nyaris tidak ada huruf terbaca, coba rotasi 90° sekali
           var isPortrait = srcCanvas.height > srcCanvas.width * 1.15;
           var alnumLen = txt1.replace(/[^A-Z0-9]/gi, '').length;
           if (isPortrait && alnumLen < 35) {
             if (onProgress) onProgress('Mendeteksi orientasi foto potret, memutar 90 derajat...');
-            return worker.recognize(_simanpoaPreprocessCanvas(_stnkRotateCanvas(srcCanvas, 90), 'bradley', 15, 0.89))
+            return worker.recognize(_simanpoaPreprocessCanvas(_stnkRotateCanvas(srcCanvas, 90), 'clarity'))
               .then(function (rRot) {
                 var pRot = _stnkParseIndonesianText((rRot && rRot.data && rRot.data.text) || '', rRot && rRot.data);
                 best = _stnkMergeParsed(best, pRot);
@@ -13056,34 +13164,91 @@
           }
         })
         .then(function () {
-          // ROI Fallback ultra-cepat (< 1.5s) HANYA jika nomor polisi masih kosong pada area atas STNK
+          // ROI area atas-kiri (Nomor Polisi & Nama Pemilik) dengan clarity & contrast stretch
           if (best && best.noPolisi) return null;
-          if (onProgress) onProgress('Memfokuskan pembacaan ulang area Plat Nomor...');
-          var topCrop = _stnkCropCanvas(srcCanvas, 0.0, 0.05, 0.65, 0.36);
-          return worker.recognize(_simanpoaPreprocessCanvas(topCrop, 'fastgray'))
+          if (onProgress) onProgress('Memfokuskan pembacaan ulang area Nomor Polisi...');
+          var topCrop = _stnkCropCanvas(srcCanvas, 0.0, 0.04, 0.62, 0.50);
+          return worker.recognize(_simanpoaPreprocessCanvas(topCrop, 'clarity'))
             .then(function (rRoi) {
               var pRoi = _stnkParseIndonesianText((rRoi && rRoi.data && rRoi.data.text) || '', rRoi && rRoi.data);
               best = _stnkMergeParsed(best, pRoi);
             });
         })
         .then(function () {
-          // ROI Fallback (< 1.5s) untuk area Berlaku Sampai jika kedua tanggal jatuh tempo belum terbaca
-          if (best && (best.tglStnkLimaTahunan || best.tglPajakTahunan)) return null;
-          if (onProgress) onProgress('Memfokuskan pembacaan ulang area Masa Berlaku...');
-          var botCrop = _stnkCropCanvas(srcCanvas, 0.25, 0.32, 0.60, 0.42);
-          return worker.recognize(_simanpoaPreprocessCanvas(botCrop, 'bradley', 13, 0.87))
+          // ROI area Masa Berlaku: mencakup bagian bawah TBPKP (0.72..1.00) & tengah STNK (0.35..0.72)
+          var needPajak = !best || !best.tglPajakTahunan;
+          var needStnk = !best || !best.tglStnkLimaTahunan;
+          if (!needPajak && !needStnk) return null;
+          if (onProgress) onProgress('Memfokuskan pembacaan ulang area Berlaku Sampai...');
+          var botCrop = _stnkCropCanvas(srcCanvas, 0.28, 0.68, 0.64, 0.32);
+          return worker.recognize(_simanpoaPreprocessCanvas(botCrop, 'clarity'))
             .then(function (rDate) {
               var pDate = _stnkParseIndonesianText((rDate && rDate.data && rDate.data.text) || '', rDate && rDate.data);
               best = _stnkMergeParsed(best, pDate);
+              if (best && (best.tglPajakTahunan || best.tglStnkLimaTahunan)) return null;
+              var midCrop = _stnkCropCanvas(srcCanvas, 0.25, 0.32, 0.62, 0.42);
+              return worker.recognize(_simanpoaPreprocessCanvas(midCrop, 'clarity')).then(function (rMid) {
+                var pMid = _stnkParseIndonesianText((rMid && rMid.data && rMid.data.text) || '', rMid && rMid.data);
+                best = _stnkMergeParsed(best, pMid);
+              });
             });
         })
         .then(function () {
+          if (best && !best.ocrEngine) best.ocrEngine = 'Tesseract Clarity Lokal';
           cb(null, best);
         })
         .catch(function (err) {
-          cb(err || new Error('Proses OCR gagal dijalankan.'), best);
+          cb(err || new Error('Proses OCR lokal gagal dijalankan.'), best);
         });
     });
+  }
+
+  function _stnkRunOcrPasses(srcCanvas, onProgress, cb, fileMeta) {
+    // 1. Prioritaskan Google Cloud / Drive OCR / Gemini Vision melalui backend GAS bila sesi tersedia
+    if (window.google && google.script && google.script.run && typeof APP !== 'undefined' && APP.token) {
+      if (onProgress) onProgress('Memindai STNK dengan Google OCR (Cloud Vision)...');
+      try {
+        var cloudCanvas = _simanpoaPreprocessCanvas(srcCanvas, 'cloud');
+        var cloudB64 = cloudCanvas.toDataURL('image/jpeg', 0.92);
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.success) {
+              var fromStructured = res.structured ? Object.assign({}, res.structured) : null;
+              var fromText = res.rawText ? _stnkParseIndonesianText(res.rawText, null) : null;
+              var bestCloud = _stnkMergeParsed(fromStructured, fromText);
+              if (bestCloud && fromStructured && fromStructured.docContext) {
+                bestCloud.docContext = fromStructured.docContext;
+              }
+              if (bestCloud) {
+                bestCloud.ocrEngine = res.engine === 'GEMINI_VISION'
+                  ? 'Google Gemini Vision AI'
+                  : (res.engine === 'GOOGLE_CLOUD_VISION' ? 'Google Cloud Vision API' : 'Google Drive Vision OCR');
+                if (res.rawText && !bestCloud.rawText) bestCloud.rawText = res.rawText;
+              }
+              if (bestCloud && (bestCloud.noPolisi || bestCloud.tglPajakTahunan || bestCloud.tglStnkLimaTahunan)) {
+                cb(null, bestCloud);
+                return;
+              }
+              // Lengkapi jika hasil cloud masih kosong pada field kunci
+              _stnkRunClientTesseractPasses(srcCanvas, onProgress, bestCloud, cb);
+              return;
+            }
+            _stnkRunClientTesseractPasses(srcCanvas, onProgress, null, cb);
+          })
+          .withFailureHandler(function () {
+            _stnkRunClientTesseractPasses(srcCanvas, onProgress, null, cb);
+          })
+          .bmn_ocrStnk(APP.token, {
+            base64Data: cloudB64,
+            mimeType: 'image/jpeg',
+            fileName: (fileMeta && fileMeta.fileName) || 'stnk.jpg'
+          });
+        return;
+      } catch (eCloud) {
+        console.warn('[STNK Google OCR fallback]', eCloud);
+      }
+    }
+    _stnkRunClientTesseractPasses(srcCanvas, onProgress, null, cb);
   }
 
   function _stnkApplyResultToUi(ctx, parsed, errMsg) {
@@ -13137,13 +13302,16 @@
       if (!firstMissingEl && pajakEl) firstMissingEl = pajakEl;
     }
 
+    var isTbpkpOnly = parsed.docContext === 'TBPKP';
     if (parsed.tglStnkLimaTahunan) {
       if (stnkEl) stnkEl.value = parsed.tglStnkLimaTahunan;
       _stnkSetFieldFlag(cfg.tglStnkId, cfg.flagStnkId, 'ok');
     } else {
-      _stnkSetFieldFlag(cfg.tglStnkId, cfg.flagStnkId, 'miss');
-      missingFields.push('Jatuh Tempo STNK 5 Tahunan');
-      if (!firstMissingEl && stnkEl) firstMissingEl = stnkEl;
+      _stnkSetFieldFlag(cfg.tglStnkId, cfg.flagStnkId, isTbpkpOnly ? null : 'miss');
+      if (!isTbpkpOnly) {
+        missingFields.push('Jatuh Tempo STNK 5 Tahunan');
+        if (!firstMissingEl && stnkEl) firstMissingEl = stnkEl;
+      }
     }
 
     // Isi merek/tipe jika field form kendaraan masih kosong
@@ -13159,9 +13327,9 @@
       badgeEl.style.display = 'inline-flex';
       if (missingFields.length === 0) {
         badgeEl.className = 'stnk-ocr-confidence-badge is-high';
-        badgeEl.textContent = 'Terbaca Lengkap (' + (parsed.score || 100) + '%)';
+        badgeEl.textContent = isTbpkpOnly ? 'Terbaca Lembar TBPKP' : ('Terbaca Lengkap (' + (parsed.score || 100) + '%)');
         if (checkEl) checkEl.checked = true;
-      } else if (missingFields.length < 3) {
+      } else if (missingFields.length < (isTbpkpOnly ? 2 : 3)) {
         badgeEl.className = 'stnk-ocr-confidence-badge is-blur';
         badgeEl.textContent = 'Sebagian Terbaca — Lengkapi ' + missingFields.length + ' Bagian';
         if (checkEl) checkEl.checked = false;
@@ -13184,9 +13352,15 @@
     }
 
     if (statusEl) {
-      statusEl.textContent = missingFields.length === 0
-        ? 'OCR selesai: seluruh data utama STNK terbaca dan terisi otomatis.'
-        : 'OCR selesai dengan ' + (3 - missingFields.length) + ' dari 3 data utama terbaca. Silakan lengkapi sisanya di bawah.';
+      var engineLabel = parsed.ocrEngine ? (' (' + parsed.ocrEngine + ')') : '';
+      if (missingFields.length === 0) {
+        statusEl.textContent = isTbpkpOnly
+          ? ('OCR selesai' + engineLabel + ': lembar TBPKP terbaca; Nomor Polisi & Jatuh Tempo Pajak Tahunan terisi otomatis.')
+          : ('OCR selesai' + engineLabel + ': seluruh data utama STNK terbaca dan terisi otomatis.');
+      } else {
+        var totalReq = isTbpkpOnly ? 2 : 3;
+        statusEl.textContent = 'OCR selesai' + engineLabel + ' dengan ' + (totalReq - missingFields.length) + ' dari ' + totalReq + ' data utama terbaca. Silakan lengkapi sisanya di bawah.';
+      }
     }
 
     // Render detail identitas kendaraan yang berhasil dibaca OCR
@@ -13221,7 +13395,10 @@
 
         detailBox.classList.remove('n-hidden');
         detailBox.innerHTML =
-          '<div style="font-weight:700; font-size:0.74rem; color:var(--n-text-primary);">Rincian Identitas STNK Terbaca OCR</div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+          '<span style="font-weight:700; font-size:0.74rem; color:var(--n-text-primary);">Rincian Identitas STNK Terbaca OCR</span>' +
+          (parsed.ocrEngine ? ('<span class="badge badge-neutral" style="font-size:0.65rem;">' + _esc(parsed.ocrEngine) + '</span>') : '') +
+          '</div>' +
           (gridHtml ? ('<div class="stnk-ocr-detail-grid">' + gridHtml + '</div>') : '<div style="margin-top:4px; color:var(--n-text-muted);">Belum ada atribut rinci yang terbaca jelas.</div>') +
           rawToggle;
       } else {
@@ -13292,7 +13469,8 @@
               return;
             }
             _stnkApplyResultToUi(ctx, parsed, null);
-          }
+          },
+          { fileName: file.name, mimeType: file.type }
         );
       });
     };

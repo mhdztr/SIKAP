@@ -3377,3 +3377,233 @@ function bmn_sendStnkEmailAlerts(opts) {
   };
 }
 
+// ===========================================================================
+// SERVER-SIDE SMART STNK / TBPKP OCR ENGINE (GEMINI VISION / GOOGLE DRIVE OCR)
+// ===========================================================================
+
+/**
+ * Memindai foto / scan STNK & TBPKP menggunakan layanan OCR terbaik Google yang tersedia:
+ * 1) Gemini Vision (bila `GEMINI_API_KEY` diset di Script Properties) — pemahaman konteks & JSON langsung.
+ * 2) Google Cloud Vision API (bila `GOOGLE_VISION_API_KEY` diset di Script Properties) — DOCUMENT_TEXT_DETECTION.
+ * 3) Google Drive OCR bawaan (tanpa API key tambahan via scope Drive + UrlFetchApp).
+ * Jika seluruh layanan cloud tidak tersedia/gagal, mengembalikan `fallbackRequired: true` agar browser memakai fallback lokal.
+ *
+ * @param {string} token
+ * @param {{ base64Data:string, mimeType?:string, fileName?:string }} params
+ */
+function bmn_ocrStnk(token, params) {
+  try {
+    var session = _bmnRequireSession(token);
+    _bmnAssertRead(session);
+
+    params = params || {};
+    var rawB64 = String(params.base64Data || '').replace(/^data:[^;]+;base64,/, '').trim();
+    if (!rawB64 || rawB64.length < 100) {
+      return { success: false, fallbackRequired: true, error: 'Data gambar STNK kosong atau terlalu kecil.' };
+    }
+
+    var mimeType = String(params.mimeType || 'image/jpeg').trim();
+    if (mimeType.indexOf('image/') !== 0 && mimeType !== 'application/pdf') {
+      mimeType = 'image/jpeg';
+    }
+
+    var props = PropertiesService.getScriptProperties();
+
+    // Tier 1: Gemini Multimodal Vision (memahami tata letak STNK vs TBPKP secara kontekstual)
+    var geminiKey = props.getProperty('GEMINI_API_KEY') || '';
+    if (geminiKey) {
+      try {
+        var gemRes = _bmnOcrViaGemini(rawB64, mimeType, geminiKey);
+        if (gemRes && gemRes.structured) {
+          return {
+            success: true,
+            engine: 'GEMINI_VISION',
+            structured: gemRes.structured,
+            rawText: gemRes.rawText || ''
+          };
+        }
+      } catch (eGem) {
+        Logger.log('[bmn_ocrStnk Gemini notice] ' + eGem.message);
+      }
+    }
+
+    // Tier 2: Google Cloud Vision DOCUMENT_TEXT_DETECTION (bila API key diset)
+    var visionKey = props.getProperty('GOOGLE_VISION_API_KEY') || '';
+    if (visionKey) {
+      try {
+        var visText = _bmnOcrViaCloudVision(rawB64, visionKey);
+        if (visText && visText.trim().length >= 12) {
+          return {
+            success: true,
+            engine: 'GOOGLE_CLOUD_VISION',
+            rawText: visText
+          };
+        }
+      } catch (eVis) {
+        Logger.log('[bmn_ocrStnk Vision notice] ' + eVis.message);
+      }
+    }
+
+    // Tier 3: Google Drive REST OCR v3 (bawaan OAuth scope Drive — tanpa API key eksternal)
+    try {
+      var drvText = _bmnOcrViaGoogleDrive(rawB64, mimeType);
+      if (drvText && drvText.trim().length >= 10) {
+        return {
+          success: true,
+          engine: 'GOOGLE_DRIVE_OCR',
+          rawText: drvText
+        };
+      }
+    } catch (eDrv) {
+      Logger.log('[bmn_ocrStnk Drive OCR notice] ' + eDrv.message);
+      return { success: false, fallbackRequired: true, error: eDrv.message };
+    }
+
+    return { success: false, fallbackRequired: true, error: 'Google OCR tidak menghasilkan teks yang cukup.' };
+  } catch (e) {
+    Logger.log('[bmn_ocrStnk error] ' + e.message);
+    return { success: false, fallbackRequired: true, error: e.message };
+  }
+}
+
+function _bmnOcrViaGemini(rawB64, mimeType, apiKey) {
+  var prompt = [
+    'Anda adalah ahli pembaca dokumen kendaraan Indonesia (STNK, TBPKP / Surat Ketetapan Pajak Daerah PKB/SWDKLLJ).',
+    'Ekstrak data dari gambar dokumen ini seakurat mungkin dalam format JSON murni.',
+    'Perhatikan konteks dokumen:',
+    '- Jika dokumen adalah TBPKP / SKPD (judul "TANDA BUKTI PELUNASAN KEWAJIBAN PEMBAYARAN" atau "SURAT KETETAPAN PAJAK DAERAH" tanpa lembar "SURAT TANDA NOMOR KENDARAAN"), maka tanggal "BERLAKU SAMPAI" adalah jatuh tempo PAJAK TAHUNAN (tglPajakTahunan), bukan STNK 5 tahunan.',
+    '- Jika dokumen menampilkan lembar STNK 5 tahunan ("SURAT TANDA NOMOR KENDARAAN BERMOTOR"), tanggal "BERLAKU SAMPAI" di kolom bawah tengah/kanan adalah tglStnkLimaTahunan.',
+    '- Jika foto menampilkan kedua lembar (STNK di atas & TBPKP di bawah), ekstrak keduanya: tglStnkLimaTahunan dari STNK dan tglPajakTahunan dari TBPKP.',
+    '- Semua tanggal output wajib format ISO YYYY-MM-DD (kosongkan "" jika tidak tertulis).',
+    '- Nomor polisi normalisasi huruf kapital dengan spasi wajar, mis. "B 5594 TJC". Abaikan angka kode model kendaraan seperti "V1J02Q32L1 AT" atau "F601RV".',
+    'Kembalikan JSON dengan key persis:',
+    '{"docContext":"STNK|TBPKP|DUAL","noPolisi":"","tglPajakTahunan":"","tglStnkLimaTahunan":"","merk":"","tipe":"","jenis":"","model":"","tahunPembuatan":"","isiSilinder":"","warna":"","bahanBakar":"","warnaTnkb":"","noRangka":"","noMesin":"","namaPemilik":"","totalPajakRp":"","rawText":""}'
+  ].join('\n');
+
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+  var body = {
+    contents: [{
+      parts: [
+        { text: prompt },
+        { inline_data: { mime_type: mimeType, data: rawB64 } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json'
+    }
+  };
+
+  var resp = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify(body),
+    muteHttpExceptions: true
+  });
+  var code = resp.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error('Gemini API HTTP ' + code);
+  }
+  var json = JSON.parse(resp.getContentText() || '{}');
+  var textPart = json.candidates && json.candidates[0] && json.candidates[0].content &&
+    json.candidates[0].content.parts && json.candidates[0].content.parts[0] &&
+    json.candidates[0].content.parts[0].text;
+  if (!textPart) throw new Error('Gemini tidak mengembalikan output JSON.');
+  var parsed = JSON.parse(textPart);
+  return { structured: parsed, rawText: String(parsed.rawText || '') };
+}
+
+function _bmnOcrViaCloudVision(rawB64, apiKey) {
+  var url = 'https://vision.googleapis.com/v1/images:annotate?key=' + encodeURIComponent(apiKey);
+  var body = {
+    requests: [{
+      image: { content: rawB64 },
+      features: [{ type: 'DOCUMENT_TEXT_DETECTION' }],
+      imageContext: { languageHints: ['id', 'en'] }
+    }]
+  };
+  var resp = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify(body),
+    muteHttpExceptions: true
+  });
+  var code = resp.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error('Cloud Vision HTTP ' + code);
+  }
+  var json = JSON.parse(resp.getContentText() || '{}');
+  var r0 = json.responses && json.responses[0];
+  return (r0 && r0.fullTextAnnotation && r0.fullTextAnnotation.text) || '';
+}
+
+function _bmnOcrViaGoogleDrive(rawB64, mimeType) {
+  var oauthToken = ScriptApp.getOAuthToken();
+  var fileBytes = Utilities.base64Decode(rawB64);
+  var boundary = '-------SIKAP_DRIVE_OCR_' + Date.now();
+  var meta = JSON.stringify({
+    name: 'SIKAP_TMP_STNK_OCR_' + Date.now(),
+    mimeType: 'application/vnd.google-apps.document'
+  });
+
+  var headBytes = Utilities.newBlob(
+    '--' + boundary + '\r\n' +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    meta + '\r\n' +
+    '--' + boundary + '\r\n' +
+    'Content-Type: ' + mimeType + '\r\n\r\n'
+  ).getBytes();
+  var tailBytes = Utilities.newBlob('\r\n--' + boundary + '--\r\n').getBytes();
+  var payloadBytes = headBytes.concat(fileBytes).concat(tailBytes);
+
+  var createdId = '';
+  try {
+    var upResp = UrlFetchApp.fetch(
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=id&fields=id',
+      {
+        method: 'post',
+        contentType: 'multipart/related; boundary=' + boundary,
+        headers: { Authorization: 'Bearer ' + oauthToken },
+        payload: payloadBytes,
+        muteHttpExceptions: true
+      }
+    );
+    var upCode = upResp.getResponseCode();
+    if (upCode < 200 || upCode >= 300) {
+      throw new Error('Drive OCR Upload HTTP ' + upCode + ': ' + upResp.getContentText().slice(0, 180));
+    }
+    var upData = JSON.parse(upResp.getContentText() || '{}');
+    createdId = upData.id || '';
+    if (!createdId) throw new Error('Drive OCR tidak mengembalikan ID dokumen sementara.');
+
+    var expResp = UrlFetchApp.fetch(
+      'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(createdId) + '/export?mimeType=text%2Fplain',
+      {
+        method: 'get',
+        headers: { Authorization: 'Bearer ' + oauthToken },
+        muteHttpExceptions: true
+      }
+    );
+    if (expResp.getResponseCode() >= 200 && expResp.getResponseCode() < 300) {
+      return expResp.getContentText() || '';
+    }
+    throw new Error('Drive OCR Export HTTP ' + expResp.getResponseCode());
+  } finally {
+    if (createdId) {
+      try {
+        UrlFetchApp.fetch(
+          'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(createdId),
+          {
+            method: 'delete',
+            headers: { Authorization: 'Bearer ' + oauthToken },
+            muteHttpExceptions: true
+          }
+        );
+      } catch (eDel) {
+        try { DriveApp.getFileById(createdId).setTrashed(true); } catch (eTr) {}
+      }
+    }
+  }
+}
+
+
