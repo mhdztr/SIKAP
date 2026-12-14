@@ -16358,4 +16358,82 @@
     });
   }
 
+  function _ndOpenFromPenghapusan() {
+    var hpsId = (document.getElementById('bmn-detail-hps-id') || {}).textContent || '';
+    var alasan = (document.getElementById('bmn-detail-hps-alasan') || {}).textContent || 'Kondisi Rusak Berat';
+    var ket = (document.getElementById('bmn-detail-hps-keterangan') || {}).textContent || '';
+    closeModal('modal-bmn-detail-hapus');
+
+    if (window.google && google.script && google.script.run && APP && APP.token && hpsId) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          var d = (res && res.success && res.data) ? res.data : {};
+          _ndOpenComposer('USULAN_PENGHAPUSAN', {
+            sumberModul: 'PENGHAPUSAN',
+            sumberRefId: hpsId,
+            perihal: 'Usulan Persetujuan Penghapusan Barang Milik Negara (' + hpsId + ')',
+            tujuanYth: 'Kepala Biro Keuangan dan BMN\nSekretariat Jenderal KKP',
+            alamatTujuan: 'Jakarta',
+            items: Array.isArray(d.items) ? d.items : [],
+            sourcePayload: {
+              alasan: d.alasan || alasan,
+              keteranganAlasan: d.keteranganAlasan || (ket !== '—' ? ket : ''),
+              totalUnit: d.totalUnit || (d.items ? d.items.length : 0),
+              totalNilaiPerolehan: d.totalNilaiPerolehan || 0,
+              totalNilaiBuku: d.totalNilaiBuku || 0
+            }
+          });
+        })
+        .withFailureHandler(function () {
+          _ndOpenComposer('USULAN_PENGHAPUSAN', {
+            sumberModul: 'PENGHAPUSAN',
+            sumberRefId: hpsId,
+            perihal: 'Usulan Persetujuan Penghapusan Barang Milik Negara (' + hpsId + ')',
+            tujuanYth: 'Kepala Biro Keuangan dan BMN\nSekretariat Jenderal KKP'
+          });
+        })
+        .nd_getSourcePrefill(APP.token, 'PENGHAPUSAN', hpsId);
+      return;
+    }
+
+    _ndOpenComposer('USULAN_PENGHAPUSAN', {
+      sumberModul: 'PENGHAPUSAN',
+      sumberRefId: hpsId,
+      perihal: 'Usulan Persetujuan Penghapusan Barang Milik Negara (' + hpsId + ')',
+      tujuanYth: 'Kepala Biro Keuangan dan BMN\nSekretariat Jenderal KKP',
+      sourcePayload: { alasan: alasan, keteranganAlasan: ket !== '—' ? ket : '' }
+    });
+  }
+
+  function _ndOpenFromPegawaiModal() {
+    var nama = (document.getElementById('tu-det-nama') || {}).textContent || '';
+    var sub = (document.getElementById('tu-det-sub') || {}).textContent || '';
+    var list = (_TU && _TU.kompetensiData && Array.isArray(_TU.kompetensiData.pegawaiList)) ? _TU.kompetensiData.pegawaiList : [];
+    var found = list.find(function (p) { return String(p.nama || '').trim() === String(nama || '').trim(); });
+    closeModal('modal-tu-pegawai-detail');
+    _ndOpenComposer('SURAT_TUGAS', {
+      sumberModul: 'PEGAWAI',
+      sumberRefId: (found && (found.pegawaiId || found.nip)) || '',
+      perihal: 'Penugasan Personel ' + (nama || 'Direktorat POA'),
+      peserta: found ? [{
+        pegawaiId: found.pegawaiId || '',
+        nama: found.nama || nama,
+        nip: found.nip || '',
+        jabatan: found.jabatanLengkap || found.kelompokJabatan || sub,
+        unitKerja: found.unitKerja || ''
+      }] : [{ nama: nama, nip: '', jabatan: sub, unitKerja: '' }]
+    });
+  }
+
+  function _ndOpenFromKompetensi() {
+    var pct = (document.getElementById('tu-kompetensi-kpi-pct') || {}).textContent || '0%';
+    _ndOpenComposer('NOTA_DINAS', {
+      sumberModul: 'PEGAWAI',
+      kodeKlasifikasi: 'KP.440',
+      perihal: 'Usulan Kebutuhan Pelatihan & Pemenuhan Standar Kompetensi (TNA) Dit. POA',
+      tujuanYth: 'Kepala Bagian Sumber Daya Manusia\nSekretariat Ditjen PSDKP',
+      isiParagraf: 'Sehubungan dengan hasil pemantauan kesiapan standar kompetensi pegawai lingkup Direktorat Pengendalian Operasi Armada yang saat ini mencapai ' + pct + ', bersama ini kami sampaikan usulan kebutuhan pelatihan/diklat guna pemenuhan standar kompetensi jabatan dan sertifikasi awak kapal.'
+    });
+  }
+
 </script>

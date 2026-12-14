@@ -1440,9 +1440,12 @@
               <div style="font-size:.8125rem; color:var(--n-text-muted);">Capaian SKJ Dit. POA dan sertifikasi laut
                 armada</div>
             </div>
-            <span class="badge"
-              style="background:var(--n-primary-light); color:var(--n-primary); font-size:.75rem; font-weight:600;">Standar
-              Resmi</span>
+            <div class="ctl-row ctl-sm">
+              <button type="button" class="btn-outline" onclick="_ndOpenFromKompetensi()">Buat Nodin Diklat</button>
+              <span class="badge"
+                style="background:var(--n-primary-light); color:var(--n-primary); font-size:.75rem; font-weight:600;">Standar
+                Resmi</span>
+            </div>
           </div>
 
           <div style="background:var(--n-bg-subtle); padding:14px 16px; border-radius:10px; margin-bottom:14px;">
@@ -1792,7 +1795,16 @@
         </div>
 
         <div class="modal-foot-bar ctl-lg">
+        <div class="modal-foot-bar ctl-lg" style="justify-content:space-between; flex-wrap:wrap;">
+          <button type="button" class="btn-outline" onclick="_ndOpenFromPegawaiModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span>Buat Surat Tugas</span>
+          </button>
           <button type="button" class="btn-outline" onclick="closeModal('modal-tu-pegawai-detail')">Tutup</button>
+        </div>
         </div>
       </div>
     </div>
@@ -3337,12 +3349,9 @@
   <!-- ======================================================== -->
   <div id="tu-pane-naskah" class="tu-pane n-hidden">
     <div class="n-card" style="margin-bottom:16px;">
-      <div class="n-card-hd" style="flex-wrap:wrap; gap:10px;">
+      <div class="n-card-hd" style="flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <div>
           <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--n-text-primary);">Persuratan, Naskah Dinas &amp; SPJ Otomatis</h2>
-          <div style="font-size:0.76rem; color:var(--n-text-muted); margin-top:2px;">
-            Format baku Permen KP No. 13 Tahun 2025 &amp; Klasifikasi Arsip Permen KP No. 9 Tahun 2021 — siap cetak PDF A4 atau ekspor Google Docs/.docx ke SRIKANDI.
-          </div>
         </div>
         <div class="ctl-row ctl-md" style="flex-wrap:wrap;">
           <button type="button" class="btn-outline" id="nd-btn-open-config" onclick="_ndOpenConfigModal()">
@@ -3467,14 +3476,20 @@
 
     <!-- Buku Agenda Naskah Dinas -->
     <div class="n-card">
-      <div class="n-card-hd" style="flex-wrap:wrap; gap:10px;">
+      <div class="n-card-hd" style="flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <h3 style="margin:0; font-size:0.95rem; font-weight:700;">Buku Agenda Naskah Dinas Keluar</h3>
           <span class="badge badge-neutral" id="nd-list-count">0 naskah</span>
         </div>
-        <div class="ctl-row ctl-md" style="flex-wrap:wrap;">
-          <input type="text" id="nd-search-input" placeholder="Cari nomor, perihal, tujuan..." oninput="_ndRenderAgendaTable()" style="min-width:200px;">
-          <select id="nd-filter-jenis" onchange="_ndRenderAgendaTable()">
+        <div class="table-toolbar-right ctl-md" style="flex-wrap:wrap;">
+          <div class="ctl-search">
+            <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="nd-search-input" placeholder="Cari nomor, perihal, tujuan..." oninput="_ndRenderAgendaTable()">
+          </div>
+          <select id="nd-filter-jenis" class="ctl-select" onchange="_ndRenderAgendaTable()">
             <option value="">Semua Jenis Naskah</option>
             <option value="NOTA_DINAS">Nota Dinas</option>
             <option value="SURAT_DINAS">Surat Dinas Keluar</option>
@@ -3486,14 +3501,14 @@
             <option value="USULAN_PENGHAPUSAN">Usulan Penghapusan BMN</option>
             <option value="SPJ_BUNDLE">Bundel SPJ &amp; Kuitansi</option>
           </select>
-          <select id="nd-filter-status" onchange="_ndRenderAgendaTable()">
+          <select id="nd-filter-status" class="ctl-select" onchange="_ndRenderAgendaTable()">
             <option value="">Semua Status</option>
             <option value="DRAFT">Draf</option>
             <option value="MENUNGGU_TTE">Menunggu TTE</option>
             <option value="FINAL_TTE">Final TTE</option>
             <option value="BATAL">Dibatalkan</option>
           </select>
-          <button type="button" class="btn-outline" onclick="_ndLoadAll(true)">Muat Ulang</button>
+          <button type="button" class="btn-outline ctl-md" onclick="_ndLoadAll(true)">Muat Ulang</button>
         </div>
       </div>
 
@@ -4256,6 +4271,13 @@
           Anulir Berkas Usulan
         </button>
         <div class="ctl-row ctl-lg">
+          <button type="button" class="btn-outline" id="btn-nd-from-hapus" onclick="_ndOpenFromPenghapusan()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span>Buat / Cetak Surat Usulan</span>
+          </button>
           <button type="button" class="btn-outline" onclick="closeModal('modal-bmn-detail-hapus')">Tutup</button>
         </div>
       </div>
