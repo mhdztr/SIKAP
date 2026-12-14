@@ -12,7 +12,7 @@ var _ND_DEFAULT_CONFIG = {
   namaKementerian: 'KEMENTERIAN KELAUTAN DAN PERIKANAN',
   namaEselon1: 'DIREKTORAT JENDERAL PENGAWASAN SUMBER DAYA KELAUTAN DAN PERIKANAN',
   namaEselon2: 'DIREKTORAT PENGENDALIAN OPERASI ARMADA',
-  alamatKop: 'Gedung Mina Bahari IV Lantai 14, Jl. Medan Merdeka Timur No. 16, Jakarta Pusat 10110\nTelepon (021) 3519070 | Laman: kkp.go.id | Surel: ditpoa.psdkp@kkp.go.id',
+  alamatKop: 'JALAN MEDAN MERDEKA TIMUR NOMOR 16\nJAKARTA 10110 KOTAK POS 4130 JKP 10041\nTELEPON (021) 3519070 (LACAK), FAKSIMILE (021) 3520346\nLAMAN www.kkp.go.id, SUREL ditjenpsdkp@kkp.go.id',
   kotaSurat: 'Jakarta',
   defaultDari: 'Kepala Subbagian Tata Usaha'
 };
