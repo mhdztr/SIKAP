@@ -11579,6 +11579,22 @@
         skRows += '<tr>' +
           '<td><div class="sk-bar sk-bar-xs sk-w-50"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-85"></div></td>' +
+          '<td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>' +
+          '<td><div class="sk-bar sk-bar-sm sk-w-60"></div></td>' +
+          '<td><div class="sk-bar sk-bar-sm sk-w-60"></div></td>' +
+          '<td><div class="sk-bar sk-bar-xs sk-w-50"></div></td>' +
+          '</tr>';
+      }
+      tbody.innerHTML = skRows;
+    }
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success) {
+          if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:16px; color:var(--n-crit);">' + _esc((res && res.error) || 'Gagal memuat aset layak hapus.') + '</td></tr>';
+          return;
+        }
+        _BMN_HPS.eligibleAsets = Array.isArray(res.data) ? res.data : [];
         _bmnRenderEligibleTable(_BMN_HPS.eligibleAsets);
       })
       .withFailureHandler(function (err) {
