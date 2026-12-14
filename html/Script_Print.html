@@ -87,7 +87,13 @@
     return map[String(s || '').toUpperCase()] || 'Biasa';
   }
 
-  // ── KOP SURAT PERMEN KP 13/2025 (SESUAI CONTOH RESMI DITJEN PSDKP) ─
+  // ── KOP SURAT PERMEN KP 13/2025 (UKURAN PERSIS DOCX RESMI DITJEN PSDKP) ─
+  function _formatAlamatKopHtml(rawAlamat) {
+    return _nl2br(rawAlamat)
+      .replace(/www\.kkp\.go\.id/gi, '<span style="color:#0000FF; text-decoration:underline;">www.kkp.go.id</span>')
+      .replace(/ditjenpsdkp@kkp\.go\.id/gi, '<span style="color:#0000FF; text-decoration:underline;">ditjenpsdkp@kkp.go.id</span>');
+  }
+
   function _buildKopHtml(cfg, isInternalNodin) {
     cfg = cfg || {};
     var kementerian = cfg.namaKementerian || 'KEMENTERIAN KELAUTAN DAN PERIKANAN';
@@ -99,38 +105,38 @@
 
     if (isInternalNodin) {
       return (
-        '<div style="text-align:center; margin-bottom:10px; font-family:Arial,sans-serif; color:#000000;">' +
-          '<div style="font-size:12.5pt; font-weight:700; letter-spacing:0.2px;">' + _esc(kementerian) + '</div>' +
-          '<div style="font-size:12pt; font-weight:400; margin-top:1px;">DIREKTORAT JENDERAL PENGAWASAN</div>' +
-          '<div style="font-size:12pt; font-weight:400; margin-top:1px;">SUMBER DAYA KELAUTAN DAN PERIKANAN</div>' +
-          '<div style="margin-top:7px; border-top:1px solid #000000; border-bottom:3px solid #000000; height:2px;"></div>' +
+        '<div style="text-align:center; margin-bottom:14px; font-family:Arial,Helvetica,sans-serif; color:#000000;">' +
+          '<div style="font-size:14pt; font-weight:700; line-height:1.15;">' + _esc(kementerian) + '</div>' +
+          '<div style="font-size:16pt; font-weight:400; line-height:1.15;">DIREKTORAT JENDERAL PENGAWASAN</div>' +
+          '<div style="font-size:16pt; font-weight:400; line-height:1.15;">SUMBER DAYA KELAUTAN DAN PERIKANAN</div>' +
+          '<div style="margin-top:6px; border-top:4pt solid #000000; border-bottom:1pt solid #000000; height:2px;"></div>' +
         '</div>'
       );
     }
 
     var logoImg = KKP_LOGO_DATA_URI
-      ? '<img src="' + KKP_LOGO_DATA_URI + '" alt="Logo KKP" style="width:76px; height:auto; display:block;">'
+      ? '<img src="' + KKP_LOGO_DATA_URI + '" alt="Logo KKP" style="height:36mm; width:auto; display:block; margin:0 auto;">'
       : '';
 
     return (
-      '<div style="margin-bottom:10px; font-family:Arial,sans-serif;">' +
+      '<div style="margin:-4mm -6mm 12px -6mm; width:calc(100% + 12mm); font-family:Arial,Helvetica,sans-serif;">' +
         '<table style="width:100%; border-collapse:collapse;">' +
           '<tr>' +
-            '<td style="width:86px; vertical-align:middle; padding-right:8px;">' + logoImg + '</td>' +
+            '<td style="width:40mm; vertical-align:middle; text-align:center; padding-right:2mm;">' + logoImg + '</td>' +
             '<td style="vertical-align:middle; text-align:center;">' +
-              '<div style="font-size:13pt; font-weight:700; color:#0000FF; letter-spacing:0.2px;">' + _esc(kementerian) + '</div>' +
-              '<div style="font-size:12pt; font-weight:400; color:#0000FF; margin-top:1px;">DIREKTORAT JENDERAL PENGAWASAN</div>' +
-              '<div style="font-size:12pt; font-weight:400; color:#0000FF; margin-top:1px;">SUMBER DAYA KELAUTAN DAN PERIKANAN</div>' +
-              '<div style="font-size:8.2pt; color:#000000; margin-top:3px; line-height:1.3;">' + _nl2br(alamat) + '</div>' +
+              '<div style="font-size:14pt; font-weight:700; color:#0000FF; line-height:1.1;">' + _esc(kementerian) + '</div>' +
+              '<div style="font-size:16pt; font-weight:400; color:#0000FF; line-height:1.1;">DIREKTORAT JENDERAL PENGAWASAN</div>' +
+              '<div style="font-size:16pt; font-weight:400; color:#0000FF; line-height:1.1;">SUMBER DAYA KELAUTAN DAN PERIKANAN</div>' +
+              '<div style="font-size:10pt; font-weight:400; color:#000000; margin-top:2px; line-height:1.18;">' + _formatAlamatKopHtml(alamat) + '</div>' +
             '</td>' +
           '</tr>' +
         '</table>' +
-        '<div style="margin-top:6px; border-top:1px solid #000000; border-bottom:3px solid #000000; height:2px;"></div>' +
+        '<div style="margin-top:5px; border-top:4pt solid #000000; border-bottom:1pt solid #000000; height:2px;"></div>' +
       '</div>'
     );
   }
 
-  // ── BLOK PENANDATANGAN (LANGSUNG / a.n. / u.b. + RUANG TTE) ─
+  // ── BLOK PENANDATANGAN (LANGSUNG / a.n. / u.b. — ARIAL 12PT) ─
   function _buildSignerBlock(doc, cfg, showKotaTanggal) {
     var kota = (cfg && cfg.kotaSurat) || 'Jakarta';
     var deleg = String(doc.delegasiMode || 'LANGSUNG').toUpperCase();
@@ -141,30 +147,30 @@
     var headerHtml = '';
     if (deleg === 'AN') {
       headerHtml =
-        '<div>a.n. Direktur Jenderal Pengawasan</div>' +
-        '<div style="padding-left:26px;">Sumber Daya Kelautan dan Perikanan</div>' +
-        '<div style="padding-left:26px; margin-bottom:2px;">' + _esc(jab) + ',</div>';
+        '<table style="width:100%; border-collapse:collapse; font-size:12pt; line-height:1.3;">' +
+          '<tr><td style="width:11mm; vertical-align:top; padding:0;">a.n.</td><td style="padding:0;">Direktur Jenderal Pengawasan<br>Sumber Daya Kelautan dan Perikanan<br>' + _esc(jab) + ',</td></tr>' +
+        '</table>';
     } else if (deleg === 'UB') {
       headerHtml =
-        '<div>a.n. Direktur Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan</div>' +
-        '<div style="padding-left:26px;">u.b.</div>' +
-        '<div style="padding-left:26px; margin-bottom:2px;">' + _esc(jab) + ',</div>';
+        '<table style="width:100%; border-collapse:collapse; font-size:12pt; line-height:1.3;">' +
+          '<tr><td style="width:11mm; vertical-align:top; padding:0;">a.n.</td><td style="padding:0;">Direktur Jenderal Pengawasan<br>Sumber Daya Kelautan dan Perikanan<br>u.b.<br>' + _esc(jab) + ',</td></tr>' +
+        '</table>';
     } else {
       headerHtml = '<div>' + _esc(jab) + ',</div>';
     }
 
+    var namaPad = (deleg === 'AN' || deleg === 'UB') ? 'padding-left:11mm;' : '';
+
     return (
-      '<table style="width:100%; border-collapse:collapse; margin-top:20px; font-family:Arial,sans-serif; font-size:11pt; page-break-inside:avoid;">' +
+      '<table style="width:100%; border-collapse:collapse; margin-top:20px; font-family:Arial,Helvetica,sans-serif; font-size:12pt; page-break-inside:avoid;">' +
         '<tr>' +
-          '<td style="width:45%;"></td>' +
-          '<td style="width:55%; vertical-align:top; text-align:left; line-height:1.4;">' +
-            (showKotaTanggal ? ('<div style="margin-bottom:6px;">' + _esc(kota) + ', ' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</div>') : '') +
+          '<td style="width:44%;"></td>' +
+          '<td style="width:56%; vertical-align:top; text-align:left; line-height:1.35;">' +
+            (showKotaTanggal ? ('<div style="margin-bottom:6px; ' + namaPad + '">' + _esc(kota) + ', ' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</div>') : '') +
             headerHtml +
-            '<div style="height:56px; display:flex; align-items:center; color:#94A3B8; font-size:8pt; font-style:italic;">' +
-              '${ttd_pengirim}' +
-            '</div>' +
-            '<div>' + _esc(nama) + '</div>' +
-            (nip ? ('<div style="font-size:10pt;">' + _esc(nip) + '</div>') : '') +
+            '<div style="height:22mm;"></div>' +
+            '<div style="' + namaPad + '">' + _esc(nama) + '</div>' +
+            (nip ? ('<div style="font-size:11pt; ' + namaPad + '">' + _esc(nip) + '</div>') : '') +
           '</td>' +
         '</tr>' +
       '</table>'
@@ -175,11 +181,11 @@
     var list = String(tembusanRaw || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     if (!list.length) return '';
     return (
-      '<div style="margin-top:18px; font-size:10.5pt; line-height:1.4; page-break-inside:avoid;">' +
-        '<div style="font-weight:700;">Tembusan:</div>' +
-        '<ol style="margin:4px 0 0 20px; padding:0;">' +
-          list.map(function (item) { return '<li>' + _esc(item) + '</li>'; }).join('') +
-        '</ol>' +
+      '<div style="margin-top:16px; font-size:12pt; line-height:1.35; page-break-inside:avoid;">' +
+        '<div>Tembusan:</div>' +
+        (list.length === 1
+          ? ('<div>' + _esc(list[0]) + '</div>')
+          : ('<ol style="margin:2px 0 0 20px; padding:0;">' + list.map(function (item) { return '<li>' + _esc(item) + '</li>'; }).join('') + '</ol>')) +
       '</div>'
     );
   }
@@ -214,19 +220,19 @@
 
     return (
       _buildKopHtml(cfg, true) +
-      '<div style="text-align:center; margin:10px 0 12px;">' +
-        '<div style="font-size:12pt; font-weight:400; letter-spacing:0.4px;">NOTA DINAS</div>' +
-        '<div style="font-size:11pt; margin-top:2px;">NOMOR ' + _esc(doc.nomorNaskah || '-') + '</div>' +
+      '<div style="text-align:center; margin:12px 0 14px; font-size:12pt; line-height:1.3;">' +
+        '<div>NOTA DINAS</div>' +
+        '<div>NOMOR ' + _esc(doc.nomorNaskah || '-') + '</div>' +
       '</div>' +
-      '<table style="width:100%; border-collapse:collapse; font-size:11pt; line-height:1.45; margin-bottom:8px;">' +
+      '<table style="width:100%; border-collapse:collapse; font-size:12pt; line-height:1.25; margin-bottom:8px;">' +
         '<tr><td style="width:18%; padding:2px 0;">Yth.</td><td style="width:3%; padding:2px 0;">:</td><td style="padding:2px 0;">' + _nl2br(doc.tujuanYth || '-') + '</td></tr>' +
         '<tr><td style="padding:2px 0;">Dari</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(doc.dariJabatan || '-') + '</td></tr>' +
         '<tr><td style="padding:2px 0;">Lampiran</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(doc.lampiran || '-') + '</td></tr>' +
-        '<tr><td style="padding:2px 0;">Hal</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(doc.perihal || '-') + '</td></tr>' +
+        '<tr><td style="padding:2px 0; vertical-align:top;">Hal</td><td style="padding:2px 0; vertical-align:top;">:</td><td style="padding:2px 0;">' + _esc(doc.perihal || '-') + '</td></tr>' +
         '<tr><td style="padding:2px 0;">Tanggal</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</td></tr>' +
       '</table>' +
       '<div style="border-bottom:1px solid #000000; margin-bottom:14px;"></div>' +
-      '<div style="font-size:11pt; line-height:1.5;">' + isiHtml + '</div>' +
+      '<div style="font-size:12pt; line-height:1.5;">' + isiHtml + '</div>' +
       _buildSignerBlock(doc, cfg, false) +
       _buildTembusan(p.tembusan)
     );
@@ -250,22 +256,22 @@
         : _esc(agendaLines[0] || doc.perihal || '-');
 
       bodyHtml =
-        '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(pembuka) + '</p>' +
-        '<table style="width:94%; margin:8px 0 12px 28px; border-collapse:collapse; font-size:11pt; line-height:1.5;">' +
+        '<p style="text-align:justify; text-indent:10mm; margin:0 0 10px;">' + _nl2br(pembuka) + '</p>' +
+        '<table style="width:94%; margin:8px 0 12px 10mm; border-collapse:collapse; font-size:12pt; line-height:1.5;">' +
           '<tr><td style="width:24%; padding:2px 0;">Hari/tanggal</td><td style="width:3%; padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(formatHariTanggalId(p.tglAcara || doc.tanggalNaskah)) + '</td></tr>' +
           '<tr><td style="padding:2px 0;">Waktu</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(p.waktuAcara || '09.00 – 11.00') + '</td></tr>' +
           '<tr><td style="padding:2px 0;">Tempat</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _nl2br(p.tempatAcara || 'Ruang Rapat Dit. POA, Gedung Mina Bahari IV Lt. 14') + '</td></tr>' +
           '<tr><td style="padding:2px 0; vertical-align:top;">Agenda</td><td style="padding:2px 0; vertical-align:top;">:</td><td style="padding:2px 0;">' + agendaHtml + '</td></tr>' +
         '</table>' +
-        '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">Dalam rangka menjaga keberlanjutan Zona Integritas menuju Wilayah Bebas dari Korupsi (WBK), kami berkomitmen menjaga integritas dan memberikan pelayanan dengan semangat SATRIA (Sinergi, Adaptif, Tangguh, Responsif, Inovatif, Amanah).</p>' +
-        '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(p.penutup || 'Demikian kami sampaikan, atas kehadiran Saudara kami ucapkan terima kasih.') + '</p>';
+        '<p style="text-align:justify; text-indent:10mm; margin:0 0 10px;">Dalam rangka menjaga keberlanjutan Zona Integritas menuju Wilayah Bebas dari Korupsi (WBK), kami berkomitmen menjaga integritas dan memberikan pelayanan dengan semangat SATRIA (Sinergi, Adaptif, Tangguh, Responsif, Inovatif, Amanah).</p>' +
+        '<p style="text-align:justify; text-indent:10mm; margin:0 0 10px;">' + _nl2br(p.penutup || 'Demikian kami sampaikan, atas kehadiran Saudara kami ucapkan terima kasih.') + '</p>';
     } else {
       var paras = String(p.isiParagraf || 'Dengan hormat, bersama ini kami sampaikan informasi kedinasan sebagaimana tersebut pada perihal surat di atas.').split(/\r?\n\r?\n/);
       bodyHtml = paras.map(function (pr) {
-        return '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(pr.trim()) + '</p>';
+        return '<p style="text-align:justify; text-indent:10mm; margin:0 0 10px;">' + _nl2br(pr.trim()) + '</p>';
       }).join('');
       if (p.penutup) {
-        bodyHtml += '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(p.penutup) + '</p>';
+        bodyHtml += '<p style="text-align:justify; text-indent:10mm; margin:0 0 10px;">' + _nl2br(p.penutup) + '</p>';
       }
     }
 
@@ -273,16 +279,18 @@
     var peserta = Array.isArray(p.peserta) ? p.peserta : [];
     if (isUndangan && peserta.length > 0) {
       lampiranHtml =
-        '<div style="page-break-before:always; margin-top:24px; padding-top:14px; border-top:1px dashed #94A3B8;">' +
-          '<table style="width:100%; border-collapse:collapse; font-size:10.5pt; margin-bottom:14px;">' +
-            '<tr><td style="width:45%;"></td><td style="width:55%; line-height:1.4;">' +
+        '<div style="page-break-before:always; margin-top:24px; padding-top:14px;">' +
+          '<table style="width:100%; border-collapse:collapse; font-size:12pt; margin-bottom:24px;">' +
+            '<tr><td style="width:44%;"></td><td style="width:56%; line-height:1.35;">' +
               '<div>Lampiran</div>' +
-              '<div>Nomor &nbsp;&nbsp;: ' + _esc(doc.nomorNaskah || '-') + '</div>' +
-              '<div>Tanggal : ' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</div>' +
+              '<table style="width:100%; border-collapse:collapse; font-size:12pt;">' +
+                '<tr><td style="width:20mm; padding:0;">Nomor</td><td style="width:4mm; padding:0;">:</td><td style="padding:0;">' + _esc(doc.nomorNaskah || '-') + '</td></tr>' +
+                '<tr><td style="padding:0;">Tanggal</td><td style="padding:0;">:</td><td style="padding:0;">' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</td></tr>' +
+              '</table>' +
             '</td></tr>' +
           '</table>' +
-          '<div style="text-align:center; font-weight:700; font-size:11pt; margin-bottom:12px;">PEJABAT/PEGAWAI YANG DIUNDANG</div>' +
-          '<ol style="margin:0 0 16px 24px; padding:0; font-size:11pt; line-height:1.6;">' +
+          '<div style="text-align:center; font-weight:700; font-size:12pt; margin-bottom:16px;">PEJABAT/PEGAWAI YANG DIUNDANG</div>' +
+          '<ol style="margin:0 0 20px 24px; padding:0; font-size:12pt; line-height:1.6;">' +
             peserta.map(function (ps) {
               var label = [ps.nama, ps.jabatan, ps.unitKerja].filter(Boolean).join(', ');
               return '<li style="padding-left:6px;">' + _esc(label || '-') + '</li>';
@@ -294,21 +302,21 @@
 
     return (
       _buildKopHtml(cfg, false) +
-      '<table style="width:100%; border-collapse:collapse; font-size:11pt; line-height:1.45; margin-bottom:14px;">' +
+      '<table style="width:100%; border-collapse:collapse; font-size:12pt; line-height:1.25; margin-bottom:14px;">' +
         '<tr>' +
-          '<td style="width:15%; padding:2px 0;">Nomor</td><td style="width:3%; padding:2px 0;">:</td>' +
-          '<td style="width:52%; padding:2px 0;">' + _esc(doc.nomorNaskah || '-') + '</td>' +
+          '<td style="width:16%; padding:2px 0;">Nomor</td><td style="width:3%; padding:2px 0;">:</td>' +
+          '<td style="width:51%; padding:2px 0;">' + _esc(doc.nomorNaskah || '-') + '</td>' +
           '<td style="width:30%; padding:2px 0; text-align:right;">' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</td>' +
         '</tr>' +
         '<tr><td style="padding:2px 0;">Sifat</td><td style="padding:2px 0;">:</td><td colspan="2" style="padding:2px 0;">' + _esc(humanizeSifat(doc.sifat)) + '</td></tr>' +
         '<tr><td style="padding:2px 0;">Lampiran</td><td style="padding:2px 0;">:</td><td colspan="2" style="padding:2px 0;">' + _esc(doc.lampiran || '-') + '</td></tr>' +
-        '<tr><td style="padding:2px 0;">Hal</td><td style="padding:2px 0;">:</td><td colspan="2" style="padding:2px 0;">' + _esc(doc.perihal || '-') + '</td></tr>' +
+        '<tr><td style="padding:2px 0; vertical-align:top;">Hal</td><td style="padding:2px 0; vertical-align:top;">:</td><td colspan="2" style="padding:2px 0;">' + _esc(doc.perihal || '-') + '</td></tr>' +
       '</table>' +
-      '<div style="margin-bottom:14px; font-size:11pt; line-height:1.45;">' +
+      '<div style="margin-bottom:14px; font-size:12pt; line-height:1.35;">' +
         '<div>Yth. ' + tujuanLines.map(_esc).join('<br>') + '</div>' +
         (isDaftarTerlampir ? '' : ('<div>di ' + _esc(alamatTujuan) + '</div>')) +
       '</div>' +
-      '<div style="font-size:11pt; line-height:1.5;">' + bodyHtml + '</div>' +
+      '<div style="font-size:12pt; line-height:1.5;">' + bodyHtml + '</div>' +
       _buildSignerBlock(doc, cfg, false) +
       _buildTembusan(p.tembusan) +
       lampiranHtml
