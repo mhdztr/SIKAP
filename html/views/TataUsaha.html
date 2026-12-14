@@ -3333,6 +3333,191 @@
   <div id="tu-pane-penghapusan" style="display:none;"></div>
 
   <!-- ======================================================== -->
+  <!-- SUB-MODUL PERSURATAN, NASKAH DINAS & SPJ (PERMEN KP 13/2025) -->
+  <!-- ======================================================== -->
+  <div id="tu-pane-naskah" class="tu-pane n-hidden">
+    <div class="n-card" style="margin-bottom:16px;">
+      <div class="n-card-hd" style="flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--n-text-primary);">Persuratan, Naskah Dinas &amp; SPJ Otomatis</h2>
+          <div style="font-size:0.76rem; color:var(--n-text-muted); margin-top:2px;">
+            Format baku Permen KP No. 13 Tahun 2025 &amp; Klasifikasi Arsip Permen KP No. 9 Tahun 2021 — siap cetak PDF A4 atau ekspor Google Docs/.docx ke SRIKANDI.
+          </div>
+        </div>
+        <div class="ctl-row ctl-md" style="flex-wrap:wrap;">
+          <button type="button" class="btn-outline" id="nd-btn-open-config" onclick="_ndOpenConfigModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Kop &amp; Penandatangan</span>
+          </button>
+          <button type="button" class="btn-primary" id="nd-btn-new-quick" onclick="_ndOpenComposer('NOTA_DINAS')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Buat Naskah Baru</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Buku Agenda -->
+      <div class="nd-kpi-grid" style="margin-top:14px;">
+        <div class="nd-kpi-card">
+          <span class="nd-kpi-label">Total Naskah Aktif</span>
+          <span class="nd-kpi-val" id="nd-kpi-total">0</span>
+          <span class="nd-kpi-sub" id="nd-kpi-unit-badge">Unit: DJPSDKP.3</span>
+        </div>
+        <div class="nd-kpi-card">
+          <span class="nd-kpi-label">Draf Tersimpan</span>
+          <span class="nd-kpi-val" id="nd-kpi-draft">0</span>
+          <span class="nd-kpi-sub">Siap cetak atau ekspor Docs</span>
+        </div>
+        <div class="nd-kpi-card">
+          <span class="nd-kpi-label">Menunggu TTE SRIKANDI</span>
+          <span class="nd-kpi-val" id="nd-kpi-tte" style="color:#B45309;">0</span>
+          <span class="nd-kpi-sub">Draf Docs/.docx sudah dibuat</span>
+        </div>
+        <div class="nd-kpi-card">
+          <span class="nd-kpi-label">Final Bertanda TTE</span>
+          <span class="nd-kpi-val" id="nd-kpi-final" style="color:#047857;">0</span>
+          <span class="nd-kpi-sub">Arsip lengkap tertaut</span>
+        </div>
+      </div>
+
+      <!-- Katalog 8 Template Cepat -->
+      <div style="font-size:0.76rem; font-weight:700; color:var(--n-text-secondary); margin-bottom:8px;">
+        Buat Cepat Naskah Dinas &amp; Kelengkapan SPJ
+      </div>
+      <div class="nd-catalog-grid">
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('NOTA_DINAS')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span>
+            <span class="nd-tpl-code">TU.210</span>
+          </div>
+          <div class="nd-tpl-title">Nota Dinas (Nodin)</div>
+          <div class="nd-tpl-desc">Komunikasi internal antar pejabat, laporan mingguan, revisi, atau usulan kegiatan.</div>
+        </button>
+
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('SURAT_DINAS')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span>
+            <span class="nd-tpl-code">TU.210</span>
+          </div>
+          <div class="nd-tpl-title">Surat Dinas Keluar</div>
+          <div class="nd-tpl-desc">Korespondensi resmi eksternal ke UPT PSDKP, Biro, KPKNL, atau instansi mitra.</div>
+        </button>
+
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('UNDANGAN')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
+            <span class="nd-tpl-code">TU.330</span>
+          </div>
+          <div class="nd-tpl-title">Surat Undangan Rapat</div>
+          <div class="nd-tpl-desc">Undangan rapat/rakor lengkap agenda &amp; lampiran daftar hadir peserta otomatis.</div>
+        </button>
+
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('SURAT_TUGAS')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg></span>
+            <span class="nd-tpl-code">KP.210</span>
+          </div>
+          <div class="nd-tpl-title">Surat Tugas (ST)</div>
+          <div class="nd-tpl-desc">Penugasan personel/awak kapal dengan multi-pilih NIP &amp; jabatan dari master pegawai.</div>
+        </button>
+
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('BAST_PAKET')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span>
+            <span class="nd-tpl-code">PL.110</span>
+          </div>
+          <div class="nd-tpl-title">BAST Paket Pengadaan</div>
+          <div class="nd-tpl-desc">Berita Acara Serah Terima pekerjaan lengkap nomor kontrak, nilai, &amp; terbilang otomatis.</div>
+        </button>
+
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('BAST_BMN')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg></span>
+            <span class="nd-tpl-code">PL.310</span>
+          </div>
+          <div class="nd-tpl-title">BAST Penempatan BMN</div>
+          <div class="nd-tpl-desc">Serah terima/pinjam pakai aset fisik individual (Kode Barang, NUP, Kondisi, Lokasi).</div>
+        </button>
+
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('NODIN_STNK')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg></span>
+            <span class="nd-tpl-code">PL.210</span>
+          </div>
+          <div class="nd-tpl-title">Nodin Pajak / STNK</div>
+          <div class="nd-tpl-desc">Pengajuan biaya perpanjangan pajak tahunan &amp; 5 tahunan kendaraan dinas.</div>
+        </button>
+
+        <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('SPJ_BUNDLE')">
+          <div class="nd-tpl-head">
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></span>
+            <span class="nd-tpl-code">KU.210</span>
+          </div>
+          <div class="nd-tpl-title">Bundel SPJ &amp; Kuitansi</div>
+          <div class="nd-tpl-desc">Nodin bayar, kuitansi terbilang, &amp; validasi kronologi tanggal dokumen SPJ.</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Buku Agenda Naskah Dinas -->
+    <div class="n-card">
+      <div class="n-card-hd" style="flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h3 style="margin:0; font-size:0.95rem; font-weight:700;">Buku Agenda Naskah Dinas Keluar</h3>
+          <span class="badge badge-neutral" id="nd-list-count">0 naskah</span>
+        </div>
+        <div class="ctl-row ctl-md" style="flex-wrap:wrap;">
+          <input type="text" id="nd-search-input" placeholder="Cari nomor, perihal, tujuan..." oninput="_ndRenderAgendaTable()" style="min-width:200px;">
+          <select id="nd-filter-jenis" onchange="_ndRenderAgendaTable()">
+            <option value="">Semua Jenis Naskah</option>
+            <option value="NOTA_DINAS">Nota Dinas</option>
+            <option value="SURAT_DINAS">Surat Dinas Keluar</option>
+            <option value="UNDANGAN">Surat Undangan Rapat</option>
+            <option value="SURAT_TUGAS">Surat Tugas (ST)</option>
+            <option value="BAST_PAKET">BAST Paket Pengadaan</option>
+            <option value="BAST_BMN">BAST Penempatan BMN</option>
+            <option value="NODIN_STNK">Nodin Pajak / STNK</option>
+            <option value="USULAN_PENGHAPUSAN">Usulan Penghapusan BMN</option>
+            <option value="SPJ_BUNDLE">Bundel SPJ &amp; Kuitansi</option>
+          </select>
+          <select id="nd-filter-status" onchange="_ndRenderAgendaTable()">
+            <option value="">Semua Status</option>
+            <option value="DRAFT">Draf</option>
+            <option value="MENUNGGU_TTE">Menunggu TTE</option>
+            <option value="FINAL_TTE">Final TTE</option>
+            <option value="BATAL">Dibatalkan</option>
+          </select>
+          <button type="button" class="btn-outline" onclick="_ndLoadAll(true)">Muat Ulang</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:12px;">
+        <table class="n-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>Nomor Naskah &amp; Tanggal</th>
+              <th>Jenis &amp; Arsip</th>
+              <th>Perihal &amp; Tujuan</th>
+              <th>Sumber</th>
+              <th>Status</th>
+              <th style="text-align:right;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="nd-agenda-tbody">
+            <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat buku agenda naskah dinas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /tu-pane-naskah -->
+
+  <!-- ======================================================== -->
   <!-- MODAL DIALOGS BMN & USULAN PENGHAPUSAN (POPUP OVERLAYS)  -->
   <!-- ======================================================== -->
 
@@ -3520,10 +3705,14 @@
                   </svg>
                   <span>Unggah Foto / PDF STNK</span>
                 </label>
-                <div id="bmn-stnk-preview-wrap" style="position:relative; width:100%; height:118px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
+                <div id="bmn-stnk-preview-wrap" class="stnk-preview-frame" style="position:relative; width:100%; height:118px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
                   <img id="bmn-stnk-preview-img" src="" alt="Pratinjau STNK" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
                   <div id="bmn-stnk-placeholder" style="font-size:0.75rem; color:var(--n-text-muted); text-align:center; padding:8px;">
                     Unggah foto/PDF STNK untuk pemindaian OCR otomatis
+                  </div>
+                  <div class="stnk-scan-overlay" aria-hidden="true">
+                    <div class="stnk-scan-beam"></div>
+                    <span class="stnk-scan-chip">MEMINDAI</span>
                   </div>
                 </div>
               </div>
@@ -3542,6 +3731,7 @@
                   </button>
                   <span id="bmn-stnk-conf-badge" class="stnk-ocr-confidence-badge" style="display:none;"></span>
                 </div>
+                <div id="bmn-stnk-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite"></div>
                 <div id="bmn-stnk-ocr-status" style="font-size:0.75rem; color:var(--n-text-muted); margin-top:6px;">
                   Setelah berkas diunggah, OCR membaca identitas dan masa berlaku STNK secara otomatis.
                 </div>
@@ -4483,10 +4673,14 @@
                   </svg>
                   <span>Pilih Berkas STNK</span>
                 </label>
-                <div id="simanpoa-qs-preview-wrap" style="width:100%; height:88px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
+                <div id="simanpoa-qs-preview-wrap" class="stnk-preview-frame" style="width:100%; height:88px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
                   <img id="simanpoa-qs-preview-img" src="" alt="Pratinjau STNK" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
                   <div id="simanpoa-qs-placeholder" style="font-size:0.7rem; color:var(--n-text-muted); text-align:center; padding:6px;">
                     Foto / PDF STNK
+                  </div>
+                  <div class="stnk-scan-overlay" aria-hidden="true">
+                    <div class="stnk-scan-beam"></div>
+                    <span class="stnk-scan-chip">MEMINDAI</span>
                   </div>
                 </div>
               </div>
@@ -4505,6 +4699,7 @@
                   </button>
                   <span id="simanpoa-qs-conf-badge" class="stnk-ocr-confidence-badge" style="display:none;"></span>
                 </div>
+                <div id="simanpoa-qs-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite"></div>
                 <div id="simanpoa-qs-ocr-status" style="font-size:0.74rem; color:var(--n-text-muted); margin-top:6px;">
                   Unggah STNK atau Notice Pajak untuk membaca plat nomor, jatuh tempo, dan identitas kendaraan secara otomatis.
                 </div>
@@ -4529,11 +4724,481 @@
             </div>
           </div>
 
-          <div class="modal-foot-bar ctl-lg" style="margin-top:16px;">
-            <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-quick-stnk')">Batal</button>
-            <button type="submit" class="btn-primary" id="simanpoa-btn-save-quick-stnk">Simpan Pembaruan STNK</button>
+          <div class="modal-foot-bar ctl-lg" style="margin-top:16px; justify-content:space-between; flex-wrap:wrap;">
+            <button type="button" class="btn-outline" id="simanpoa-qs-btn-nodin" onclick="_ndOpenFromQuickStnkModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>Buat Nodin Pajak</span>
+            </button>
+            <div class="ctl-row ctl-lg">
+              <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-quick-stnk')">Batal</button>
+              <button type="submit" class="btn-primary" id="simanpoa-btn-save-quick-stnk">Simpan Pembaruan STNK</button>
+            </div>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL COMPOSER NASKAH DINAS + LIVE PREVIEW A4            -->
+  <!-- ======================================================== -->
+  <div class="n-overlay n-hidden" id="modal-nd-composer">
+    <div class="n-modal n-modal-form n-modal-nd">
+      <div class="modal-hd-bar">
+        <div>
+          <h2 id="nd-comp-title">Buat Naskah Dinas</h2>
+          <div class="modal-hd-sub" id="nd-comp-subtitle">Format baku Permen KP No. 13 Tahun 2025 — pratinjau A4 diperbarui langsung saat Anda mengetik.</div>
+        </div>
+        <button type="button" class="btn-icon-close" onclick="closeModal('modal-nd-composer')" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body-pad">
+        <div id="nd-comp-msg" class="n-msg"></div>
+
+        <!-- Tab Mobile: Form vs Pratinjau A4 -->
+        <div class="nd-composer-tabs ctl-sm">
+          <button type="button" class="btn-primary" id="nd-tab-form-btn" onclick="_ndToggleMobilePreview(false)">Isi Form</button>
+          <button type="button" class="btn-outline" id="nd-tab-prev-btn" onclick="_ndToggleMobilePreview(true)">Pratinjau A4</button>
+        </div>
+
+        <div class="nd-composer-grid" id="nd-composer-grid">
+          <!-- KOLOM KIRI: FORM -->
+          <div class="nd-composer-form">
+            <input type="hidden" id="nd-f-id">
+            <input type="hidden" id="nd-f-sumber-modul" value="UMUM">
+            <input type="hidden" id="nd-f-sumber-ref" value="">
+
+            <!-- Identitas & Penomoran -->
+            <div class="nd-section-box">
+              <div class="nd-section-title">
+                <span>1. Identitas &amp; Penomoran (Permen KP 9/2021)</span>
+                <span class="badge badge-neutral" id="nd-f-sumber-badge">Mandiri</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-f-jenis">Jenis Naskah</label>
+                  <select id="nd-f-jenis" onchange="_ndOnJenisChange()">
+                    <option value="NOTA_DINAS">Nota Dinas (Nodin)</option>
+                    <option value="SURAT_DINAS">Surat Dinas Keluar</option>
+                    <option value="UNDANGAN">Surat Undangan Rapat</option>
+                    <option value="SURAT_TUGAS">Surat Tugas (ST)</option>
+                    <option value="BAST_PAKET">BAST Paket Pengadaan</option>
+                    <option value="BAST_BMN">BAST Penempatan BMN</option>
+                    <option value="NODIN_STNK">Nodin Biaya Pajak / STNK</option>
+                    <option value="USULAN_PENGHAPUSAN">Surat Usulan Penghapusan BMN</option>
+                    <option value="SPJ_BUNDLE">Bundel SPJ &amp; Kuitansi</option>
+                  </select>
+                </div>
+                <div class="form-grp">
+                  <label for="nd-f-tanggal">Tanggal Naskah <span style="color:var(--n-crit)">*</span></label>
+                  <input type="date" id="nd-f-tanggal" onkeydown="return false" onchange="_ndRefreshPreviewAndNumber()">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-f-klasifikasi">Kode Klasifikasi Arsip</label>
+                  <select id="nd-f-klasifikasi" onchange="_ndRefreshPreviewAndNumber()"></select>
+                </div>
+                <div class="form-grp">
+                  <label for="nd-f-sifat">Sifat Naskah</label>
+                  <select id="nd-f-sifat" onchange="_ndRefreshPreviewAndNumber()">
+                    <option value="BIASA">Biasa</option>
+                    <option value="PENTING">Penting</option>
+                    <option value="SEGERA">Segera</option>
+                    <option value="RAHASIA">Rahasia</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1.35fr 0.65fr; gap:10px;">
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-f-nomor">Nomor Naskah (Otomatis / Edit Manual)</label>
+                  <input type="text" id="nd-f-nomor" placeholder="B.001/DJPSDKP.3/TU.210/XII/2026" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-f-lampiran">Lampiran</label>
+                  <input type="text" id="nd-f-lampiran" value="-" placeholder="Satu Berkas" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+            </div>
+
+            <!-- Tujuan, Pengirim & Perihal -->
+            <div class="nd-section-box">
+              <div class="nd-section-title"><span>2. Tujuan, Pengirim &amp; Perihal</span></div>
+              <div class="form-grp">
+                <label for="nd-f-perihal">Hal / Judul Naskah <span style="color:var(--n-crit)">*</span></label>
+                <input type="text" id="nd-f-perihal" placeholder="Mis. Undangan Rapat Koordinasi Evaluasi Anggaran" oninput="_ndRenderLivePreview()">
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-f-tujuan">Kepada / Yth.</label>
+                  <textarea id="nd-f-tujuan" rows="2" placeholder="Direktur Pengendalian Operasi Armada" oninput="_ndRenderLivePreview()"></textarea>
+                </div>
+                <div class="form-grp">
+                  <label for="nd-f-dari">Dari / Unit Pengirim</label>
+                  <input type="text" id="nd-f-dari" placeholder="Kepala Subbagian Tata Usaha" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div class="form-grp" id="nd-grp-alamat-tujuan" style="margin-bottom:0;">
+                <label for="nd-f-alamat-tujuan">Kota / Lokasi Tujuan (di ...)</label>
+                <input type="text" id="nd-f-alamat-tujuan" value="Tempat" placeholder="Jakarta / Tempat" oninput="_ndRenderLivePreview()">
+              </div>
+            </div>
+
+            <!-- BLOK KHUSUS: UNDANGAN RAPAT -->
+            <div class="nd-section-box n-hidden" id="nd-sec-undangan">
+              <div class="nd-section-title"><span>Detail Jadwal Rapat &amp; Undangan</span></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-u-tgl">Tanggal Acara</label>
+                  <input type="date" id="nd-u-tgl" onkeydown="return false" onchange="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp">
+                  <label for="nd-u-waktu">Waktu</label>
+                  <input type="text" id="nd-u-waktu" value="09.00 WIB s.d. selesai" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div class="form-grp">
+                <label for="nd-u-tempat">Tempat / Tautan Rapat</label>
+                <input type="text" id="nd-u-tempat" value="Ruang Rapat Dit. POA, Gedung Mina Bahari IV Lt. 14" oninput="_ndRenderLivePreview()">
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="nd-u-agenda">Agenda Rapat</label>
+                <input type="text" id="nd-u-agenda" placeholder="Pembahasan realisasi anggaran dan progres paket" oninput="_ndRenderLivePreview()">
+              </div>
+            </div>
+
+            <!-- BLOK KHUSUS: SURAT TUGAS -->
+            <div class="nd-section-box n-hidden" id="nd-sec-st">
+              <div class="nd-section-title"><span>Detail Penugasan (Surat Tugas)</span></div>
+              <div class="form-grp">
+                <label for="nd-st-dasar">Dasar Penugasan (1 baris = 1 poin)</label>
+                <textarea id="nd-st-dasar" rows="2" placeholder="DIPA Direktorat Jenderal PSDKP Tahun Anggaran berjalan" oninput="_ndRenderLivePreview()"></textarea>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-st-mulai">Tanggal Mulai</label>
+                  <input type="date" id="nd-st-mulai" onkeydown="return false" onchange="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp">
+                  <label for="nd-st-selesai">Tanggal Selesai</label>
+                  <input type="date" id="nd-st-selesai" onkeydown="return false" onchange="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div class="form-grp">
+                <label for="nd-st-lokasi">Lokasi / UPT / Kapal Tujuan</label>
+                <input type="text" id="nd-st-lokasi" placeholder="Pangkalan PSDKP Batam / KP. Orca 01" oninput="_ndRenderLivePreview()">
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="nd-st-maksud">Uraian Maksud Tugas</label>
+                <textarea id="nd-st-maksud" rows="2" placeholder="Melaksanakan verifikasi fisik BMN dan koordinasi operasional" oninput="_ndRenderLivePreview()"></textarea>
+              </div>
+            </div>
+
+            <!-- MULTI-PICKER PEGAWAI (UNDANGAN & SURAT TUGAS) -->
+            <div class="nd-section-box n-hidden" id="nd-sec-peserta">
+              <div class="nd-section-title">
+                <span id="nd-peserta-title">Daftar Pegawai / Peserta</span>
+                <span class="badge badge-neutral" id="nd-peserta-count">0 dipilih</span>
+              </div>
+              <div style="display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px;">
+                <select id="nd-peserta-select">
+                  <option value="">-- Pilih pegawai dari Master_Pegawai_POA --</option>
+                </select>
+                <button type="button" class="btn-outline ctl-md" onclick="_ndAddSelectedPegawai()">Tambah</button>
+              </div>
+              <div style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; margin-top:8px;">
+                <input type="text" id="nd-peserta-ext-nama" placeholder="Atau ketik nama peserta eksternal">
+                <input type="text" id="nd-peserta-ext-jab" placeholder="Jabatan / Instansi">
+                <button type="button" class="btn-outline ctl-md" onclick="_ndAddExternalPeserta()">+ Eksternal</button>
+              </div>
+              <div class="nd-chip-list" id="nd-peserta-chips"></div>
+            </div>
+
+            <!-- BLOK KHUSUS: BAST PAKET / BMN -->
+            <div class="nd-section-box n-hidden" id="nd-sec-bast">
+              <div class="nd-section-title"><span>Detail Berita Acara Serah Terima (BAST)</span></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-bast-p1-nama">Nama Pihak Pertama (Penyerah)</label>
+                  <input type="text" id="nd-bast-p1-nama" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp">
+                  <label for="nd-bast-p1-jab">Jabatan Pihak Pertama</label>
+                  <input type="text" id="nd-bast-p1-jab" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-bast-p2-nama">Nama Pihak Kedua (Penerima)</label>
+                  <input type="text" id="nd-bast-p2-nama" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp">
+                  <label for="nd-bast-p2-jab">Jabatan Pihak Kedua</label>
+                  <input type="text" id="nd-bast-p2-jab" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-bast-nokontrak">No. Kontrak / Kode Barang &amp; NUP</label>
+                  <input type="text" id="nd-bast-nokontrak" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-bast-nilai">Nilai Kontrak / Perolehan (Rp)</label>
+                  <input type="number" id="nd-bast-nilai" min="0" step="1" class="tnum" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+            </div>
+
+            <!-- BLOK KHUSUS: NODIN PAJAK STNK -->
+            <div class="nd-section-box n-hidden" id="nd-sec-stnk">
+              <div class="nd-section-title"><span>Rincian Kendaraan &amp; Pajak STNK</span></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-stnk-nopol">Nomor Polisi (Plat)</label>
+                  <input type="text" id="nd-stnk-nopol" style="text-transform:uppercase;" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp">
+                  <label for="nd-stnk-biaya">Estimasi Biaya PKB &amp; SWDKLLJ (Rp)</label>
+                  <input type="number" id="nd-stnk-biaya" min="0" step="1" class="tnum" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div class="form-grp">
+                <label for="nd-stnk-kendaraan">Nama / Merek Kendaraan</label>
+                <input type="text" id="nd-stnk-kendaraan" oninput="_ndRenderLivePreview()">
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-stnk-tgl-pajak">Jatuh Tempo Pajak Tahunan</label>
+                  <input type="date" id="nd-stnk-tgl-pajak" onkeydown="return false" onchange="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-stnk-tgl-5th">Jatuh Tempo STNK 5 Tahunan</label>
+                  <input type="date" id="nd-stnk-tgl-5th" onkeydown="return false" onchange="_ndRenderLivePreview()">
+                </div>
+              </div>
+            </div>
+
+            <!-- BLOK KHUSUS: BUNDEL SPJ & KRONOLOGI TANGGAL -->
+            <div class="nd-section-box n-hidden" id="nd-sec-spj">
+              <div class="nd-section-title"><span>Rincian Pembayaran SPJ &amp; Validasi Kronologi</span></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-spj-jenis">Jenis Belanja</label>
+                  <select id="nd-spj-jenis" onchange="_ndRenderLivePreview()">
+                    <option value="Belanja Pengadaan Barang / Jasa">Belanja Pengadaan Barang / Jasa</option>
+                    <option value="Belanja Perjalanan Dinas Rapat / Supervisi">Belanja Perjalanan Dinas Rapat / Supervisi</option>
+                    <option value="Belanja Penyelenggaraan Rapat / FGD">Belanja Penyelenggaraan Rapat / FGD</option>
+                    <option value="Belanja Pemeliharaan & Pajak Kendaraan Dinas">Belanja Pemeliharaan &amp; Pajak Kendaraan Dinas</option>
+                  </select>
+                </div>
+                <div class="form-grp">
+                  <label for="nd-spj-mak">Kode MAK / RO</label>
+                  <input type="text" id="nd-spj-mak" placeholder="521211 / RO.001" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-spj-penerima">Penerima Pembayaran / Rekanan</label>
+                  <input type="text" id="nd-spj-penerima" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp">
+                  <label for="nd-spj-nominal">Nominal Pembayaran (Rp)</label>
+                  <input type="number" id="nd-spj-nominal" min="0" step="1" class="tnum" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-spj-tgl-nodin">Tanggal Nota Dinas</label>
+                  <input type="date" id="nd-spj-tgl-nodin" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-spj-tgl-st">Tanggal Surat Tugas / Kontrak</label>
+                  <input type="date" id="nd-spj-tgl-st" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-spj-tgl-bast">Tanggal BAST (Opsional)</label>
+                  <input type="date" id="nd-spj-tgl-bast" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-spj-tgl-kuitansi">Tanggal Kuitansi</label>
+                  <input type="date" id="nd-spj-tgl-kuitansi" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                </div>
+              </div>
+              <div id="nd-spj-chrono-box" class="nd-chrono-alert is-ok n-hidden"></div>
+            </div>
+
+            <!-- SUBSTANSI ISI & TEMBUSAN -->
+            <div class="nd-section-box" id="nd-sec-isi">
+              <div class="nd-section-title"><span>3. Substansi Isi &amp; Tembusan</span></div>
+              <div class="form-grp">
+                <label for="nd-f-isi">Isi / Narasi Pokok Naskah (pisahkan paragraf dengan 1 baris kosong)</label>
+                <textarea id="nd-f-isi" rows="4" placeholder="Tuliskan maksud, pokok permasalahan, atau arahan kedinasan..." oninput="_ndRenderLivePreview()"></textarea>
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="nd-f-tembusan">Tembusan (opsional, 1 baris per tujuan)</label>
+                <textarea id="nd-f-tembusan" rows="2" placeholder="Direktur Jenderal PSDKP (sebagai laporan)" oninput="_ndRenderLivePreview()"></textarea>
+              </div>
+            </div>
+
+            <!-- PENANDATANGAN -->
+            <div class="nd-section-box" style="margin-bottom:0;">
+              <div class="nd-section-title"><span>4. Pejabat Penandatangan &amp; Delegasi</span></div>
+              <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:10px;">
+                <div class="form-grp">
+                  <label for="nd-f-signer-preset">Pilih Profil Pejabat</label>
+                  <select id="nd-f-signer-preset" onchange="_ndApplySignerPreset()"></select>
+                </div>
+                <div class="form-grp">
+                  <label for="nd-f-delegasi">Pelimpahan Wewenang</label>
+                  <select id="nd-f-delegasi" onchange="_ndRenderLivePreview()">
+                    <option value="LANGSUNG">Penandatangan Langsung</option>
+                    <option value="AN">a.n. (atas nama)</option>
+                    <option value="UB">a.n. / u.b. (untuk beliau)</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-f-sig-jab">Jabatan</label>
+                  <input type="text" id="nd-f-sig-jab" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-f-sig-nama">Nama Lengkap</label>
+                  <input type="text" id="nd-f-sig-nama" oninput="_ndRenderLivePreview()">
+                </div>
+                <div class="form-grp" style="margin-bottom:0;">
+                  <label for="nd-f-sig-nip">NIP (18 digit)</label>
+                  <input type="text" id="nd-f-sig-nip" maxlength="18" class="tnum" oninput="_ndRenderLivePreview()">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN: LIVE PREVIEW KERTAS A4 -->
+          <div class="nd-preview-stage">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.72rem; font-weight:700; color:#334155;">Pratinjau Kertas A4 (Permen KP 13/2025 · Arial)</span>
+              <span style="font-size:0.68rem; color:#475569;">Siap cetak PDF &amp; ekspor .docx SRIKANDI</span>
+            </div>
+            <div class="nd-paper-sheet" id="nd-live-preview"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot-bar ctl-lg" style="justify-content:space-between; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" onclick="closeModal('modal-nd-composer')">Tutup</button>
+        <div class="ctl-row ctl-lg" style="flex-wrap:wrap;">
+          <button type="button" class="btn-outline" id="nd-btn-print-now" onclick="_ndPrintFromComposer()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            <span>Cetak / PDF</span>
+          </button>
+          <button type="button" class="btn-outline" id="nd-btn-export-doc" onclick="_ndSaveAndExportDoc()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Simpan &amp; Ekspor Docs/.docx</span>
+          </button>
+          <button type="button" class="btn-primary" id="nd-btn-save-agenda" onclick="_ndSaveComposer(false)">Simpan ke Agenda</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL DETAIL NASKAH & TAUTAN TTE SRIKANDI                -->
+  <!-- ======================================================== -->
+  <div class="n-overlay n-hidden" id="modal-nd-detail">
+    <div class="n-modal n-modal-form n-modal-xl">
+      <div class="modal-hd-bar">
+        <div>
+          <h2 id="nd-dtl-title">Detail Naskah Dinas</h2>
+          <div class="modal-hd-sub" id="nd-dtl-sub">-</div>
+        </div>
+        <button type="button" class="btn-icon-close" onclick="closeModal('modal-nd-detail')" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body-pad">
+        <div id="nd-dtl-msg" class="n-msg"></div>
+        <div id="nd-dtl-meta-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;"></div>
+        <div class="nd-preview-stage" style="max-height:46vh; margin-bottom:14px;">
+          <div class="nd-paper-sheet" id="nd-dtl-preview"></div>
+        </div>
+        <div class="nd-section-box" id="nd-dtl-srikandi-box">
+          <div class="nd-section-title"><span>Tautkan Berkas Final Bertanda TTE SRIKANDI</span></div>
+          <div style="display:grid; grid-template-columns:1.2fr 0.8fr auto; gap:8px; align-items:end;">
+            <div class="form-grp" style="margin-bottom:0;">
+              <label for="nd-dtl-srikandi-url">Link PDF Final TTE (Google Drive / SRIKANDI)</label>
+              <input type="url" id="nd-dtl-srikandi-url" placeholder="https://drive.google.com/file/d/...">
+            </div>
+            <div class="form-grp" style="margin-bottom:0;">
+              <label for="nd-dtl-srikandi-nomor">Nomor Resmi SRIKANDI (Opsional)</label>
+              <input type="text" id="nd-dtl-srikandi-nomor" placeholder="Biarkan kosong jika sama">
+            </div>
+            <button type="button" class="btn-primary ctl-md" onclick="_ndSubmitSrikandiFinal()">Simpan Final TTE</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot-bar ctl-lg" style="justify-content:space-between; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" style="color:var(--n-crit); border-color:#FCA5A5;" id="nd-dtl-btn-void" onclick="_ndPromptVoidCurrent()">Batalkan Naskah</button>
+        <div class="ctl-row ctl-lg" style="flex-wrap:wrap;">
+          <button type="button" class="btn-outline" onclick="_ndEditFromDetail()">Edit Draf</button>
+          <button type="button" class="btn-outline" onclick="_ndPrintFromDetail()">Cetak / PDF</button>
+          <button type="button" class="btn-primary" id="nd-dtl-btn-doc" onclick="_ndExportFromDetail()">Ekspor Docs / .docx</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL PENGATURAN KOP & PENANDATANGAN TATA NASKAH DINAS   -->
+  <!-- ======================================================== -->
+  <div class="n-overlay n-hidden" id="modal-nd-config">
+    <div class="n-modal n-modal-form n-modal-lg">
+      <div class="modal-hd-bar">
+        <div>
+          <h2>Pengaturan Kop &amp; Penandatangan Naskah Dinas</h2>
+          <div class="modal-hd-sub">Sesuaikan kode unit pengolah (mis. DJPSDKP.3 / PSDKP.2), kop surat, dan profil pejabat penandatangan.</div>
+        </div>
+        <button type="button" class="btn-icon-close" onclick="closeModal('modal-nd-config')" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body-pad">
+        <div id="nd-cfg-msg" class="n-msg"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-grp">
+            <label for="nd-cfg-unit">Kode Unit Pengolah</label>
+            <input type="text" id="nd-cfg-unit" placeholder="DJPSDKP.3" style="text-transform:uppercase;">
+          </div>
+          <div class="form-grp">
+            <label for="nd-cfg-kota">Kota Penandatanganan</label>
+            <input type="text" id="nd-cfg-kota" placeholder="Jakarta">
+          </div>
+        </div>
+        <div class="form-grp">
+          <label for="nd-cfg-eselon1">Nama Unit Eselon I</label>
+          <input type="text" id="nd-cfg-eselon1">
+        </div>
+        <div class="form-grp">
+          <label for="nd-cfg-eselon2">Nama Direktorat / Unit Eselon II</label>
+          <input type="text" id="nd-cfg-eselon2">
+        </div>
+        <div class="form-grp">
+          <label for="nd-cfg-alamat">Alamat &amp; Kontak Kop Surat</label>
+          <textarea id="nd-cfg-alamat" rows="2"></textarea>
+        </div>
+        <div class="nd-section-box" style="margin-bottom:0;">
+          <div class="nd-section-title"><span>Profil Pejabat Penandatangan Default</span></div>
+          <div id="nd-cfg-signers-list"></div>
+        </div>
+      </div>
+      <div class="modal-foot-bar ctl-lg">
+        <button type="button" class="btn-outline" onclick="closeModal('modal-nd-config')">Batal</button>
+        <button type="button" class="btn-primary" id="nd-cfg-btn-save" onclick="_ndSaveConfigForm()">Simpan Pengaturan</button>
       </div>
     </div>
   </div>

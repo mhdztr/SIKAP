@@ -1,0 +1,625 @@
+<script>
+/**
+ * html/Script_Print.html
+ * Engine NDPrint — Format Naskah Dinas Resmi Kementerian Kelautan dan Perikanan
+ * Mengacu pada Permen KP Nomor 13 Tahun 2025 (Tata Naskah Dinas KKP) &
+ * Permen KP Nomor 9 Tahun 2021 (Klasifikasi Arsip KKP).
+ *
+ * Output HTML memakai inline style penuh agar hasil pratinjau A4, cetak PDF (window.print),
+ * maupun konversi Google Docs / .docx (SRIKANDI) tetap rapi dan konsisten.
+ */
+(function (global) {
+  'use strict';
+
+  var MONTHS_ID = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  var DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+  function _esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function _nl2br(s) {
+    return _esc(s).replace(/\r?\n/g, '<br>');
+  }
+
+  function _parseIsoDate(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return new Date();
+    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  }
+
+  function formatTanggalId(iso) {
+    if (!iso) return '-';
+    var d = _parseIsoDate(iso);
+    return d.getDate() + ' ' + MONTHS_ID[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function formatHariTanggalId(iso) {
+    if (!iso) return '-';
+    var d = _parseIsoDate(iso);
+    return DAYS_ID[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS_ID[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function formatRp(num) {
+    var n = Math.round(Number(num) || 0);
+    return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function terbilang(angka) {
+    var n = Math.floor(Math.abs(Number(angka) || 0));
+    if (n === 0) return 'Nol';
+    var sat = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+    function say(x) {
+      if (x < 12) return sat[x];
+      if (x < 20) return say(x - 10) + ' Belas';
+      if (x < 100) return say(Math.floor(x / 10)) + ' Puluh' + (x % 10 ? ' ' + say(x % 10) : '');
+      if (x < 200) return 'Seratus' + (x - 100 ? ' ' + say(x - 100) : '');
+      if (x < 1000) return say(Math.floor(x / 100)) + ' Ratus' + (x % 100 ? ' ' + say(x % 100) : '');
+      if (x < 2000) return 'Seribu' + (x - 1000 ? ' ' + say(x - 1000) : '');
+      if (x < 1000000) return say(Math.floor(x / 1000)) + ' Ribu' + (x % 1000 ? ' ' + say(x % 1000) : '');
+      if (x < 1000000000) return say(Math.floor(x / 1000000)) + ' Juta' + (x % 1000000 ? ' ' + say(x % 1000000) : '');
+      if (x < 1000000000000) return say(Math.floor(x / 1000000000)) + ' Miliar' + (x % 1000000000 ? ' ' + say(x % 1000000000) : '');
+      return say(Math.floor(x / 1000000000000)) + ' Triliun' + (x % 1000000000000 ? ' ' + say(x % 1000000000000) : '');
+    }
+    return say(n).replace(/\s+/g, ' ').trim();
+  }
+
+  function terbilangRupiah(angka) {
+    return terbilang(angka) + ' Rupiah';
+  }
+
+  function humanizeKondisi(k) {
+    var map = { BAIK: 'Baik', RUSAK_RINGAN: 'Rusak Ringan', RUSAK_BERAT: 'Rusak Berat' };
+    return map[String(k || '').toUpperCase()] || String(k || '-');
+  }
+
+  function humanizeSifat(s) {
+    var map = { BIASA: 'Biasa', PENTING: 'Penting', SEGERA: 'Segera', RAHASIA: 'Rahasia' };
+    return map[String(s || '').toUpperCase()] || 'Biasa';
+  }
+
+  // ── KOP SURAT PERMEN KP 13/2025 ───────────────────────────
+  function _buildKopHtml(cfg, isInternalNodin) {
+    cfg = cfg || {};
+    var kementerian = cfg.namaKementerian || 'KEMENTERIAN KELAUTAN DAN PERIKANAN';
+    var eselon1 = cfg.namaEselon1 || 'DIREKTORAT JENDERAL PENGAWASAN SUMBER DAYA KELAUTAN DAN PERIKANAN';
+    var eselon2 = cfg.namaEselon2 || 'DIREKTORAT PENGENDALIAN OPERASI ARMADA';
+    var alamat = cfg.alamatKop || 'Gedung Mina Bahari IV Lantai 14, Jl. Medan Merdeka Timur No. 16, Jakarta Pusat 10110';
+
+    if (isInternalNodin) {
+      return (
+        '<div style="text-align:center; margin-bottom:10px; font-family:Arial,sans-serif;">' +
+          '<div style="font-size:13pt; font-weight:700; color:#0B4F8A; letter-spacing:0.3px;">' + _esc(kementerian) + '</div>' +
+          '<div style="font-size:12pt; font-weight:400; color:#0B4F8A; margin-top:2px;">' + _esc(eselon1) + '</div>' +
+          '<div style="font-size:10.5pt; font-weight:700; color:#1E293B; margin-top:2px;">' + _esc(eselon2) + '</div>' +
+          '<div style="margin-top:8px; border-top:1px solid #000000; border-bottom:3px solid #000000; height:2px;"></div>' +
+        '</div>'
+      );
+    }
+
+    return (
+      '<div style="text-align:center; margin-bottom:12px; font-family:Arial,sans-serif;">' +
+        '<div style="font-size:14pt; font-weight:700; color:#0B4F8A; letter-spacing:0.4px;">' + _esc(kementerian) + '</div>' +
+        '<div style="font-size:13pt; font-weight:400; color:#0B4F8A; margin-top:2px;">' + _esc(eselon1) + '</div>' +
+        '<div style="font-size:11pt; font-weight:700; color:#0F172A; margin-top:2px;">' + _esc(eselon2) + '</div>' +
+        '<div style="font-size:9pt; color:#1E293B; margin-top:4px; line-height:1.35;">' + _nl2br(alamat) + '</div>' +
+        '<div style="margin-top:8px; border-top:1px solid #000000; border-bottom:3px solid #000000; height:2px;"></div>' +
+      '</div>'
+    );
+  }
+
+  // ── BLOK PENANDATANGAN (LANGSUNG / a.n. / u.b. + RUANG TTE) ─
+  function _buildSignerBlock(doc, cfg, showKotaTanggal) {
+    var kota = (cfg && cfg.kotaSurat) || 'Jakarta';
+    var deleg = String(doc.delegasiMode || 'LANGSUNG').toUpperCase();
+    var jab = doc.penandatanganJabatan || 'Kepala Subbagian Tata Usaha';
+    var nama = doc.penandatanganNama || '....................................';
+    var nip = doc.penandatanganNip ? ('NIP ' + doc.penandatanganNip) : '';
+
+    var prefixHtml = '';
+    if (deleg === 'AN') {
+      prefixHtml = '<div style="margin-bottom:2px;">a.n. Direktur Pengendalian Operasi Armada</div>';
+    } else if (deleg === 'UB') {
+      prefixHtml = '<div style="margin-bottom:2px;">a.n. Direktur Jenderal PSDKP</div><div style="margin-bottom:2px;">u.b.</div>';
+    }
+
+    return (
+      '<table style="width:100%; border-collapse:collapse; margin-top:22px; font-family:Arial,sans-serif; font-size:11.5pt; page-break-inside:avoid;">' +
+        '<tr>' +
+          '<td style="width:52%;"></td>' +
+          '<td style="width:48%; vertical-align:top; text-align:left; line-height:1.4;">' +
+            (showKotaTanggal ? ('<div style="margin-bottom:6px;">' + _esc(kota) + ', ' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</div>') : '') +
+            prefixHtml +
+            '<div style="font-weight:700;">' + _esc(jab) + ',</div>' +
+            '<div style="height:64px; display:flex; align-items:center; color:#64748B; font-size:8.5pt; font-style:italic;">' +
+              '${ttd_pengirim} <!-- Ruang TTE SRIKANDI / Tanda Tangan Basah -->' +
+            '</div>' +
+            '<div style="font-weight:700; text-decoration:underline;">' + _esc(nama) + '</div>' +
+            (nip ? ('<div style="font-size:10.5pt;">' + _esc(nip) + '</div>') : '') +
+          '</td>' +
+        '</tr>' +
+      '</table>'
+    );
+  }
+
+  function _buildTembusan(tembusanRaw) {
+    var list = String(tembusanRaw || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!list.length) return '';
+    return (
+      '<div style="margin-top:18px; font-size:10.5pt; line-height:1.4; page-break-inside:avoid;">' +
+        '<div style="font-weight:700;">Tembusan:</div>' +
+        '<ol style="margin:4px 0 0 20px; padding:0;">' +
+          list.map(function (item) { return '<li>' + _esc(item) + '</li>'; }).join('') +
+        '</ol>' +
+      '</div>'
+    );
+  }
+
+  // ── 1. NOTA DINAS & NODIN STNK ────────────────────────────
+  function _renderNotaDinas(doc, cfg) {
+    var p = doc.payload || {};
+    var isiHtml = '';
+
+    if (doc.jenisNaskah === 'NODIN_STNK') {
+      isiHtml =
+        '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">Sehubungan dengan akan berakhirnya masa berlaku pengesahan STNK / Pajak Kendaraan Bermotor (PKB) kendaraan dinas operasional pada Direktorat Pengendalian Operasi Armada, dengan hormat kami sampaikan rincian kendaraan dimaksud sebagai berikut:</p>' +
+        '<table style="width:100%; border-collapse:collapse; margin:8px 0 12px; font-size:10.5pt;">' +
+          '<tr><td style="width:36%; border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nomor Polisi (Plat)</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700;">' + _esc(p.noPolisi || '-') + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nama / Merek Kendaraan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc([p.namaBarang, p.merekTipe].filter(Boolean).join(' — ') || '-') + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Kode Barang / NUP</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc([p.kodeBarang, p.nup ? ('NUP ' + p.nup) : ''].filter(Boolean).join(' / ') || '-') + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Jatuh Tempo Pajak Tahunan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(formatTanggalId(p.tglPajakTahunan)) + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Jatuh Tempo STNK 5 Tahunan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.tglStnkLimaTahunan ? formatTanggalId(p.tglStnkLimaTahunan) : '-') + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Estimasi Biaya PKB & SWDKLLJ</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700;">' + _esc(formatRp(p.estimasiBiaya || 0)) + ' (' + _esc(terbilangRupiah(p.estimasiBiaya || 0)) + ')</td></tr>' +
+        '</table>' +
+        (p.isiTambahan ? ('<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(p.isiTambahan) + '</p>') : '') +
+        '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">Mohon kiranya persetujuan pencairan biaya perpanjangan pajak/pengesahan STNK dimaksud guna kelancaran operasional kendaraan dinas. Demikian disampaikan, atas perhatian dan perkenan Bapak/Ibu kami ucapkan terima kasih.</p>';
+    } else {
+      var paras = String(p.isiParagraf || 'Sehubungan dengan pelaksanaan kegiatan pada Subbagian Tata Usaha Direktorat Pengendalian Operasi Armada, bersama ini kami sampaikan hal tersebut di atas untuk mendapatkan arahan lebih lanjut.').split(/\r?\n\r?\n/);
+      isiHtml = paras.map(function (pr) {
+        return '<p style="text-align:justify; text-indent:28px; margin:0 0 10px; line-height:1.5;">' + _nl2br(pr.trim()) + '</p>';
+      }).join('');
+      if (p.penutup) {
+        isiHtml += '<p style="text-align:justify; text-indent:28px; margin:0 0 10px; line-height:1.5;">' + _nl2br(p.penutup) + '</p>';
+      }
+    }
+
+    return (
+      _buildKopHtml(cfg, true) +
+      '<div style="text-align:center; margin:10px 0 12px;">' +
+        '<div style="font-size:12.5pt; font-weight:700; letter-spacing:0.6px;">NOTA DINAS</div>' +
+        '<div style="font-size:11pt; margin-top:2px;">NOMOR ' + _esc(doc.nomorNaskah || '-') + '</div>' +
+      '</div>' +
+      '<table style="width:100%; border-collapse:collapse; font-size:11.5pt; line-height:1.45; margin-bottom:8px;">' +
+        '<tr><td style="width:18%; padding:2px 0;">Yth.</td><td style="width:3%; padding:2px 0;">:</td><td style="padding:2px 0;">' + _nl2br(doc.tujuanYth || '-') + '</td></tr>' +
+        '<tr><td style="padding:2px 0;">Dari</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(doc.dariJabatan || '-') + '</td></tr>' +
+        '<tr><td style="padding:2px 0;">Sifat</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(humanizeSifat(doc.sifat)) + '</td></tr>' +
+        '<tr><td style="padding:2px 0;">Lampiran</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(doc.lampiran || '-') + '</td></tr>' +
+        '<tr><td style="padding:2px 0;">Hal</td><td style="padding:2px 0;">:</td><td style="padding:2px 0; font-weight:700;">' + _esc(doc.perihal || '-') + '</td></tr>' +
+        '<tr><td style="padding:2px 0;">Tanggal</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</td></tr>' +
+      '</table>' +
+      '<div style="border-bottom:1px solid #000000; margin-bottom:14px;"></div>' +
+      '<div style="font-size:11.5pt; line-height:1.5;">' + isiHtml + '</div>' +
+      _buildSignerBlock(doc, cfg, false) +
+      _buildTembusan(p.tembusan)
+    );
+  }
+
+  // ── 2. SURAT DINAS KELUAR & SURAT UNDANGAN ────────────────
+  function _renderSuratDinasOrUndangan(doc, cfg) {
+    var p = doc.payload || {};
+    var isUndangan = doc.jenisNaskah === 'UNDANGAN';
+    var kota = (cfg && cfg.kotaSurat) || 'Jakarta';
+    var tujuanLines = String(doc.tujuanYth || 'Daftar Terlampir').split(/\r?\n/).filter(Boolean);
+    var alamatTujuan = p.alamatTujuan || 'Tempat';
+
+    var bodyHtml = '';
+    if (isUndangan) {
+      var pembuka = p.isiParagraf || 'Dalam rangka koordinasi dan percepatan pelaksanaan tugas pada Direktorat Pengendalian Operasi Armada, dengan hormat kami mengundang Bapak/Ibu untuk hadir pada kegiatan rapat yang akan dilaksanakan pada:';
+      bodyHtml =
+        '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(pembuka) + '</p>' +
+        '<table style="width:94%; margin:8px 0 12px 28px; border-collapse:collapse; font-size:11.5pt; line-height:1.5;">' +
+          '<tr><td style="width:26%; padding:2px 0;">hari, tanggal</td><td style="width:3%; padding:2px 0;">:</td><td style="padding:2px 0; font-weight:700;">' + _esc(formatHariTanggalId(p.tglAcara || doc.tanggalNaskah)) + '</td></tr>' +
+          '<tr><td style="padding:2px 0;">waktu</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _esc(p.waktuAcara || '09.00 WIB s.d. selesai') + '</td></tr>' +
+          '<tr><td style="padding:2px 0;">tempat</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _nl2br(p.tempatAcara || 'Ruang Rapat Dit. POA, Gedung Mina Bahari IV Lt. 14') + '</td></tr>' +
+          '<tr><td style="padding:2px 0;">agenda</td><td style="padding:2px 0;">:</td><td style="padding:2px 0;">' + _nl2br(p.agendaAcara || doc.perihal) + '</td></tr>' +
+        '</table>' +
+        '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(p.penutup || 'Mengingat pentingnya acara tersebut, kehadiran Bapak/Ibu tepat pada waktunya sangat kami harapkan. Atas perhatian dan kerja sama yang baik, kami ucapkan terima kasih.') + '</p>';
+    } else {
+      var paras = String(p.isiParagraf || 'Dengan hormat, bersama ini kami sampaikan informasi kedinasan sebagaimana tersebut pada perihal surat di atas.').split(/\r?\n\r?\n/);
+      bodyHtml = paras.map(function (pr) {
+        return '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(pr.trim()) + '</p>';
+      }).join('');
+      if (p.penutup) {
+        bodyHtml += '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(p.penutup) + '</p>';
+      }
+    }
+
+    var lampiranHtml = '';
+    var peserta = Array.isArray(p.peserta) ? p.peserta : [];
+    if (isUndangan && peserta.length > 0) {
+      lampiranHtml =
+        '<div style="page-break-before:always; margin-top:24px; padding-top:14px; border-top:1px dashed #94A3B8;">' +
+          '<div style="font-size:10.5pt; margin-bottom:10px;">' +
+            '<div><strong>LAMPIRAN UNDANGAN</strong></div>' +
+            '<div>Nomor : ' + _esc(doc.nomorNaskah || '-') + '</div>' +
+            '<div>Tanggal : ' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</div>' +
+          '</div>' +
+          '<div style="text-align:center; font-weight:700; font-size:11.5pt; margin-bottom:10px;">DAFTAR UNDANGAN / PESERTA RAPAT</div>' +
+          '<table style="width:100%; border-collapse:collapse; font-size:10pt;">' +
+            '<thead><tr style="background:#F1F5F9;">' +
+              '<th style="border:1px solid #334155; padding:6px; width:7%; text-align:center;">No</th>' +
+              '<th style="border:1px solid #334155; padding:6px; width:34%; text-align:left;">Nama</th>' +
+              '<th style="border:1px solid #334155; padding:6px; width:35%; text-align:left;">Jabatan / Unit Kerja</th>' +
+              '<th style="border:1px solid #334155; padding:6px; width:24%; text-align:center;">Tanda Tangan</th>' +
+            '</tr></thead><tbody>' +
+            peserta.map(function (ps, idx) {
+              return '<tr>' +
+                '<td style="border:1px solid #334155; padding:6px; text-align:center;">' + (idx + 1) + '</td>' +
+                '<td style="border:1px solid #334155; padding:6px;">' + _esc(ps.nama || '-') + (ps.nip ? ('<div style="font-size:8.5pt; color:#475569;">NIP ' + _esc(ps.nip) + '</div>') : '') + '</td>' +
+                '<td style="border:1px solid #334155; padding:6px;">' + _esc([ps.jabatan, ps.unitKerja].filter(Boolean).join(' — ') || '-') + '</td>' +
+                '<td style="border:1px solid #334155; padding:10px 6px; text-align:' + (idx % 2 === 0 ? 'left' : 'right') + '; color:#64748B;">' + (idx + 1) + '...............</td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table>' +
+        '</div>';
+    }
+
+    return (
+      _buildKopHtml(cfg, false) +
+      '<table style="width:100%; border-collapse:collapse; font-size:11.5pt; line-height:1.45; margin-bottom:14px;">' +
+        '<tr>' +
+          '<td style="width:15%; padding:2px 0;">Nomor</td><td style="width:3%; padding:2px 0;">:</td>' +
+          '<td style="width:52%; padding:2px 0;">' + _esc(doc.nomorNaskah || '-') + '</td>' +
+          '<td style="width:30%; padding:2px 0; text-align:right;">' + _esc(kota) + ', ' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</td>' +
+        '</tr>' +
+        '<tr><td style="padding:2px 0;">Sifat</td><td style="padding:2px 0;">:</td><td colspan="2" style="padding:2px 0;">' + _esc(humanizeSifat(doc.sifat)) + '</td></tr>' +
+        '<tr><td style="padding:2px 0;">Lampiran</td><td style="padding:2px 0;">:</td><td colspan="2" style="padding:2px 0;">' + _esc(doc.lampiran || '-') + '</td></tr>' +
+        '<tr><td style="padding:2px 0;">Hal</td><td style="padding:2px 0;">:</td><td colspan="2" style="padding:2px 0; font-weight:700;">' + _esc(doc.perihal || '-') + '</td></tr>' +
+      '</table>' +
+      '<div style="margin-bottom:14px; font-size:11.5pt; line-height:1.45;">' +
+        '<div>Yth. ' + tujuanLines.map(_esc).join('<br>') + '</div>' +
+        '<div>di ' + _esc(alamatTujuan) + '</div>' +
+      '</div>' +
+      '<div style="font-size:11.5pt; line-height:1.5;">' + bodyHtml + '</div>' +
+      _buildSignerBlock(doc, cfg, false) +
+      _buildTembusan(p.tembusan) +
+      lampiranHtml
+    );
+  }
+
+  // ── 3. SURAT TUGAS (ST) ───────────────────────────────────
+  function _renderSuratTugas(doc, cfg) {
+    var p = doc.payload || {};
+    var dasarList = String(p.dasarTugas || 'DIPA Direktorat Jenderal PSDKP Tahun Anggaran berjalan.').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var peserta = Array.isArray(p.peserta) ? p.peserta : [];
+
+    var pesertaRows = peserta.length > 0
+      ? peserta.map(function (ps, idx) {
+          return '<tr>' +
+            '<td style="border:1px solid #334155; padding:5px 7px; text-align:center;">' + (idx + 1) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px 7px; font-weight:700;">' + _esc(ps.nama || '-') + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px 7px; text-align:center;">' + _esc(ps.nip || '-') + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px 7px;">' + _esc([ps.jabatan, ps.unitKerja].filter(Boolean).join(' / ') || '-') + '</td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="4" style="border:1px solid #334155; padding:8px; text-align:center; color:#64748B;">Belum ada pegawai dipilih</td></tr>';
+
+    var rentang = p.tglMulai
+      ? (formatTanggalId(p.tglMulai) + (p.tglSelesai && p.tglSelesai !== p.tglMulai ? (' s.d. ' + formatTanggalId(p.tglSelesai)) : ''))
+      : formatTanggalId(doc.tanggalNaskah);
+
+    return (
+      _buildKopHtml(cfg, false) +
+      '<div style="text-align:center; margin:10px 0 14px;">' +
+        '<div style="font-size:13pt; font-weight:700; letter-spacing:0.8px; text-decoration:underline;">SURAT TUGAS</div>' +
+        '<div style="font-size:11pt; margin-top:2px;">NOMOR ' + _esc(doc.nomorNaskah || '-') + '</div>' +
+      '</div>' +
+      '<table style="width:100%; border-collapse:collapse; font-size:11.5pt; line-height:1.5;">' +
+        '<tr>' +
+          '<td style="width:18%; vertical-align:top; padding:4px 0; font-weight:700;">Dasar</td>' +
+          '<td style="width:3%; vertical-align:top; padding:4px 0;">:</td>' +
+          '<td style="padding:4px 0;">' +
+            '<ol style="margin:0 0 8px 18px; padding:0;">' + dasarList.map(function (d) { return '<li style="margin-bottom:4px; text-align:justify;">' + _esc(d) + '</li>'; }).join('') + '</ol>' +
+          '</td>' +
+        '</tr>' +
+      '</table>' +
+      '<div style="text-align:center; font-weight:700; letter-spacing:0.6px; margin:10px 0; font-size:11.5pt;">MEMBERI TUGAS</div>' +
+      '<table style="width:100%; border-collapse:collapse; font-size:11.5pt; line-height:1.5;">' +
+        '<tr>' +
+          '<td style="width:18%; vertical-align:top; padding:4px 0; font-weight:700;">Kepada</td>' +
+          '<td style="width:3%; vertical-align:top; padding:4px 0;">:</td>' +
+          '<td style="padding:4px 0;">' +
+            '<table style="width:100%; border-collapse:collapse; font-size:10pt; margin-bottom:10px;">' +
+              '<thead><tr style="background:#F1F5F9;">' +
+                '<th style="border:1px solid #334155; padding:5px; width:7%; text-align:center;">No</th>' +
+                '<th style="border:1px solid #334155; padding:5px; width:33%; text-align:left;">Nama</th>' +
+                '<th style="border:1px solid #334155; padding:5px; width:25%; text-align:center;">NIP</th>' +
+                '<th style="border:1px solid #334155; padding:5px; width:35%; text-align:left;">Jabatan / Unit</th>' +
+              '</tr></thead><tbody>' + pesertaRows + '</tbody></table>' +
+          '</td>' +
+        '</tr>' +
+        '<tr>' +
+          '<td style="vertical-align:top; padding:4px 0; font-weight:700;">Untuk</td>' +
+          '<td style="vertical-align:top; padding:4px 0;">:</td>' +
+          '<td style="padding:4px 0; text-align:justify;">' +
+            '<ol style="margin:0 0 8px 18px; padding:0;">' +
+              '<li style="margin-bottom:4px;">' + _nl2br(p.maksudTugas || doc.perihal) + ' bertempat di <strong>' + _esc(p.lokasiTugas || '-') + '</strong> pada tanggal <strong>' + _esc(rentang) + '</strong>.</li>' +
+              '<li style="margin-bottom:4px;">Melaksanakan tugas dengan penuh tanggung jawab serta melaporkan hasil pelaksanaannya kepada pimpinan secara tertulis.</li>' +
+            '</ol>' +
+          '</td>' +
+        '</tr>' +
+      '</table>' +
+      _buildSignerBlock(doc, cfg, true) +
+      _buildTembusan(p.tembusan)
+    );
+  }
+
+  // ── 4. BAST PAKET PENGADAAN & BAST PENEMPATAN BMN ─────────
+  function _renderBast(doc, cfg) {
+    var p = doc.payload || {};
+    var isBmn = doc.jenisNaskah === 'BAST_BMN';
+    var dObj = _parseIsoDate(doc.tanggalNaskah);
+    var hariStr = DAYS_ID[dObj.getDay()];
+    var tglWord = terbilang(dObj.getDate());
+    var blnStr = MONTHS_ID[dObj.getMonth()];
+    var thnWord = terbilang(dObj.getFullYear());
+
+    var p1Nama = p.pihak1Nama || (isBmn ? (doc.penandatanganNama || 'Pengurus Barang') : (p.rekanan || 'Direktur Penyedia'));
+    var p1Jab = p.pihak1Jabatan || (isBmn ? (doc.penandatanganJabatan || 'Pengurus Barang Dit. POA') : ('Penyedia / Rekanan (' + (p.rekanan || '-') + ')'));
+    var p2Nama = p.pihak2Nama || (isBmn ? (doc.tujuanYth || 'Penerima Barang') : (doc.penandatanganNama || 'Pejabat Pembuat Komitmen'));
+    var p2Jab = p.pihak2Jabatan || (isBmn ? (p.lokasiDetail || 'Penanggung Jawab Unit/UPT') : (doc.penandatanganJabatan || 'Pejabat Pembuat Komitmen Dit. POA'));
+
+    var detailTable = '';
+    if (isBmn) {
+      var items = Array.isArray(p.items) && p.items.length > 0 ? p.items : [{
+        kodeBarang: p.kodeBarang || '-', nup: p.nup || '-', namaBarang: p.namaBarang || doc.perihal,
+        merekTipe: p.merekTipe || '-', kondisi: p.kondisi || 'BAIK', nilaiPerolehan: p.nilaiPerolehan || 0
+      }];
+      detailTable =
+        '<table style="width:100%; border-collapse:collapse; font-size:10pt; margin:10px 0 12px;">' +
+          '<thead><tr style="background:#F1F5F9;">' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:center;">No</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:left;">Kode Barang / NUP</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:left;">Nama Barang & Merek/Tipe</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:center;">Kondisi</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:right;">Nilai Perolehan</th>' +
+          '</tr></thead><tbody>' +
+          items.map(function (it, idx) {
+            return '<tr>' +
+              '<td style="border:1px solid #334155; padding:6px; text-align:center;">' + (idx + 1) + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px;">' + _esc(it.kodeBarang || '-') + ' / NUP ' + _esc(it.nup || '-') + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px;"><strong>' + _esc(it.namaBarang || '-') + '</strong>' + (it.merekTipe ? ('<br>' + _esc(it.merekTipe)) : '') + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px; text-align:center;">' + _esc(humanizeKondisi(it.kondisi)) + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px; text-align:right;">' + _esc(formatRp(it.nilaiPerolehan || 0)) + '</td>' +
+            '</tr>';
+          }).join('') +
+        '</tbody></table>';
+    } else {
+      detailTable =
+        '<table style="width:100%; border-collapse:collapse; font-size:10.5pt; margin:10px 0 12px;">' +
+          '<tr><td style="width:34%; border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nama Paket Pekerjaan</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700;">' + _esc(p.namaPaket || doc.perihal) + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Penyedia / Rekanan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.rekanan || '-') + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nomor & Tanggal SPK/Kontrak</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.nomorKontrak || '-') + (p.tglKontrak ? (' tanggal ' + _esc(formatTanggalId(p.tglKontrak))) : '') + '</td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nilai Kontrak</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700;">' + _esc(formatRp(p.nilaiKontrak || 0)) + '<br><span style="font-weight:400; font-style:italic;">(' + _esc(terbilangRupiah(p.nilaiKontrak || 0)) + ')</span></td></tr>' +
+          '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Progres Fisik Diterima</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(String(p.progresFisikPct !== undefined ? p.progresFisikPct : 100)) + '% (Lengkap dan sesuai spesifikasi teknis)</td></tr>' +
+        '</table>';
+    }
+
+    return (
+      _buildKopHtml(cfg, false) +
+      '<div style="text-align:center; margin:10px 0 14px;">' +
+        '<div style="font-size:12.5pt; font-weight:700; text-decoration:underline;">' + (isBmn ? 'BERITA ACARA SERAH TERIMA PENEMPATAN BARANG MILIK NEGARA' : 'BERITA ACARA SERAH TERIMA HASIL PEKERJAAN (BAST)') + '</div>' +
+        '<div style="font-size:11pt; margin-top:2px;">NOMOR ' + _esc(doc.nomorNaskah || '-') + '</div>' +
+      '</div>' +
+      '<p style="text-align:justify; font-size:11.5pt; line-height:1.5; margin:0 0 10px;">' +
+        'Pada hari ini <strong>' + _esc(hariStr) + '</strong> tanggal <strong>' + _esc(tglWord) + '</strong> bulan <strong>' + _esc(blnStr) + '</strong> tahun <strong>' + _esc(thnWord) + '</strong> (' + _esc(formatTanggalId(doc.tanggalNaskah)) + '), kami yang bertanda tangan di bawah ini:' +
+      '</p>' +
+      '<table style="width:100%; border-collapse:collapse; font-size:11pt; line-height:1.45; margin-bottom:10px;">' +
+        '<tr><td style="width:5%; vertical-align:top;">1.</td><td style="width:22%;">Nama</td><td style="width:3%;">:</td><td><strong>' + _esc(p1Nama) + '</strong></td></tr>' +
+        '<tr><td></td><td>Jabatan</td><td>:</td><td>' + _esc(p1Jab) + '</td></tr>' +
+        '<tr><td></td><td colspan="3" style="padding-bottom:6px;">Selanjutnya disebut sebagai <strong>PIHAK PERTAMA</strong>.</td></tr>' +
+        '<tr><td style="vertical-align:top;">2.</td><td>Nama</td><td>:</td><td><strong>' + _esc(p2Nama) + '</strong></td></tr>' +
+        '<tr><td></td><td>Jabatan</td><td>:</td><td>' + _esc(p2Jab) + '</td></tr>' +
+        '<tr><td></td><td colspan="3">Selanjutnya disebut sebagai <strong>PIHAK KEDUA</strong>.</td></tr>' +
+      '</table>' +
+      '<p style="text-align:justify; font-size:11.5pt; line-height:1.5; margin:0 0 8px;">' +
+        (isBmn
+          ? 'Dengan ini PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA, dan PIHAK KEDUA menyatakan telah menerima dalam keadaan baik Barang Milik Negara (BMN) untuk digunakan menunjang pelaksanaan tugas operasional dengan rincian sebagai berikut:'
+          : 'Berdasarkan pemeriksaan hasil pekerjaan, PIHAK PERTAMA telah menyerahkan hasil pekerjaan kepada PIHAK KEDUA dan PIHAK KEDUA menerima hasil pekerjaan dengan rincian sebagai berikut:') +
+      '</p>' +
+      detailTable +
+      '<p style="text-align:justify; font-size:11.5pt; line-height:1.5; margin:0 0 14px;">Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya dalam rangkap secukupnya untuk dipergunakan sebagaimana mestinya.</p>' +
+      '<table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:11pt; text-align:center; page-break-inside:avoid;">' +
+        '<tr>' +
+          '<td style="width:50%; vertical-align:top; padding:0 10px;">' +
+            '<div><strong>PIHAK PERTAMA,</strong></div>' +
+            '<div style="font-size:10pt;">' + _esc(p1Jab) + '</div>' +
+            '<div style="height:64px;"></div>' +
+            '<div style="font-weight:700; text-decoration:underline;">' + _esc(p1Nama) + '</div>' +
+          '</td>' +
+          '<td style="width:50%; vertical-align:top; padding:0 10px;">' +
+            '<div><strong>PIHAK KEDUA,</strong></div>' +
+            '<div style="font-size:10pt;">' + _esc(p2Jab) + '</div>' +
+            '<div style="height:64px;"></div>' +
+            '<div style="font-weight:700; text-decoration:underline;">' + _esc(p2Nama) + '</div>' +
+          '</td>' +
+        '</tr>' +
+      '</table>'
+    );
+  }
+
+  // ── 5. SURAT USULAN PENGHAPUSAN BMN + LAMPIRAN ASET ───────
+  function _renderUsulanPenghapusan(doc, cfg) {
+    var p = doc.payload || {};
+    var items = Array.isArray(p.items) ? p.items : [];
+    var totalPerolehan = items.reduce(function (s, x) { return s + (Number(x.nilaiPerolehan) || 0); }, Number(p.totalNilaiPerolehan || 0));
+    var totalBuku = items.reduce(function (s, x) { return s + (Number(x.nilaiBuku) || 0); }, Number(p.totalNilaiBuku || 0));
+    var kota = (cfg && cfg.kotaSurat) || 'Jakarta';
+
+    var tableRows = items.length > 0
+      ? items.map(function (it, idx) {
+          return '<tr>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:center;">' + (idx + 1) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px;">' + _esc(it.kodeBarang || '-') + ' / ' + _esc(it.nup || '-') + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px;">' + _esc([it.namaBarang, it.merekTipe].filter(Boolean).join(' — ')) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:center;">' + _esc(humanizeKondisi(it.kondisi)) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:right;">' + _esc(formatRp(it.nilaiPerolehan || 0)) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:right;">' + _esc(formatRp(it.nilaiBuku || 0)) + '</td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="6" style="border:1px solid #334155; padding:8px; text-align:center;">Daftar rincian barang terlampir pada berkas penghapusan.</td></tr>';
+
+    return (
+      _buildKopHtml(cfg, false) +
+      '<table style="width:100%; border-collapse:collapse; font-size:11.5pt; line-height:1.45; margin-bottom:14px;">' +
+        '<tr>' +
+          '<td style="width:15%;">Nomor</td><td style="width:3%;">:</td><td style="width:52%;">' + _esc(doc.nomorNaskah || '-') + '</td>' +
+          '<td style="width:30%; text-align:right;">' + _esc(kota) + ', ' + _esc(formatTanggalId(doc.tanggalNaskah)) + '</td>' +
+        '</tr>' +
+        '<tr><td>Sifat</td><td>:</td><td colspan="2">' + _esc(humanizeSifat(doc.sifat)) + '</td></tr>' +
+        '<tr><td>Lampiran</td><td>:</td><td colspan="2">' + _esc(doc.lampiran || 'Satu Berkas') + '</td></tr>' +
+        '<tr><td>Hal</td><td>:</td><td colspan="2" style="font-weight:700;">' + _esc(doc.perihal || 'Usulan Persetujuan Penghapusan Barang Milik Negara') + '</td></tr>' +
+      '</table>' +
+      '<div style="margin-bottom:12px; font-size:11.5pt; line-height:1.45;">' +
+        '<div>Yth. ' + _nl2br(doc.tujuanYth || 'Kepala Biro Keuangan dan BMN\nSekretariat Jenderal KKP') + '</div>' +
+        '<div>di ' + _esc(p.alamatTujuan || 'Jakarta') + '</div>' +
+      '</div>' +
+      '<p style="text-align:justify; text-indent:28px; font-size:11.5pt; line-height:1.5; margin:0 0 10px;">' +
+        'Sehubungan dengan hasil inventarisasi dan verifikasi kondisi fisik Barang Milik Negara (BMN) pada Direktorat Pengendalian Operasi Armada yang sudah tidak layak pakai/rusak berat (' + _esc(p.alasan || 'Kondisi Rusak Berat') + '), bersama ini dengan hormat kami mengajukan permohonan persetujuan penghapusan BMN sebanyak <strong>' + _esc(String(items.length || p.totalUnit || 0)) + ' unit</strong> dengan total nilai perolehan sebesar <strong>' + _esc(formatRp(totalPerolehan)) + '</strong> dan total nilai buku sebesar <strong>' + _esc(formatRp(totalBuku)) + '</strong>.' +
+      '</p>' +
+      (p.keteranganAlasan ? ('<p style="text-align:justify; text-indent:28px; font-size:11.5pt; line-height:1.5; margin:0 0 10px;">' + _nl2br(p.keteranganAlasan) + '</p>') : '') +
+      '<table style="width:100%; border-collapse:collapse; font-size:9.5pt; margin:10px 0 12px;">' +
+        '<thead><tr style="background:#F1F5F9;">' +
+          '<th style="border:1px solid #334155; padding:5px; text-align:center;">No</th>' +
+          '<th style="border:1px solid #334155; padding:5px; text-align:left;">Kode / NUP</th>' +
+          '<th style="border:1px solid #334155; padding:5px; text-align:left;">Uraian Barang</th>' +
+          '<th style="border:1px solid #334155; padding:5px; text-align:center;">Kondisi</th>' +
+          '<th style="border:1px solid #334155; padding:5px; text-align:right;">Nilai Perolehan</th>' +
+          '<th style="border:1px solid #334155; padding:5px; text-align:right;">Nilai Buku</th>' +
+        '</tr></thead><tbody>' + tableRows + '</tbody>' +
+      '</table>' +
+      '<p style="text-align:justify; text-indent:28px; font-size:11.5pt; line-height:1.5; margin:0 0 10px;">Demikian usulan ini kami sampaikan sebagai bahan pertimbangan untuk penerbitan persetujuan penghapusan sesuai ketentuan peraturan perundang-undangan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>' +
+      _buildSignerBlock(doc, cfg, false) +
+      _buildTembusan(p.tembusan)
+    );
+  }
+
+  // ── 6. BUNDEL SPJ & KUITANSI + CHECKLIST KRONOLOGI ────────
+  function _renderSpjBundle(doc, cfg) {
+    var p = doc.payload || {};
+    var nominal = Number(p.nominalSpj || 0);
+    var ch = p.chronology || {};
+    var checklist = Array.isArray(p.checklist) && p.checklist.length > 0 ? p.checklist : [
+      { label: 'Nota Dinas Pengajuan Kegiatan / Pembayaran', tgl: ch.tglNodin || doc.tanggalNaskah, ada: true },
+      { label: 'Surat Tugas / Undangan / SPK Kontrak', tgl: ch.tglSuratTugas || ch.tglKontrak || '-', ada: !!(ch.tglSuratTugas || ch.tglKontrak) },
+      { label: 'Berita Acara Serah Terima (BAST / BAPP)', tgl: ch.tglBast || '-', ada: !!ch.tglBast },
+      { label: 'Kuitansi & Rincian Biaya / Bukti Transaksi KKP', tgl: ch.tglKuitansi || doc.tanggalNaskah, ada: true }
+    ];
+
+    return (
+      _buildKopHtml(cfg, true) +
+      '<div style="text-align:center; margin:10px 0 12px;">' +
+        '<div style="font-size:12.5pt; font-weight:700; letter-spacing:0.5px;">NOTA DINAS PENGAJUAN PEMBAYARAN & KUITANSI SPJ</div>' +
+        '<div style="font-size:10.5pt; margin-top:2px;">NOMOR ' + _esc(doc.nomorNaskah || '-') + '</div>' +
+      '</div>' +
+      '<table style="width:100%; border-collapse:collapse; font-size:10.5pt; margin-bottom:12px;">' +
+        '<tr><td style="width:28%; border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Jenis Belanja / Kegiatan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.jenisBelanja || 'Belanja Operasional / Pengadaan') + '</td></tr>' +
+        '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Uraian Pembayaran</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700;">' + _esc(doc.perihal || '-') + '</td></tr>' +
+        '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Kode MAK / RO</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.kodeMak || '-') + '</td></tr>' +
+        '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Penerima Pembayaran</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.penerimaBayar || doc.tujuanYth || '-') + '</td></tr>' +
+        '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Jumlah Uang</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700; font-size:11.5pt;">' + _esc(formatRp(nominal)) + '<div style="font-size:9.5pt; font-weight:400; font-style:italic;">Terbilang: ' + _esc(terbilangRupiah(nominal)) + '</div></td></tr>' +
+      '</table>' +
+      '<div style="font-weight:700; font-size:10.5pt; margin:12px 0 6px;">Daftar Kelengkapan & Kronologi Dokumen SPJ:</div>' +
+      '<table style="width:100%; border-collapse:collapse; font-size:10pt; margin-bottom:14px;">' +
+        '<thead><tr style="background:#F1F5F9;">' +
+          '<th style="border:1px solid #334155; padding:5px; width:7%; text-align:center;">No</th>' +
+          '<th style="border:1px solid #334155; padding:5px; text-align:left;">Dokumen Kelengkapan SPJ</th>' +
+          '<th style="border:1px solid #334155; padding:5px; width:22%; text-align:center;">Tanggal Dokumen</th>' +
+          '<th style="border:1px solid #334155; padding:5px; width:16%; text-align:center;">Status</th>' +
+        '</tr></thead><tbody>' +
+        checklist.map(function (c, i) {
+          return '<tr>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:center;">' + (i + 1) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px;">' + _esc(c.label) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:center;">' + _esc(c.tgl && c.tgl !== '-' ? formatTanggalId(c.tgl) : '-') + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:center; font-weight:700;">' + (c.ada ? 'TERSEDIA' : 'MENYUSUL') + '</td>' +
+          '</tr>';
+        }).join('') +
+      '</tbody></table>' +
+      '<table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:10.5pt; text-align:center; page-break-inside:avoid;">' +
+        '<tr>' +
+          '<td style="width:50%; vertical-align:top; padding:0 8px;">' +
+            '<div>Setuju dibayar,</div>' +
+            '<div style="font-weight:700;">' + _esc(doc.penandatanganJabatan || 'Pejabat Pembuat Komitmen') + '</div>' +
+            '<div style="height:60px;"></div>' +
+            '<div style="font-weight:700; text-decoration:underline;">' + _esc(doc.penandatanganNama || '......................') + '</div>' +
+            (doc.penandatanganNip ? ('<div style="font-size:9.5pt;">NIP ' + _esc(doc.penandatanganNip) + '</div>') : '') +
+          '</td>' +
+          '<td style="width:50%; vertical-align:top; padding:0 8px;">' +
+            '<div>' + _esc((cfg && cfg.kotaSurat) || 'Jakarta') + ', ' + _esc(formatTanggalId(ch.tglKuitansi || doc.tanggalNaskah)) + '</div>' +
+            '<div style="font-weight:700;">Yang Menerima / Pelaksana,</div>' +
+            '<div style="height:60px;"></div>' +
+            '<div style="font-weight:700; text-decoration:underline;">' + _esc(p.penerimaBayar || '......................') + '</div>' +
+          '</td>' +
+        '</tr>' +
+      '</table>'
+    );
+  }
+
+  function buildDocumentHtml(doc, cfg) {
+    doc = doc || {};
+    cfg = cfg || {};
+    var jenis = String(doc.jenisNaskah || 'NOTA_DINAS').toUpperCase();
+    var inner = '';
+
+    if (jenis === 'SURAT_DINAS' || jenis === 'UNDANGAN') {
+      inner = _renderSuratDinasOrUndangan(doc, cfg);
+    } else if (jenis === 'SURAT_TUGAS') {
+      inner = _renderSuratTugas(doc, cfg);
+    } else if (jenis === 'BAST_PAKET' || jenis === 'BAST_BMN') {
+      inner = _renderBast(doc, cfg);
+    } else if (jenis === 'USULAN_PENGHAPUSAN') {
+      inner = _renderUsulanPenghapusan(doc, cfg);
+    } else if (jenis === 'SPJ_BUNDLE') {
+      inner = _renderSpjBundle(doc, cfg);
+    } else {
+      inner = _renderNotaDinas(doc, cfg);
+    }
+
+    return '<div class="nd-doc-sheet" style="font-family:Arial,Helvetica,sans-serif; color:#000000;">' + inner + '</div>';
+  }
+
+  function printDocument(doc, cfg) {
+    var root = document.getElementById('nd-print-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'nd-print-root';
+      document.body.appendChild(root);
+    }
+    root.innerHTML = buildDocumentHtml(doc, cfg);
+    document.body.classList.add('nd-printing');
+    setTimeout(function () {
+      window.print();
+      setTimeout(function () {
+        document.body.classList.remove('nd-printing');
+      }, 300);
+    }, 80);
+  }
+
+  global.NDPrint = {
+    buildDocumentHtml: buildDocumentHtml,
+    printDocument: printDocument,
+    formatTanggalId: formatTanggalId,
+    formatHariTanggalId: formatHariTanggalId,
+    formatRp: formatRp,
+    terbilangRupiah: terbilangRupiah
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>

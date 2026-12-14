@@ -214,6 +214,7 @@ function ensureTuSpreadsheet() {
   _autoCreateTuSheet(ss, SHEET_TU.ANGGARAN_RO);
   _autoCreateTuSheet(ss, SHEET_TU.PAKET_PROGRES);
   _autoCreateTuSheet(ss, SHEET_TU.EVIDENCE);
+  _autoCreateTuSheet(ss, SHEET_TU.NASKAH_DINAS);
 
   // Hapus Sheet1 default
   var sheets = ss.getSheets();
@@ -325,6 +326,15 @@ function _autoCreateTuSheet(ss, sheetName) {
     headers = [
       'EvidenceID', 'RefSheet', 'RefRowID', 'DriveFileID', 'FileName',
       'FileType', 'SourceMode', 'UploadedBy', 'UploadedAt', 'Status', 'Catatan'
+    ];
+  } else if (sheetName === SHEET_TU.NASKAH_DINAS) {
+    headers = [
+      'NaskahID', 'NomorUrut', 'NomorNaskah', 'JenisNaskah', 'Sifat',
+      'KodeUnit', 'KodeKlasifikasi', 'TanggalNaskah', 'Perihal', 'TujuanYth',
+      'DariJabatan', 'Lampiran', 'DelegasiMode', 'PenandatanganJabatan',
+      'PenandatanganNama', 'PenandatanganNIP', 'SumberModul', 'SumberRefID',
+      'PayloadJSON', 'DraftDocID', 'DraftDocURL', 'FinalSrikandiURL',
+      'StatusNaskah', 'CreatedBy', 'CreatedAt', 'UpdatedAt', 'VoidReason'
     ];
   } else {
     headers = STD_COLS;
@@ -984,7 +994,13 @@ var _SIKAP_FMT_WIDTHS = {
   Bulan: 105, TanggalCutOff: 120, KodeKegiatan: 110, KodeRO: 195, ParentKode: 145,
   Level: 105, NamaUraian: 340, PaguAnggaran: 155, RealisasiSP2D: 155,
   RealisasiAkrual: 155, KetersediaanDana: 155, RevisiKeAktif: 120, SumberInput: 135,
-  UpdatedAt: 155, UpdatedBy: 145, Timestamp: 155
+  UpdatedAt: 155, UpdatedBy: 145, Timestamp: 155,
+  NaskahID: 135, NomorUrut: 95, NomorNaskah: 240, JenisNaskah: 155, Sifat: 100,
+  KodeUnit: 115, KodeKlasifikasi: 115, TanggalNaskah: 120, Perihal: 320,
+  TujuanYth: 220, DariJabatan: 200, Lampiran: 130, DelegasiMode: 105,
+  PenandatanganJabatan: 210, PenandatanganNama: 200, PenandatanganNIP: 165,
+  SumberModul: 125, SumberRefID: 145, PayloadJSON: 220, DraftDocID: 150,
+  DraftDocURL: 220, FinalSrikandiURL: 220, StatusNaskah: 135, CreatedBy: 145, CreatedAt: 155
 };
 
 var _SIKAP_FMT_PLAIN_TEXT = {
@@ -992,7 +1008,8 @@ var _SIKAP_FMT_PLAIN_TEXT = {
   UkuranSepatu: true, KodeBarang: true, NUP: true, RowID: true, RecordID: true,
   KodePelatihan: true, AsetID: true, PenghapusanID: true, EvidenceID: true,
   PaketID: true, NomorKontrak: true, NomorBAST: true,
-  Bulan: true, KodeKegiatan: true, KodeRO: true, ParentKode: true
+  Bulan: true, KodeKegiatan: true, KodeRO: true, ParentKode: true,
+  NaskahID: true, NomorNaskah: true, PenandatanganNIP: true, SumberRefID: true, DraftDocID: true
 };
 
 var _SIKAP_FMT_ISO_DATES = {
@@ -1000,11 +1017,11 @@ var _SIKAP_FMT_ISO_DATES = {
   TanggalPerolehan: true, TanggalVerifikasi: true, TglPajakTahunan: true,
   TglStnkLimaTahunan: true, TanggalSuratUsulan: true, TanggalSuratPersetujuan: true, TanggalSK: true,
   TglKontrak: true, TglMulai: true, TglSelesaiKontrak: true, TglTargetBAST: true, TglBAST: true,
-  TanggalCutOff: true
+  TanggalCutOff: true, TanggalNaskah: true
 };
 
 var _SIKAP_FMT_TIMESTAMPS = {
-  UpdatedAt: true, Timestamp: true, UploadedAt: true, VoidedAt: true
+  UpdatedAt: true, Timestamp: true, UploadedAt: true, VoidedAt: true, CreatedAt: true
 };
 
 var _SIKAP_FMT_CENTER = {
@@ -1014,14 +1031,18 @@ var _SIKAP_FMT_CENTER = {
   StatusPenempatan: true, UkuranBaju: true, UkuranSepatu: true,
   SumberSinkronisasi: true, StatusKelengkapanTU: true, UpdatedAt: true,
   TahapPekerjaan: true, SumberDana: true, AdendumKe: true,
-  TglKontrak: true, TglMulai: true, TglSelesaiKontrak: true, TglTargetBAST: true, TglBAST: true
+  TglKontrak: true, TglMulai: true, TglSelesaiKontrak: true, TglTargetBAST: true, TglBAST: true,
+  NaskahID: true, NomorUrut: true, JenisNaskah: true, Sifat: true, KodeUnit: true,
+  KodeKlasifikasi: true, TanggalNaskah: true, DelegasiMode: true, PenandatanganNIP: true,
+  SumberModul: true, StatusNaskah: true
 };
 
 var _SIKAP_FMT_WRAP = {
   CatatanTambahan: true, CatatanDisparitas: true, JabatanLengkap: true,
   Keterangan: true, VoidReason: true, Catatan: true,
   NamaPaket: true, KendalaKeterangan: true,
-  NamaUraian: true, CatatanRevisiPagu: true
+  NamaUraian: true, CatatanRevisiPagu: true,
+  Perihal: true, TujuanYth: true, DariJabatan: true
 };
 
 function _formatSikapIsoDate(val) {

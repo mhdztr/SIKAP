@@ -24,7 +24,8 @@ var SHEET_TU = {
   MASTER_LOKASI_UPT: 'Master_Lokasi_UPT',
   MASTER_BMN_KATEGORI: 'Master_BMN_Kategori',
   MASTER_PAKET: 'Master_Paket',
-  EVIDENCE: 'TX_Evidence'
+  EVIDENCE: 'TX_Evidence',
+  NASKAH_DINAS: 'TX_TU_NaskahDinas'
 };
 
 var SHEET_TX = SHEET_TU;
