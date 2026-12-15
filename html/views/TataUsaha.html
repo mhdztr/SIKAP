@@ -3767,7 +3767,7 @@
               </div>
               <div class="form-grp">
                 <label for="bmn-form-tgl-stnk">Jatuh Tempo STNK 5 Tahunan<span id="bmn-stnk-flag-stnk"></span></label>
-                <input type="date" id="bmn-form-tgl-stnk" oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk')" onchange="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk')">
+                <input type="date" id="bmn-form-tgl-stnk" oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk'); _stnkOnStnk5Change('form');" onchange="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk'); _stnkOnStnk5Change('form');">
               </div>
             </div>
 
@@ -4738,11 +4738,11 @@
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
             <div class="form-grp">
               <label for="simanpoa-qs-tgl-pajak">Jatuh Tempo Pajak Tahunan <span style="color:var(--n-crit)">*</span><span id="simanpoa-qs-flag-pajak"></span></label>
-              <input type="date" id="simanpoa-qs-tgl-pajak" required oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')" onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')">
+              <input type="date" id="simanpoa-qs-tgl-pajak" oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')" onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')">
             </div>
             <div class="form-grp">
               <label for="simanpoa-qs-tgl-stnk">Jatuh Tempo STNK 5 Tahunan<span id="simanpoa-qs-flag-stnk"></span></label>
-              <input type="date" id="simanpoa-qs-tgl-stnk" oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk')" onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk')">
+              <input type="date" id="simanpoa-qs-tgl-stnk" oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');" onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');">
             </div>
           </div>
 

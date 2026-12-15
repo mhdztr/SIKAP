@@ -310,3 +310,51 @@ test('5. admin_saveStnkNotifConfig validates emails & manages 07:00 WIB trigger 
   assert.equal(disabled.data.triggerActive, false);
   assert.equal(sb.triggers.length, 0);
 });
+
+test('6. Pajak tahunan otomatis diturunkan dari tanggal & bulan STNK 5 tahunan', () => {
+  const sb = createStnkSandbox([
+    {
+      RowID: 'R10', Status: 'ACTIVE', StatusAset: 'AKTIF', AsetID: 'AST-10',
+      KodeBarang: '3020102003', KodeKategori: 'KAT-KENDARAAN', NamaBarang: 'Mobil Dinas Hilux',
+      NoPolisi: 'B 5594 TJC', LokasiDetailRuangan: 'Pool Dit. POA',
+      TglPajakTahunan: '', TglStnkLimaTahunan: '2031-11-01'
+    }
+  ]);
+
+  // Hari ini 2026-12-15 -> anniversary berikutnya dengan tanggal & bulan sama (01 Nov) adalah 2027-11-01
+  const todayMid = new Date(2026, 11, 15).getTime();
+  const derived = sb.vm._bmnDeriveAnnualPajakDueDate('2031-11-01', todayMid);
+  assert.equal(derived, '2027-11-01');
+
+  // Jika hari ini sudah lewat 2027-11-01 (mis. 2027-12-01) -> otomatis geser ke 2028-11-01
+  const nextCycleMid = new Date(2027, 11, 1).getTime();
+  assert.equal(sb.vm._bmnDeriveAnnualPajakDueDate('2031-11-01', nextCycleMid), '2028-11-01');
+
+  // Jika tahun sudah melampaui STNK 5 tahunan -> cap di 2031-11-01
+  const nearEndMid = new Date(2031, 9, 1).getTime();
+  assert.equal(sb.vm._bmnDeriveAnnualPajakDueDate('2031-11-01', nearEndMid), '2031-11-01');
+
+  // _bmnComputeStnkStatus saat TglPajakTahunan kosong harus mengisi tglPajak dari TglStnkLimaTahunan
+  const st = sb.vm._bmnComputeStnkStatus('', '2031-11-01', 'B 5594 TJC', 'Mobil Dinas Hilux');
+  assert.equal(st.hasStnkData, true);
+  assert.equal(st.pajakDerivedFromStnk, true);
+  assert.match(st.tglPajak, /^\d{4}-11-01$/);
+
+  // Bila hari/bulan STNK 5 tahunan jatuh tempo dalam H-5 (tahun 5 tahunan di masa depan),
+  // pajak tahunan otomatis ikut terjaring sebagai due alert
+  const fiveDaysFromNow = addDaysYmd(5); // YYYY-MM-DD
+  const parts = fiveDaysFromNow.split('-');
+  const futureFiveYr = `${parseInt(parts[0], 10) + 4}-${parts[1]}-${parts[2]}`;
+  const sbDue = createStnkSandbox([
+    {
+      RowID: 'R11', Status: 'ACTIVE', StatusAset: 'AKTIF', AsetID: 'AST-11',
+      KodeBarang: '3020102003', KodeKategori: 'KAT-KENDARAAN', NamaBarang: 'Motor Dinas',
+      NoPolisi: 'B 1111 POA', LokasiDetailRuangan: 'Pool',
+      TglPajakTahunan: '', TglStnkLimaTahunan: futureFiveYr
+    }
+  ]);
+  const dueList = sbDue.vm._bmnCollectDueStnkVehicles(7, 30);
+  assert.equal(dueList.length, 1);
+  assert.equal(dueList[0].tglPajakTahunan, fiveDaysFromNow);
+  assert.equal(dueList[0].daysToPajak, 5);
+});

@@ -429,7 +429,7 @@ function bmn_getAsetList(token, params) {
         keterangan:          String(r['Keterangan'] || ''),
         kodeAkunNeraca:      String(r['KodeAkunNeraca'] || (capClass === 'REGULER' ? '132111' : '132111')),
         noPolisi:            noPol,
-        tglPajakTahunan:     tglPjk,
+        tglPajakTahunan:     (stnkInfo && stnkInfo.tglPajak) ? stnkInfo.tglPajak : tglPjk,
         tglStnkLimaTahunan:  tglStnk,
         fotoStnkEvidenceId:  String(r['FotoStnkEvidenceID'] || ''),
         noDokumenSumber:     String(r['NoDokumenSumber'] || ''),
@@ -854,6 +854,13 @@ function bmn_submitAset(token, params) {
         ? _bmnClassifyCapitalization(npInput, params.kodeAkunNeraca, params.kategoriPencatatan)
         : (params.kategoriPencatatan || 'BUKU');
 
+      var tglStnkSubmit = _bmnNormDateYmd(params.tglStnkLimaTahunan);
+      var tglPajakSubmit = _bmnNormDateYmd(params.tglPajakTahunan);
+      if ((!tglPajakSubmit || tglPajakSubmit === tglStnkSubmit) && tglStnkSubmit) {
+        var derivedSubmitPajak = _bmnDeriveAnnualPajakDueDate(tglStnkSubmit, now);
+        if (derivedSubmitPajak) tglPajakSubmit = derivedSubmitPajak;
+      }
+
       var newRow = [
         newRowId,
         _BMN_DIVISI_ID,
@@ -891,8 +898,8 @@ function bmn_submitAset(token, params) {
         params.keterangan ? String(params.keterangan).trim() : '',
         params.kodeAkunNeraca ? String(params.kodeAkunNeraca).trim() : '132111',
         params.noPolisi ? String(params.noPolisi).trim().toUpperCase() : '',
-        params.tglPajakTahunan ? String(params.tglPajakTahunan).trim() : '',
-        params.tglStnkLimaTahunan ? String(params.tglStnkLimaTahunan).trim() : '',
+        tglPajakSubmit,
+        tglStnkSubmit,
         fotoStnkEvidenceId,
         params.noDokumenSumber ? String(params.noDokumenSumber).trim() : '',
         params.stnkVerified ? String(params.stnkVerified).trim() : 'YA'
@@ -2197,7 +2204,9 @@ function bmn_getSaktiWorkspace(token, params) {
           nilaiBuku: parseFloat(ar['NilaiBuku']) || 0,
           kondisi: String(ar['Kondisi'] || 'BAIK'),
           statusAset: String(ar['StatusAset'] || 'AKTIF'),
-          tglPajakTahunan: tPjk,
+          tglPajakTahunan: (stnkInfo && stnkInfo.tglPajak) ? stnkInfo.tglPajak : tPjk,
+          tglPajakAsli: tPjk,
+          pajakDerivedFromStnk: !!(stnkInfo && stnkInfo.pajakDerivedFromStnk),
           tglStnkLimaTahunan: tStnk,
           fotoEvidenceId: String(ar['FotoEvidenceID'] || ''),
           fotoStnkEvidenceId: String(ar['FotoStnkEvidenceID'] || ''),
@@ -3292,8 +3301,13 @@ function _bmnResolveEffectiveAnnualPajak(tglPajakStr, tglStnkStr, todayMidnight)
   // Jika ada STNK 5 tahunan, turunan rolling adalah sumber kebenaran untuk
   // jatuh tempo pajak tahunan (hari/bulan sama, update otomatis tiap tahun).
   if (derived) {
+    // Jika pajak tahunan kosong atau sama persis dengan tanggal 5 tahunan,
+    // turunkan otomatis dari tanggal & bulan STNK 5 tahunan.
+    if (!pajakNorm || pajakNorm === stnkNorm) {
+      return { effective: derived, derived: derived, source: 'DERIVED_FROM_STNK_5TAHUN' };
+    }
     // Jika nilai eksplisit sudah sama dengan derived, tandai sebagai eksplisit-yang-sesuai.
-    if (!isNaN(pajakMid) && pajakNorm === derived) {
+    if (pajakNorm === derived) {
       return { effective: derived, derived: derived, source: 'EXPLICIT_MATCH' };
     }
     // JANGAN sembunyikan overdue nyata: bila pajak eksplisit sudah lewat
@@ -3307,6 +3321,10 @@ function _bmnResolveEffectiveAnnualPajak(tglPajakStr, tglStnkStr, todayMidnight)
       if (derivedMid > todayMid) {
         return { effective: pajakNorm, derived: derived, source: 'EXPLICIT_OVERDUE' };
       }
+    }
+    // Jika pajak tahunan eksplisit masih aktif (>= hari ini), hormati tanggal tersebut.
+    if (!isNaN(pajakMid)) {
+      return { effective: pajakNorm, derived: derived, source: 'EXPLICIT' };
     }
     return { effective: derived, derived: derived, source: 'DERIVED_FROM_STNK_5TAHUN' };
   }
@@ -3351,7 +3369,7 @@ function _bmnCollectDueStnkVehicles(leadPajak, leadStnk) {
       namaBarang: nmBrg || '-',
       merekTipe: String(r['MerekTipe'] || ''),
       lokasi: String(r['LokasiDetailRuangan'] || r['LokasiID'] || '-'),
-      tglPajakTahunan: tglPjk || '-',
+      tglPajakTahunan: (stnkInfo && stnkInfo.tglPajak) ? stnkInfo.tglPajak : (tglPjk || '-'),
       tglStnkLimaTahunan: tglStnk || '-',
       daysToPajak: stnkInfo.daysToPajak,
       daysToStnk: stnkInfo.daysToStnk,

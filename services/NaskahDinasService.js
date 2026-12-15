@@ -799,6 +799,11 @@ function nd_getSourcePrefill(token, sourceModule, refId) {
         }
       }
       if (!aset) return { success: false, error: 'Data aset BMN tidak ditemukan.' };
+      var _ndTglStnk = _formatPatraIsoDate(aset['TglStnkLimaTahunan']);
+      var _ndTglPajak = _formatPatraIsoDate(aset['TglPajakTahunan']);
+      if (!_ndTglPajak && _ndTglStnk && typeof _bmnDeriveAnnualPajakDueDate === 'function') {
+        _ndTglPajak = _bmnDeriveAnnualPajakDueDate(_ndTglStnk);
+      }
       return {
         success: true,
         data: {
@@ -814,8 +819,8 @@ function nd_getSourcePrefill(token, sourceModule, refId) {
           lokasiId: String(aset['LokasiID'] || ''),
           lokasiDetail: String(aset['LokasiDetailRuangan'] || ''),
           noPolisi: String(aset['NoPolisi'] || ''),
-          tglPajakTahunan: _formatPatraIsoDate(aset['TglPajakTahunan']),
-          tglStnkLimaTahunan: _formatPatraIsoDate(aset['TglStnkLimaTahunan'])
+          tglPajakTahunan: _ndTglPajak,
+          tglStnkLimaTahunan: _ndTglStnk
         }
       };
     }

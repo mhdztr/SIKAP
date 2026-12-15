@@ -10986,8 +10986,10 @@
       var isKend = _bmnIsVehicleAsset(a.kodeBarang, a.kodeKategori, a.namaBarang);
       if (seksiKnd) seksiKnd.style.display = isKend ? 'block' : 'none';
       (document.getElementById('bmn-form-nopol') || {}).value = a.noPolisi || '';
-      (document.getElementById('bmn-form-tgl-pajak') || {}).value = a.tglPajakTahunan || '';
-      (document.getElementById('bmn-form-tgl-stnk') || {}).value = a.tglStnkLimaTahunan || '';
+      var _editStnk5 = a.tglStnkLimaTahunan || '';
+      var _editPajak1 = a.tglPajakTahunan || (_editStnk5 ? _stnkDeriveAnnualPajakDueDate(_editStnk5) : '');
+      (document.getElementById('bmn-form-tgl-pajak') || {}).value = _editPajak1;
+      (document.getElementById('bmn-form-tgl-stnk') || {}).value = _editStnk5;
       (document.getElementById('bmn-form-stnk-verified') || {}).checked = (a.stnkVerified === 'YA');
       (document.getElementById('bmn-form-foto-stnk-evidence-id') || {}).value = a.fotoStnkEvidenceId || '';
 
@@ -11572,11 +11574,6 @@
 
     if (elAlasan) elAlasan.value = 'RUSAK_BERAT';
     if (elNoSurat) elNoSurat.value = '';
-    if (elTglSurat) elTglSurat.value = '';
-    if (elLinkSurat) elLinkSurat.value = '';
-    if (elKet) elKet.value = '';
-    if (elSearch) elSearch.value = '';
-
     _bmnUpdateHpsSelectionTotals();
 
     var tbody = document.getElementById('bmn-hps-eligible-tbody');
@@ -12509,11 +12506,27 @@
     if (fl) {
       if (mode === 'ok') {
         fl.innerHTML = '<span class="stnk-field-flag is-ok">Terbaca OCR</span>';
+      } else if (mode === 'auto') {
+        fl.innerHTML = '<span class="stnk-field-flag is-ok">Otomatis dari STNK 5 Thn</span>';
       } else if (mode === 'miss') {
         fl.innerHTML = '<span class="stnk-field-flag is-miss">Tidak terbaca — isi manual</span>';
       } else {
         fl.innerHTML = '';
       }
+    }
+  }
+
+  function _stnkOnStnk5Change(ctx) {
+    var cfg = _stnkGetCtxConfig(ctx);
+    var stnkEl = document.getElementById(cfg.tglStnkId);
+    var pajakEl = document.getElementById(cfg.tglPajakId);
+    if (!stnkEl || !pajakEl) return;
+    var stnkVal = String(stnkEl.value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(stnkVal)) return;
+    var derived = _stnkDeriveAnnualPajakDueDate(stnkVal);
+    if (derived) {
+      pajakEl.value = derived;
+      _stnkSetFieldFlag(cfg.tglPajakId, cfg.flagPajakId, 'auto');
     }
   }
 
@@ -13452,9 +13465,17 @@
       if (!firstMissingEl && nopolEl) firstMissingEl = nopolEl;
     }
 
+    if (!parsed.tglPajakTahunan && parsed.tglStnkLimaTahunan) {
+      var _autoPajak = _stnkDeriveAnnualPajakDueDate(parsed.tglStnkLimaTahunan);
+      if (_autoPajak) {
+        parsed.tglPajakTahunan = _autoPajak;
+        parsed.tglPajakTahunanDerivedFromStnk = true;
+      }
+    }
+
     if (parsed.tglPajakTahunan) {
       if (pajakEl) pajakEl.value = parsed.tglPajakTahunan;
-      _stnkSetFieldFlag(cfg.tglPajakId, cfg.flagPajakId, 'ok');
+      _stnkSetFieldFlag(cfg.tglPajakId, cfg.flagPajakId, parsed.tglPajakTahunanDerivedFromStnk ? 'auto' : 'ok');
     } else {
       _stnkSetFieldFlag(cfg.tglPajakId, cfg.flagPajakId, 'miss');
       missingFields.push('Jatuh Tempo Pajak Tahunan');
@@ -13500,15 +13521,14 @@
     }
 
     // Info: pajak tahunan diturunkan otomatis dari STNK 5 tahunan (hari/bulan sama)
-    if (parsed.tglPajakTahunanDerivedFromStnk && missingBox) {
-      missingBox.classList.remove('n-hidden');
-      var derivedNote =
+    var derivedNote = '';
+    if (parsed.tglPajakTahunanDerivedFromStnk) {
+      derivedNote =
         '<div style="margin-top:6px; padding:8px 10px; border-radius:8px; background:#ecfeff; border:1px solid #a5f3fc; color:#155e75;">' +
         '<strong>Pajak tahunan diisi otomatis</strong> dari tanggal STNK 5 tahunan (' + _esc(parsed.tglStnkLimaTahunan || '-') + '): ' +
         'hari/bulan sama, jatuh tempo tahunan berikutnya = <span class="tnum" style="font-weight:700;">' + _esc(parsed.tglPajakTahunan) + '</span>. ' +
         'Sistem akan menggeser jatuh tempo pajak tahunan ini otomatis tiap tahun sampai batas 5 tahunan.' +
         '</div>';
-      missingBox.innerHTML = (missingBox.innerHTML || '') + derivedNote;
     }
 
     if (missingFields.length > 0 && missingBox) {
@@ -13516,7 +13536,11 @@
       var listHtml = missingFields.map(function (f) { return '<li>' + _esc(f) + '</li>'; }).join('');
       missingBox.innerHTML =
         '<strong>Bagian STNK yang gagal terbaca OCR — mohon isi manual pada kolom bertanda kuning:</strong>' +
-        '<ul style="margin:4px 0 0 18px; padding:0;">' + listHtml + '</ul>';
+        '<ul style="margin:4px 0 0 18px; padding:0;">' + listHtml + '</ul>' +
+        derivedNote;
+    } else if (derivedNote && missingBox) {
+      missingBox.classList.remove('n-hidden');
+      missingBox.innerHTML = derivedNote;
     } else if (missingBox) {
       missingBox.classList.add('n-hidden');
       missingBox.innerHTML = '';
@@ -14152,7 +14176,7 @@
         '<div>' + _esc(v.lokasiId) + '</div>' +
         '<div style="font-size:0.75rem; color:var(--n-text-muted);">' + _esc(v.lokasiDetailRuangan || '—') + '</div>' +
         '</td>' +
-        '<td class="tnum">' + (v.tglPajakTahunan || '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
+        '<td class="tnum">' + (v.tglPajakTahunan ? (_esc(v.tglPajakTahunan) + (v.pajakDerivedFromStnk ? '<div style="font-size:0.7rem;color:var(--n-text-muted);">Otomatis 5 Thn</div>' : '')) : '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
         '<td class="tnum">' + (v.tglStnkLimaTahunan || '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
         '<td><span class="badge" style="' + badgeStyle + '">' + badgeText + '</span></td>' +
         '<td>' + stnkDocLink + '</td>' +
@@ -14293,8 +14317,10 @@
 
     (document.getElementById('simanpoa-qs-aset-id') || {}).value = asetId;
     (document.getElementById('simanpoa-qs-nopol') || {}).value = target ? (target.noPolisi || '') : '';
-    (document.getElementById('simanpoa-qs-tgl-pajak') || {}).value = target ? (target.tglPajakTahunan || '') : '';
-    (document.getElementById('simanpoa-qs-tgl-stnk') || {}).value = target ? (target.tglStnkLimaTahunan || '') : '';
+    var _qsStnk5 = target ? (target.tglStnkLimaTahunan || '') : '';
+    var _qsPajak1 = (target && target.tglPajakTahunan) ? target.tglPajakTahunan : (_qsStnk5 ? _stnkDeriveAnnualPajakDueDate(_qsStnk5) : '');
+    (document.getElementById('simanpoa-qs-tgl-pajak') || {}).value = _qsPajak1;
+    (document.getElementById('simanpoa-qs-tgl-stnk') || {}).value = _qsStnk5;
     (document.getElementById('simanpoa-qs-file-stnk') || {}).value = '';
 
     var subEl = document.getElementById('simanpoa-quick-stnk-sub');
@@ -14327,11 +14353,14 @@
     var noPol = ((document.getElementById('simanpoa-qs-nopol') || {}).value || '').trim().toUpperCase();
     var tglPajak = (document.getElementById('simanpoa-qs-tgl-pajak') || {}).value || '';
     var tglStnk = (document.getElementById('simanpoa-qs-tgl-stnk') || {}).value || '';
+    if (!tglPajak && tglStnk) {
+      tglPajak = _stnkDeriveAnnualPajakDueDate(tglStnk);
+    }
     var btn = document.getElementById('simanpoa-btn-save-quick-stnk');
     var curYr = new Date().getFullYear();
 
-    if (!asetId || !noPol || !tglPajak) {
-      _msg('simanpoa-quick-stnk-msg', 'error', 'Nomor polisi dan tanggal jatuh tempo pajak tahunan wajib diisi.');
+    if (!asetId || !noPol || (!tglPajak && !tglStnk)) {
+      _msg('simanpoa-quick-stnk-msg', 'error', 'Nomor polisi dan tanggal jatuh tempo pajak tahunan atau STNK 5 tahunan wajib diisi.');
       return;
     }
     if (!/^[A-Z]{1,2}\s?\d{1,4}\s?[A-Z]{0,3}$/.test(noPol) || !/\d/.test(noPol)) {
