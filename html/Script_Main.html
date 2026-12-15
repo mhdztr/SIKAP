@@ -11135,11 +11135,18 @@
         _msg(msgElId, 'error', 'Format Nomor Polisi tidak valid (contoh yang benar: B 1042 PQA).');
         return;
       }
-      if (!tglPajak || !_bmnValidateSaneDate(tglPajak, 2000, curYr + 6)) {
-        _msg(msgElId, 'error', 'Tanggal Jatuh Tempo Pajak Tahunan wajib diisi dengan tahun wajar (2000 s/d ' + (curYr + 6) + ').');
+      // Pajak tahunan boleh dikosongkan jika STNK 5 tahunan diisi:
+      // sistem akan menurunkan jatuh tempo tahunan otomatis (hari/bulan sama,
+      // rolling tiap tahun, capped di STNK 5 tahunan).
+      if (tglPajak && !_bmnValidateSaneDate(tglPajak, 2000, curYr + 10)) {
+        _msg(msgElId, 'error', 'Tanggal Jatuh Tempo Pajak Tahunan tidak berada pada rentang tahun wajar.');
         return;
       }
-      if (tglStnk && !_bmnValidateSaneDate(tglStnk, 2000, curYr + 10)) {
+      if (!tglPajak && !tglStnk) {
+        _msg(msgElId, 'error', 'Isi Tanggal Jatuh Tempo Pajak Tahunan, atau isi Tanggal STNK 5 Tahunan agar pajak tahunan dihitung otomatis.');
+        return;
+      }
+      if (tglStnk && !_bmnValidateSaneDate(tglStnk, 2000, curYr + 15)) {
         _msg(msgElId, 'error', 'Tanggal Jatuh Tempo STNK 5 Tahunan tidak berada pada rentang tahun wajar.');
         return;
       }
@@ -13194,6 +13201,48 @@
     };
   }
 
+  function _stnkLastDayOfMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  /**
+   * Turunkan jatuh tempo pajak tahunan (rolling, anniversary berikutnya)
+   * dari tanggal STNK 5 tahunan. Hari/bulan mengikuti STNK 5 tahunan;
+   * tahun diputar maju setiap tahun. Cap = tanggal STNK 5 tahunan.
+   * Contoh: STNK 5 th 2031-11-01, hari ini 2026-12-15 => 2027-11-01.
+   */
+  function _stnkDeriveAnnualPajakDueDate(tglStnkStr) {
+    var m = String(tglStnkStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var sYear = parseInt(m[1], 10);
+    var sMonth = parseInt(m[2], 10);
+    var sDay = parseInt(m[3], 10);
+    if (!sYear || !sMonth || !sDay) return '';
+
+    var now = new Date();
+    var todayY = now.getFullYear();
+    var todayM = now.getMonth() + 1;
+    var todayD = now.getDate();
+    var todayMid = new Date(todayY, todayM - 1, todayD).getTime();
+
+    var candDay = Math.min(sDay, _stnkLastDayOfMonth(todayY, sMonth));
+    var candMid = new Date(todayY, sMonth - 1, candDay).getTime();
+    if (candMid < todayMid) {
+      var nextY = todayY + 1;
+      candDay = Math.min(sDay, _stnkLastDayOfMonth(nextY, sMonth));
+      candMid = new Date(nextY, sMonth - 1, candDay).getTime();
+    }
+
+    var stnkMid = new Date(sYear, sMonth - 1, sDay).getTime();
+    if (candMid > stnkMid) candMid = stnkMid;
+
+    var d = new Date(candMid);
+    var yy = d.getFullYear();
+    var mm = d.getMonth() + 1;
+    var dd = d.getDate();
+    return yy + '-' + (mm < 10 ? '0' + mm : mm) + '-' + (dd < 10 ? '0' + dd : dd);
+  }
+
   function _stnkMergeParsed(a, b) {
     if (!a) return b;
     if (!b) return a;
@@ -13221,6 +13270,19 @@
       totalPajakRp: a.totalPajakRp || b.totalPajakRp || '',
       rawText: ((a.rawText || '').length >= (b.rawText || '').length) ? a.rawText : b.rawText
     };
+
+    // Aturan bisnis: tanggal pajak 5 tahunan (STNK) punya hari/bulan yang sama
+    // dengan pajak tahunan. Jika OCR hanya menemukan tanggal 5 tahunan (mis. scan
+    // STNK saja), turunkan jatuh tempo pajak tahunan otomatis (anniversary
+    // berikutnya, rolling tiap tahun, cap di tanggal 5 tahunan).
+    if (!merged.tglPajakTahunan && merged.tglStnkLimaTahunan) {
+      var derivedAnnual = _stnkDeriveAnnualPajakDueDate(merged.tglStnkLimaTahunan);
+      if (derivedAnnual) {
+        merged.tglPajakTahunan = derivedAnnual;
+        merged.tglPajakTahunanDerivedFromStnk = true;
+      }
+    }
+
     var score = 0;
     if (merged.noPolisi) score += 40;
     if (merged.tglPajakTahunan) score += 35;
@@ -13435,6 +13497,18 @@
         badgeEl.textContent = 'Tidak Terbaca (0%) — Isi Manual';
         if (checkEl) checkEl.checked = false;
       }
+    }
+
+    // Info: pajak tahunan diturunkan otomatis dari STNK 5 tahunan (hari/bulan sama)
+    if (parsed.tglPajakTahunanDerivedFromStnk && missingBox) {
+      missingBox.classList.remove('n-hidden');
+      var derivedNote =
+        '<div style="margin-top:6px; padding:8px 10px; border-radius:8px; background:#ecfeff; border:1px solid #a5f3fc; color:#155e75;">' +
+        '<strong>Pajak tahunan diisi otomatis</strong> dari tanggal STNK 5 tahunan (' + _esc(parsed.tglStnkLimaTahunan || '-') + '): ' +
+        'hari/bulan sama, jatuh tempo tahunan berikutnya = <span class="tnum" style="font-weight:700;">' + _esc(parsed.tglPajakTahunan) + '</span>. ' +
+        'Sistem akan menggeser jatuh tempo pajak tahunan ini otomatis tiap tahun sampai batas 5 tahunan.' +
+        '</div>';
+      missingBox.innerHTML = (missingBox.innerHTML || '') + derivedNote;
     }
 
     if (missingFields.length > 0 && missingBox) {

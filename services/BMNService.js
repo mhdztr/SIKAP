@@ -1786,19 +1786,27 @@ function _bmnComputeStnkStatus(tglPajakStr, tglStnkStr, noPolisi, namaBarang) {
   var todayIso = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
   var msPerDay = 24 * 60 * 60 * 1000;
 
+  // Normalisasi & turunkan pajak tahunan efektif (rolling anniversary)
+  // dari TglStnkLimaTahunan bila pajak tahunan kosong/lewat. Ini memastikan
+  // "1 Nov 2031 (5 tahunan) => 1 Nov 2027/2028/... (tahunan)" ikut bergeser
+  // otomatis tiap tahun tanpa edit manual.
+  var stnkNorm = _bmnNormDateYmd(tglStnkStr);
+  var pajakResolved = _bmnResolveEffectiveAnnualPajak(tglPajakStr, stnkNorm, todayMidnight);
+  var tglPajakEff = pajakResolved.effective || _bmnNormDateYmd(tglPajakStr);
+
   var daysPajak = null;
   var daysStnk  = null;
 
-  if (tglPajakStr) {
-    var dP = new Date(tglPajakStr);
+  if (tglPajakEff) {
+    var dP = new Date(tglPajakEff);
     if (!isNaN(dP.getTime())) {
       var pMidnight = new Date(dP.getFullYear(), dP.getMonth(), dP.getDate()).getTime();
       daysPajak = Math.round((pMidnight - todayMidnight) / msPerDay);
     }
   }
 
-  if (tglStnkStr) {
-    var dS = new Date(tglStnkStr);
+  if (stnkNorm) {
+    var dS = new Date(stnkNorm);
     if (!isNaN(dS.getTime())) {
       var sMidnight = new Date(dS.getFullYear(), dS.getMonth(), dS.getDate()).getTime();
       daysStnk = Math.round((sMidnight - todayMidnight) / msPerDay);
@@ -1808,8 +1816,10 @@ function _bmnComputeStnkStatus(tglPajakStr, tglStnkStr, noPolisi, namaBarang) {
   if (daysPajak === null && daysStnk === null) {
     return {
       hasStnkData: false,
-      tglPajak: '',
-      tglStnk: '',
+      tglPajak: tglPajakEff || '',
+      tglPajakAsli: _bmnNormDateYmd(tglPajakStr) || '',
+      tglPajakDerived: pajakResolved.derived || '',
+      tglStnk: stnkNorm || '',
       daysToPajak: null,
       daysToStnk: null,
       minDays: null,
@@ -1837,7 +1847,7 @@ function _bmnComputeStnkStatus(tglPajakStr, tglStnkStr, noPolisi, namaBarang) {
   var jenisTindakan = isStnkRenewal
     ? 'Pembayaran Pajak & Penggantian STNK 5 Tahunan Baru'
     : 'Pembayaran Pajak STNK Tahunan';
-  var targetTgl = isStnkRenewal ? (tglStnkStr || tglPajakStr) : (tglPajakStr || tglStnkStr);
+  var targetTgl = isStnkRenewal ? (stnkNorm || tglPajakEff) : (tglPajakEff || stnkNorm);
 
   var statusReminder = 'AMAN';
   var milestoneStage = 'AMAN';
@@ -1900,8 +1910,11 @@ function _bmnComputeStnkStatus(tglPajakStr, tglStnkStr, noPolisi, namaBarang) {
 
   return {
     hasStnkData: true,
-    tglPajak: tglPajakStr || '',
-    tglStnk: tglStnkStr || '',
+    tglPajak: tglPajakEff || '',
+    tglPajakAsli: _bmnNormDateYmd(tglPajakStr) || '',
+    tglPajakDerived: pajakResolved.derived || '',
+    pajakDerivedFromStnk: pajakResolved.source === 'DERIVED_FROM_STNK_5TAHUN',
+    tglStnk: stnkNorm || '',
     daysToPajak: daysPajak,
     daysToStnk: daysStnk,
     minDays: minDays,
@@ -3020,24 +3033,47 @@ function bmn_updateStnkKendaraan(token, payload) {
     if (!payload || !payload.asetId) {
       throw new Error('AsetID kendaraan wajib diisi.');
     }
-    if (!payload.noPolisi || !payload.tglPajakTahunan) {
-      throw new Error('Nomor Polisi dan Tanggal Jatuh Tempo Pajak Tahunan wajib diisi.');
+    var nopolClean = String(payload.noPolisi || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!payload.noPolisi) {
+      throw new Error('Nomor Polisi wajib diisi.');
     }
-    var nopolClean = String(payload.noPolisi).trim().toUpperCase().replace(/\s+/g, ' ');
     if (!/^[A-Z]{1,2}\s?\d{1,4}\s?[A-Z]{0,3}$/.test(nopolClean) || !/\d/.test(nopolClean)) {
       throw new Error('Format Nomor Polisi tidak valid (contoh yang benar: B 1042 PQA).');
     }
-    var pYr = parseInt(String(payload.tglPajakTahunan).substring(0, 4), 10);
+
     var curYrStnk = new Date().getFullYear();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(payload.tglPajakTahunan)) || pYr < 2000 || pYr > curYrStnk + 6) {
+    var tglPajakInput = _bmnNormDateYmd(payload.tglPajakTahunan);
+    var tglStnkInput = _bmnNormDateYmd(payload.tglStnkLimaTahunan);
+
+    // Jika pajak tahunan kosong tapi STNK 5 tahunan ada (mis. hasil scan STNK saja),
+    // turunkan jatuh tempo pajak tahunan otomatis dari hari/bulan STNK 5 tahunan
+    // (rolling anniversary tahunan, cap di tanggal 5 tahunan).
+    if (!tglPajakInput && tglStnkInput) {
+      var derivedPajak = _bmnDeriveAnnualPajakDueDate(tglStnkInput, new Date());
+      if (derivedPajak) {
+        tglPajakInput = derivedPajak;
+        payload._autoDerivedPajakTahunan = derivedPajak;
+      }
+    }
+
+    if (!tglPajakInput) {
+      throw new Error('Tanggal jatuh tempo pajak tahunan wajib diisi (atau isi tanggal STNK 5 tahunan agar pajak tahunan diturunkan otomatis).');
+    }
+
+    var pYr = parseInt(String(tglPajakInput).substring(0, 4), 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tglPajakInput)) || pYr < 2000 || pYr > curYrStnk + 10) {
       throw new Error('Tanggal jatuh tempo pajak tahunan tidak berada pada tahun yang wajar.');
     }
-    if (payload.tglStnkLimaTahunan) {
-      var sYr = parseInt(String(payload.tglStnkLimaTahunan).substring(0, 4), 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(payload.tglStnkLimaTahunan)) || sYr < 2000 || sYr > curYrStnk + 10) {
+    if (tglStnkInput) {
+      var sYr = parseInt(String(tglStnkInput).substring(0, 4), 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tglStnkInput)) || sYr < 2000 || sYr > curYrStnk + 15) {
         throw new Error('Tanggal jatuh tempo STNK 5 tahunan tidak berada pada tahun yang wajar.');
       }
     }
+
+    // Normalisasi nilai yang akan disimpan
+    payload.tglPajakTahunan = tglPajakInput;
+    payload.tglStnkLimaTahunan = tglStnkInput;
 
     var lock = LockService.getScriptLock();
     lock.waitLock(10000);
@@ -3098,12 +3134,22 @@ function bmn_updateStnkKendaraan(token, payload) {
         asetId: payload.asetId,
         noPolisi: payload.noPolisi,
         tglPajakTahunan: payload.tglPajakTahunan,
-        tglStnkLimaTahunan: payload.tglStnkLimaTahunan || ''
+        tglStnkLimaTahunan: payload.tglStnkLimaTahunan || '',
+        autoDerivedPajakTahunan: payload._autoDerivedPajakTahunan || ''
       });
 
+      var msg = 'Data pajak & STNK kendaraan ' + payload.noPolisi + ' berhasil diperbarui.';
+      if (payload._autoDerivedPajakTahunan) {
+        msg += ' Pajak tahunan otomatis diset ke ' + payload._autoDerivedPajakTahunan + ' (turunan dari STNK 5 tahunan; akan bergeser otomatis tiap tahun).';
+      }
       return {
         success: true,
-        message: 'Data pajak & STNK kendaraan ' + payload.noPolisi + ' berhasil diperbarui.'
+        message: msg,
+        data: {
+          tglPajakTahunan: payload.tglPajakTahunan,
+          tglStnkLimaTahunan: payload.tglStnkLimaTahunan || '',
+          autoDerivedPajakTahunan: payload._autoDerivedPajakTahunan || ''
+        }
       };
     } finally {
       lock.releaseLock();
@@ -3157,10 +3203,119 @@ function _bmnNormDateYmd(v) {
     return Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
   }
   var s = String(v).trim();
+  if (!s) return '';
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
-  var d = new Date(s);
-  if (isNaN(d.getTime())) return '';
-  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  var parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  return s;
+}
+
+function _bmnLastDayOfMonth(year, month) {
+  return new Date(year, month, 0).getDate();
+}
+
+/**
+ * Turunkan jatuh tempo pajak tahunan (rolling, anniversary berikutnya) dari
+ * tanggal STNK 5 tahunan. Hari/bulan mengikuti STNK 5 tahunan; tahun diputar
+ * maju setiap tahun. Batas atas = TglStnkLimaTahunan itu sendiri.
+ *
+ * Contoh: STNK 5 th 2031-11-01, hari ini 2026-12-15 => 2027-11-01.
+ * Setelah 2027-11-01 lewat => 2028-11-01, dst, sampai 2031-11-01.
+ */
+function _bmnDeriveAnnualPajakDueDate(tglStnkStr, todayMidnight) {
+  var stnkNorm = _bmnNormDateYmd(tglStnkStr);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(stnkNorm)) return '';
+  var sParts = stnkNorm.split('-');
+  var sYear = parseInt(sParts[0], 10);
+  var sMonth = parseInt(sParts[1], 10);
+  var sDay = parseInt(sParts[2], 10);
+  if (!sYear || !sMonth || !sDay) return '';
+
+  var baseToday = (typeof todayMidnight === 'number') ? new Date(todayMidnight) : new Date();
+  var todayY = baseToday.getFullYear();
+  var todayM = baseToday.getMonth() + 1;
+  var todayD = baseToday.getDate();
+  var todayMid = new Date(todayY, todayM - 1, todayD).getTime();
+
+  // Anniversary tahun ini (clamp tanggal bila bulan tujuan lebih pendek, mis 29 Feb)
+  var candDay = Math.min(sDay, _bmnLastDayOfMonth(todayY, sMonth));
+  var candMid = new Date(todayY, sMonth - 1, candDay).getTime();
+
+  // Jika anniversary tahun ini sudah lewat, geser ke tahun berikutnya.
+  if (candMid < todayMid) {
+    var nextY = todayY + 1;
+    candDay = Math.min(sDay, _bmnLastDayOfMonth(nextY, sMonth));
+    candMid = new Date(nextY, sMonth - 1, candDay).getTime();
+  }
+
+  // Cap di tanggal STNK 5 tahunan (pada saat perpanjangan 5 tahunan, due = tgl STNK itu sendiri)
+  var stnkMid = new Date(sYear, sMonth - 1, sDay).getTime();
+  if (candMid > stnkMid) {
+    candMid = stnkMid;
+  }
+
+  var d = new Date(candMid);
+  var y = d.getFullYear();
+  var m = d.getMonth() + 1;
+  var dd = d.getDate();
+  return y + '-' + (m < 10 ? '0' + m : m) + '-' + (dd < 10 ? '0' + dd : dd);
+}
+
+/**
+ * Tentukan tanggal jatuh tempo pajak tahunan yang dipakai sistem.
+ * Aturan bisnis (konfirmasi user): tanggal 5 tahunan (STNK) punya hari/bulan
+ * yang sama dengan pajak tahunan, dan pajak tahunan bergeser tiap tahun.
+ *
+ * Prioritas:
+ * - Jika TglStnkLimaTahunan ada: gunakan tanggal tahunan rolling yang
+ *   diturunkan dari hari/bulan STNK 5 tahunan (anniversary berikutnya,
+ *   cap di tanggal 5 tahunan). Ini sumber paling konsisten.
+ * - Jika STNK 5 tahunan tidak ada: pakai TglPajakTahunan eksplisit (apa adanya).
+ * Mengembalikan { effective, derived, source }.
+ */
+function _bmnResolveEffectiveAnnualPajak(tglPajakStr, tglStnkStr, todayMidnight) {
+  var pajakNorm = _bmnNormDateYmd(tglPajakStr);
+  var stnkNorm = _bmnNormDateYmd(tglStnkStr);
+  var baseToday = (typeof todayMidnight === 'number') ? new Date(todayMidnight) : new Date();
+  var todayMid = new Date(baseToday.getFullYear(), baseToday.getMonth(), baseToday.getDate()).getTime();
+
+  var pajakMid = NaN;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(pajakNorm)) {
+    var p = pajakNorm.split('-');
+    pajakMid = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10)).getTime();
+  }
+
+  var derived = _bmnDeriveAnnualPajakDueDate(stnkNorm, todayMidnight);
+
+  // Jika ada STNK 5 tahunan, turunan rolling adalah sumber kebenaran untuk
+  // jatuh tempo pajak tahunan (hari/bulan sama, update otomatis tiap tahun).
+  if (derived) {
+    // Jika nilai eksplisit sudah sama dengan derived, tandai sebagai eksplisit-yang-sesuai.
+    if (!isNaN(pajakMid) && pajakNorm === derived) {
+      return { effective: derived, derived: derived, source: 'EXPLICIT_MATCH' };
+    }
+    // JANGAN sembunyikan overdue nyata: bila pajak eksplisit sudah lewat
+    // sementara derived melompat ke siklus tahun depan, pertahankan tanggal
+    // eksplisit yang overdue agar warning tetap muncul.
+    if (!isNaN(pajakMid) && pajakMid < todayMid) {
+      var derivedMid = (function(){
+        var dp = derived.split('-');
+        return new Date(parseInt(dp[0],10), parseInt(dp[1],10)-1, parseInt(dp[2],10)).getTime();
+      })();
+      if (derivedMid > todayMid) {
+        return { effective: pajakNorm, derived: derived, source: 'EXPLICIT_OVERDUE' };
+      }
+    }
+    return { effective: derived, derived: derived, source: 'DERIVED_FROM_STNK_5TAHUN' };
+  }
+
+  // Tidak ada STNK 5 tahunan: pakai pajak eksplisit.
+  if (!isNaN(pajakMid)) {
+    return { effective: pajakNorm, derived: '', source: (pajakMid >= todayMid ? 'EXPLICIT' : 'EXPLICIT_STALE') };
+  }
+  return { effective: '', derived: '', source: 'NONE' };
 }
 
 function _bmnCollectDueStnkVehicles(leadPajak, leadStnk) {
