@@ -2,7 +2,7 @@
  * services/BMNService.js
  * Modul Tata Usaha: Manajemen Inventaris Barang Milik Negara (BMN) & Siklus Penghapusan Kemenkeu.
  *
- * Mengelola data di spreadsheet dedicated SIKAP_TU:
+ * Mengelola data di spreadsheet dedicated PATRA_TU:
  * - TX_BMN_Aset: Register fisik inventaris BMN per-item (Anti-Jebret: 1 baris = 1 unit fisik).
  * - TX_BMN_Penghapusan: Berkas usulan penghapusan bertingkat (Kemenkeu / DJKN / KPKNL).
  * - TX_BMN_Penghapusan_Detail: Item aset dalam berkas usulan.
@@ -174,7 +174,7 @@ var _BMN_DEFAULT_KAT_BACKEND = [
 ];
 
 /**
- * Mengambil master UPT dan Kategori BMN dari SIKAP_TU.
+ * Mengambil master UPT dan Kategori BMN dari PATRA_TU.
  */
 function bmn_getMasters(token) {
   try {
@@ -1938,7 +1938,7 @@ function _ensureBmnAsetColumns(sheet) {
   _EXEC_BMN_COLS_CHECKED = true;
   try {
     var cache = (typeof CacheService !== 'undefined') ? CacheService.getScriptCache() : null;
-    if (cache && cache.get('sikap_bmn_cols_ok_v1') === '1') return;
+    if (cache && cache.get('patra_bmn_cols_ok_v1') === '1') return;
 
     var lastCol = sheet.getLastColumn();
     if (lastCol < 1) return;
@@ -1959,7 +1959,7 @@ function _ensureBmnAsetColumns(sheet) {
         .setFontWeight('bold')
         .setBackground('#E8EAF6');
     }
-    if (cache) { try { cache.put('sikap_bmn_cols_ok_v1', '1', 21600); } catch (eC) {} }
+    if (cache) { try { cache.put('patra_bmn_cols_ok_v1', '1', 21600); } catch (eC) {} }
   } catch (e) {
     Logger.log('[_ensureBmnAsetColumns] ' + e.message);
   }
@@ -3396,8 +3396,8 @@ function _bmnBuildStnkEmailHtml(items, todayIso, isTest) {
   }
 
   return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111827;max-width:760px;">' +
-    (isTest ? '<div style="background:#fef3c7;border:1px solid #f59e0b;padding:8px 12px;margin-bottom:12px;font-size:13px;"><strong>EMAIL UJI COBA:</strong> Dikirim manual dari Panel Admin SIKAP untuk memastikan jalur email PIC BMN aktif.</div>' : '') +
-    '<h2 style="margin:0 0 6px;font-size:16px;color:#0f172a;">Peringatan Jatuh Tempo Pajak &amp; STNK Kendaraan Dinas — SIKAP BMN</h2>' +
+    (isTest ? '<div style="background:#fef3c7;border:1px solid #f59e0b;padding:8px 12px;margin-bottom:12px;font-size:13px;"><strong>EMAIL UJI COBA:</strong> Dikirim manual dari Panel Admin PATRA untuk memastikan jalur email PIC BMN aktif.</div>' : '') +
+    '<h2 style="margin:0 0 6px;font-size:16px;color:#0f172a;">Peringatan Jatuh Tempo Pajak &amp; STNK Kendaraan Dinas — PATRA BMN</h2>' +
     '<p style="margin:0 0 14px;font-size:13px;color:#4b5563;">Tanggal pengecekan: <strong>' + _bmnEscHtml(todayIso) + '</strong> &middot; Total kendaraan perlu tindak lanjut: <strong>' + (items ? items.length : 0) + ' unit</strong>.</p>' +
     '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
       '<thead><tr style="background:#0f172a;color:#ffffff;text-align:left;">' +
@@ -3410,7 +3410,7 @@ function _bmnBuildStnkEmailHtml(items, todayIso, isTest) {
       '</tr></thead>' +
       '<tbody>' + rowsHtml + '</tbody>' +
     '</table>' +
-    '<p style="margin:14px 0 0;font-size:12px;color:#6b7280;">Email ini dikirim otomatis oleh modul BMN SIKAP Dit. POA khusus kepada PIC BMN yang ditetapkan di Panel Admin.</p>' +
+    '<p style="margin:14px 0 0;font-size:12px;color:#6b7280;">Email ini dikirim otomatis oleh modul BMN PATRA Dit. POA khusus kepada PIC BMN yang ditetapkan di Panel Admin.</p>' +
   '</div>';
 }
 
@@ -3470,7 +3470,7 @@ function bmn_sendStnkEmailAlerts(opts) {
   }
 
   var subject = (isTest ? '[UJI COBA] ' : '') +
-    '[SIKAP BMN] Peringatan Jatuh Tempo Pajak/STNK Kendaraan Dinas (' + items.length + ' Unit)';
+    '[PATRA BMN] Peringatan Jatuh Tempo Pajak/STNK Kendaraan Dinas (' + items.length + ' Unit)';
   var htmlBody = _bmnBuildStnkEmailHtml(items, todayIso, isTest);
 
   MailApp.sendEmail({
@@ -3695,9 +3695,9 @@ function _bmnOcrViaCloudVision(rawB64, apiKey) {
 function _bmnOcrViaGoogleDrive(rawB64, mimeType) {
   var oauthToken = ScriptApp.getOAuthToken();
   var fileBytes = Utilities.base64Decode(rawB64);
-  var boundary = '-------SIKAP_DRIVE_OCR_' + Date.now();
+  var boundary = '-------PATRA_DRIVE_OCR_' + Date.now();
   var meta = JSON.stringify({
-    name: 'SIKAP_TMP_STNK_OCR_' + Date.now(),
+    name: 'PATRA_TMP_STNK_OCR_' + Date.now(),
     mimeType: 'application/vnd.google-apps.document'
   });
 

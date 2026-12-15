@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIKAP — Subbag Tata Usaha, Dit. POA KKP RI</title>
-  <meta name="description" content="Sistem Informasi Keuangan, Anggaran, dan Kepegawaian (Subbag Tata Usaha - Dit. POA KKP RI).">
+  <title>PATRA — Subbag Tata Usaha, Dit. POA KKP RI</title>
+  <meta name="description" content="Pengelolaan Anggaran dan Persuratan Tata Usaha (Subbag Tata Usaha - Dit. POA KKP RI).">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,7 +43,7 @@
      LOADING — tampil saat cek sesi awal
      ========================================================= -->
 <div id="n-loading">
-  <div class="n-loading-brand">SIKAP</div>
+  <div class="n-loading-brand">PATRA</div>
   <div class="n-loading-spin"></div>
 </div>
 
@@ -63,10 +63,10 @@
           </div>
           <div class="auth-hero-text">
             <div class="auth-hero-acronym-row">
-              <span class="auth-hero-acronym">SIKAP</span>
+              <span class="auth-hero-acronym">PATRA</span>
               <span class="auth-hero-tag">Dit. POA</span>
             </div>
-            <div class="auth-hero-sub">Sistem Informasi Keuangan, Anggaran, & Kepegawaian</div>
+            <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
             <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
           </div>
         </div>
@@ -142,10 +142,10 @@
           </div>
           <div class="auth-hero-text">
             <div class="auth-hero-acronym-row">
-              <span class="auth-hero-acronym">SIKAP</span>
+              <span class="auth-hero-acronym">PATRA</span>
               <span class="auth-hero-tag">Dit. POA</span>
             </div>
-            <div class="auth-hero-sub">Sistem Informasi Keuangan, Anggaran, & Kepegawaian</div>
+            <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
             <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
           </div>
         </div>
@@ -234,10 +234,10 @@
           </div>
           <div class="auth-hero-text">
             <div class="auth-hero-acronym-row">
-              <span class="auth-hero-acronym">SIKAP</span>
+              <span class="auth-hero-acronym">PATRA</span>
               <span class="auth-hero-tag">Dit. POA</span>
             </div>
-            <div class="auth-hero-sub">Sistem Informasi Keuangan, Anggaran, & Kepegawaian</div>
+            <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
             <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
           </div>
         </div>
@@ -271,7 +271,7 @@
 </div><!-- end auth-wrapper -->
 
 <!-- =========================================================
-     APP WRAPPER — SIKAP Ground-Up Top-Bar Command Architecture
+     APP WRAPPER — PATRA Ground-Up Top-Bar Command Architecture
      ========================================================= -->
 <div id="app-wrapper" class="n-hidden">
 
@@ -280,18 +280,18 @@
     <div class="global-progress-bar"></div>
   </div>
 
-  <!-- TOP APPLICATION BAR (SIKAP Executive Command Header) -->
+  <!-- TOP APPLICATION BAR (PATRA Executive Command Header) -->
   <header class="app-topbar" id="app-topbar">
     <div class="topbar-inner">
       <!-- Brand & Official Institutional Identity -->
       <div class="topbar-brand">
         <!-- SIMANPOA Exit Pill (Tampil saat mode SIMANPOA aktif) -->
-        <button type="button" class="simanpoa-back-btn" id="simanpoa-back-btn" onclick="_simanpoaExitToSikap()" title="Kembali ke Modul Utama SIKAP">
+        <button type="button" class="simanpoa-back-btn" id="simanpoa-back-btn" onclick="_simanpoaExitToPatra()" title="Kembali ke Modul Utama PATRA">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          <span>Kembali ke SIKAP</span>
+          <span>Kembali ke PATRA</span>
         </button>
 
         <div class="brand-crest" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
@@ -299,10 +299,10 @@
         </div>
         <div class="brand-titles">
           <div class="brand-acronym-row">
-            <span class="brand-acronym" id="topbar-brand-acronym">SIKAP</span>
+            <span class="brand-acronym" id="topbar-brand-acronym">PATRA</span>
             <span class="brand-tag" id="topbar-brand-tag">Dit. POA</span>
           </div>
-          <div class="brand-fullname" id="topbar-brand-fullname">Sistem Informasi Keuangan, Anggaran, dan Kepegawaian</div>
+          <div class="brand-fullname" id="topbar-brand-fullname">Pengelolaan Anggaran dan Persuratan Tata Usaha</div>
         </div>
       </div>
 
@@ -387,14 +387,14 @@
     <!-- PRIMARY MODULE NAVIGATION BAR (5 Sub-Modul Anti-Gabruk SAJA) -->
     <nav class="app-modulenav">
       <div class="modulenav-container">
-        <button type="button" class="modulenav-btn active" id="mod-nav-anggaran" onclick="_sikapSelectModule('anggaran')">
+        <button type="button" class="modulenav-btn active" id="mod-nav-anggaran" onclick="_patraSelectModule('anggaran')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="4" width="20" height="16" rx="2"></rect>
             <line x1="2" y1="10" x2="22" y2="10"></line>
           </svg>
           <span>Realisasi Anggaran</span>
         </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-paket" onclick="_sikapSelectModule('paket')">
+        <button type="button" class="modulenav-btn" id="mod-nav-paket" onclick="_patraSelectModule('paket')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
             <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
@@ -402,7 +402,7 @@
           </svg>
           <span>Paket Pengadaan</span>
         </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-pegawai" onclick="_sikapSelectModule('pegawai')">
+        <button type="button" class="modulenav-btn" id="mod-nav-pegawai" onclick="_patraSelectModule('pegawai')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
@@ -411,14 +411,14 @@
           </svg>
           <span>Kepegawaian</span>
         </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-bmn" onclick="_sikapSelectModule('bmn')">
+        <button type="button" class="modulenav-btn" id="mod-nav-bmn" onclick="_patraSelectModule('bmn')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
             <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
           </svg>
           <span>SIMANPOA (Aset BMN)</span>
         </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-naskah" onclick="_sikapSelectModule('naskah')">
+        <button type="button" class="modulenav-btn" id="mod-nav-naskah" onclick="_patraSelectModule('naskah')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
@@ -514,7 +514,7 @@
     <div class="modal-hd-bar">
       <div>
         <h2 style="color:var(--n-crit);">Tolak Registrasi Akun</h2>
-        <div class="modal-hd-sub">Penolakan permohonan akses pengguna ke sistem SIKAP.</div>
+        <div class="modal-hd-sub">Penolakan permohonan akses pengguna ke sistem PATRA.</div>
       </div>
       <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeRejectModal()" aria-label="Tutup">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

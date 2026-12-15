@@ -588,7 +588,7 @@ function app_getSyncState(token) {
 }
 
 /**
- * SUPERADMIN ONLY: Menjalankan script seeding seluruh sistem SIKAP dari antarmuka admin.
+ * SUPERADMIN ONLY: Menjalankan script seeding seluruh sistem PATRA dari antarmuka admin.
  *
  * @param {string} token - Session token
  * @param {Object} [params] - { force: boolean }
@@ -602,11 +602,11 @@ function admin_seedAllSystem(token, params) {
     params = params || {};
     var force = (params.force !== undefined) ? !!params.force : true;
 
-    if (typeof seedAllSikapSystem !== 'function') {
-      throw new Error('Fungsi seedAllSikapSystem belum tersedia di backend.');
+    if (typeof seedAllPatraSystem !== 'function') {
+      throw new Error('Fungsi seedAllPatraSystem belum tersedia di backend.');
     }
 
-    var result = seedAllSikapSystem(force);
+    var result = seedAllPatraSystem(force);
     logAudit(session.userId, 'SEED_ALL_SYSTEM', 'ALL_SHEETS', 'SEED-' + new Date().getTime(), {
       force: force,
       steps: result.steps
@@ -614,7 +614,7 @@ function admin_seedAllSystem(token, params) {
 
     return {
       success: result.success,
-      message: result.success ? 'Seluruh data sistem SIKAP berhasil di-seed secara komprehensif.' : ('Gagal seed: ' + result.error),
+      message: result.success ? 'Seluruh data sistem PATRA berhasil di-seed secara komprehensif.' : ('Gagal seed: ' + result.error),
       data: result
     };
   } catch (e) {

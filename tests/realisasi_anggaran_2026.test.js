@@ -55,7 +55,7 @@ function makeSheet(name, matrix) {
   };
 }
 
-function createSikapSandbox(opts = {}) {
+function createPatraSandbox(opts = {}) {
   const tuMatrix = opts.empty ? [FIXTURE.TX_TataUsaha[0]] : FIXTURE.TX_TataUsaha;
   const roMatrix = opts.empty ? [FIXTURE.TX_Anggaran_RO[0]] : FIXTURE.TX_Anggaran_RO;
   const tuSheet = makeSheet('TX_TataUsaha', tuMatrix);
@@ -111,7 +111,7 @@ function createSikapSandbox(opts = {}) {
     assertScope: () => {},
     ensureTataUsahaColumns: () => {},
     bumpTxVersion: () => {},
-    _normalizeSikapWriteValue: (_c, v) => v,
+    _normalizePatraWriteValue: (_c, v) => v,
     openTuSheet: (name) => (name === 'TX_Anggaran_RO' ? roSheet : tuSheet),
     openLogSheet: () => ({}),
     appendRowData: (_s, obj) => auditLogs.push(obj),
@@ -128,7 +128,7 @@ function createSikapSandbox(opts = {}) {
 }
 
 test('1. tataUsaha_getKPI: Pagu per bulan tanpa lookahead, penyesuaian akrual negatif, & Des eksak PDF 11 Des', () => {
-  const { ctx } = createSikapSandbox();
+  const { ctx } = createPatraSandbox();
 
   // Agustus 2026: Pagu 408.772.488.000
   const kpiAug = ctx.tataUsaha_getKPI('TOK', { mode: 'monthly', month: 8, year: 2026 });
@@ -177,7 +177,7 @@ test('1. tataUsaha_getKPI: Pagu per bulan tanpa lookahead, penyesuaian akrual ne
 });
 
 test('2. tataUsaha_getTren: kurva-S memuat penurunan akrual September dengan akurat', () => {
-  const { ctx } = createSikapSandbox();
+  const { ctx } = createPatraSandbox();
   const res = ctx.tataUsaha_getTren('TOK', { mode: 'monthly', month: 12, year: 2026 });
   assert.equal(res.success, true);
   const idxSep = res.data.months.indexOf('2026-09');
@@ -189,7 +189,7 @@ test('2. tataUsaha_getTren: kurva-S memuat penurunan akrual September dengan aku
 });
 
 test('3. tataUsaha_getAnggaranRO: pengelompokan Kegiatan 2350/2352/2355 tanpa double-count komponen', () => {
-  const { ctx } = createSikapSandbox();
+  const { ctx } = createPatraSandbox();
   const res = ctx.tataUsaha_getAnggaranRO('TOK', { mode: 'monthly', month: 12, year: 2026 });
   assert.equal(res.success, true);
   assert.equal(res.data.bulan, '2026-12');
@@ -209,7 +209,7 @@ test('3. tataUsaha_getAnggaranRO: pengelompokan Kegiatan 2350/2352/2355 tanpa do
 });
 
 test('4. tataUsaha_importRealisasiExcel: impor ulang idempoten, supersede bulan sama, & hitung delta tepat', () => {
-  const { ctx, roSheet, tuSheet } = createSikapSandbox({ empty: true });
+  const { ctx, roSheet, tuSheet } = createPatraSandbox({ empty: true });
 
   const augObjs = matrixToObjs(FIXTURE.TX_Anggaran_RO).filter((r) => r.Bulan === '2026-08').map((r) => ({
     kodeKegiatan: r.KodeKegiatan,
@@ -267,7 +267,7 @@ test('4. tataUsaha_importRealisasiExcel: impor ulang idempoten, supersede bulan 
 });
 
 test('5. tataUsaha_importRealisasiExcel: deduplikasi banyak sheet per bulan & tolak sheet template kosong (6 Nov)', () => {
-  const { ctx, tuSheet, roSheet } = createSikapSandbox({ empty: true });
+  const { ctx, tuSheet, roSheet } = createPatraSandbox({ empty: true });
 
   const toRows = (bulan) => matrixToObjs(FIXTURE.TX_Anggaran_RO)
     .filter((r) => r.Bulan === bulan)
@@ -319,7 +319,7 @@ test('5. tataUsaha_importRealisasiExcel: deduplikasi banyak sheet per bulan & to
 });
 
 test('6. tataUsaha_submitRealisasiRO: submit manual per-sheet memperbarui bulan terkait & menghitung ulang delta bulan berikutnya', () => {
-  const { ctx, tuSheet } = createSikapSandbox();
+  const { ctx, tuSheet } = createPatraSandbox();
   const kpiNovBefore = ctx.tataUsaha_getKPI('TOK', { mode: 'monthly', month: 11, year: 2026 });
   const decBefore = matrixToObjs(tuSheet.rows).find((r) => String(r.Periode || '').startsWith('2026-12') && r.Status === 'ACTIVE');
   assert.ok(decBefore);

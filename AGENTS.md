@@ -1,5 +1,5 @@
-# AGENTS.md — Panduan Kerja Agent: SIKAP
-**Sistem Informasi Keuangan, Anggaran, dan Kepegawaian (Subbag Tata Usaha - Dit. POA)**
+# AGENTS.md — Panduan Kerja Agent: PATRA
+**Pengelolaan Anggaran dan Persuratan Tata Usaha (Subbag Tata Usaha - Dit. POA)**
 
 ---
 
@@ -22,7 +22,7 @@ Setiap agen yang memulai atau melanjutkan pekerjaan pada repositori ini wajib me
 - **Kohesi Kontrol UI 3-Tier:** Semua tombol dan input terikat ketat pada 3 tier standar (`LG: 40px`, `MD: 32px`, `SM: 26px`). Dilarang keras menggunakan inline style `style="height: ..."` pada tag `button`, `input`, dan `select`.
 - **Zero-Emoji Policy:** Dilarang menggunakan karakter unicode emoji di teks label, tombol, tabel, dan header antarmuka. Seluruh ikon wajib menggunakan inline SVG presisi (stroke-width 2px).
 - **Akses Basis Data Dedicated:** Seluruh sheet transaksi satelit Subbag Tata Usaha wajib diakses melalui fungsi `openTuSheet(SHEET_TU.*)` yang memiliki mekanisme *self-healing* serta diformat formal melalui `applyFormalSheetFormatting()`.
-- **Integrasi Dua Arah NAKHODA $\leftrightarrow$ SIKAP & Notifikasi Disparitas:** Aplikasi SIKAP menerima *push sync* otomatis perubahan profil, jabatan, penempatan kapal/UPT, dan sertifikat awak dari aplikasi NAKHODA (`SumberSinkronisasi = 'PUSH_NAKHODA'`). Setiap data kiriman atau perubahan dari Nakhoda yang belum dilengkapi nomenklatur formal TU wajib ditandai `StatusKelengkapanTU = 'DISPARITAS_NAKHODA'` dan memicu banner peringatan di antarmuka SIKAP agar Subbag TU dapat melengkapinya.
+- **Integrasi Dua Arah NAKHODA $\leftrightarrow$ PATRA & Notifikasi Disparitas:** Aplikasi PATRA menerima *push sync* otomatis perubahan profil, jabatan, penempatan kapal/UPT, dan sertifikat awak dari aplikasi NAKHODA (`SumberSinkronisasi = 'PUSH_NAKHODA'`). Setiap data kiriman atau perubahan dari Nakhoda yang belum dilengkapi nomenklatur formal TU wajib ditandai `StatusKelengkapanTU = 'DISPARITAS_NAKHODA'` dan memicu banner peringatan di antarmuka PATRA agar Subbag TU dapat melengkapinya.
 - **Aturan Nama Kanonik, Kondisional NIP & Tanpa Golongan:** Nama personel wajib **HURUF BESAR (`A-Z` & spasi tunggal saja)** tanpa gelar, tanda petik (`'`), titik, koma, atau angka. Input `Pangkat / Golongan Ruang` ditiadakan karena dinamis di E-Pegawai. `NIP` **wajib 18 digit angka** untuk `PNS`, `P3K`, dan `P3K_PARUH_WAKTU`, serta **tidak wajib/dinonaktifkan** untuk `PJLP` dan `MAGANG`. Unggah SK Penempatan/Surat Tugas & NIK bersifat opsional (*diisi bila ada*).
 - **Larangan Ketik Tanggal Manual:** Seluruh filter periode kepegawaian (`TW I`–`TW IV`, `Semester I`–`II`, `Rentang Kalender`) dan input tanggal kerja (`TanggalMulai`, `TanggalSelesai`) wajib memilih dari dropdown preset atau *Calendar Picker* (`type="date"` terproteksi `onkeydown="return false"`).
 

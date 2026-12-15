@@ -1,6 +1,6 @@
 /**
  * tests/stnk_email.test.js
- * Priority #2 (SIKAP S-2):
+ * Priority #2 (PATRA S-2):
  *   1. Email sent exclusively to STNK_PIC_EMAILS (never Session.getActiveUser().getEmail())
  *   2. Empty STNK_PIC_EMAILS skips without calling MailApp.sendEmail (NO_PIC_EMAILS)
  *   3. Daily deduplication prevents duplicate send on same day unless forceSend: true

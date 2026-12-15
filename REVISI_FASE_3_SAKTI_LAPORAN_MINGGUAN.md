@@ -1,7 +1,7 @@
-# REVISI FASE 3 — Impor FA Detail SAKTI, Pelacakan Revisi Pagu ke-N, & Laporan Mingguan (SIKAP)
+# REVISI FASE 3 — Impor FA Detail SAKTI, Pelacakan Revisi Pagu ke-N, & Laporan Mingguan (PATRA)
 
 > **Status Dokumen:** Rencana Implementasi Detail (Prioritas Menengah — Fase 3)  
-> **Lingkup Proyek:** `SIKAP` (`/home/pinefeast/Projects/SIKAP/`)  
+> **Lingkup Proyek:** `PATRA` (`/home/pinefeast/Projects/SIKAP/`)  
 > **ID Revisi Terkait:** `S-3`, `S-4` (tersinkron dengan `Radar-POA/REVISI_FASE_3_HARI_OPERASI_KAPAL_TERBAIK_PETA.md`)
 
 ---
@@ -13,13 +13,13 @@
 | **Fase / Prioritas** | Fase 3 — **P1 (Otomasi Input Keuangan & Pelaporan Rutin)** |
 | **Target Waktu** | Minggu ke-3 pasca presentasi |
 | **Stakeholder & PIC** | • Pembicara 3 & Pembicara 1 (Pengarah proses SAKTI & Revisi DIPA)<br>• **Mbak Mei** (Operator Laporan Mingguan eksisting via Excel)<br>• Tim Penganggaran & Keuangan Subbag Tata Usaha |
-| **Keterkaitan Lintas Aplikasi** | Ringkasan serapan, **Revisi Pagu ke-N**, dan catatan laporan mingguan dari `RadarPOA_SIKAP_DB` dibaca oleh `Radar-POA` (`AggregatorService.js` & `RincianService.js → _rcAnggaran()`). |
+| **Keterkaitan Lintas Aplikasi** | Ringkasan serapan, **Revisi Pagu ke-N**, dan catatan laporan mingguan dari `RadarPOA_PATRA_DB` dibaca oleh `Radar-POA` (`AggregatorService.js` & `RincianService.js → _rcAnggaran()`). |
 
 ### Kutipan & Intensi Feedback Presentasi
 1. **Tarik Data Langsung dari Ekspor FA Detail SAKTI (Tanpa Ketik Manual):**
    - *Pembicara 3:* *"...kan sudah ada SAKTI tuh. Terus download nih, kan ada FA Detail tuh. Bisa langsung di sini, enggak usah ngetik-ngetik gitu?... SAKTI itu ada tiga: ada penganggaran, keuangan, dan BMN."*
    - *Pembicara 2 (Zaki):* *"Mungkin saya perlu itunya sih, Pak, kalau dari itu saya perlu spreadsheet atau hasil export-nya, Pak, dari FA itu seperti apa, biar saya bisa..."*
-   - **Intensi:** Selama ini impor SAKTI di SIKAP baru mencakup **BMN** (`bmn_importBatchAset` & `bmn_getSaktiWorkspace`). Kini modul **Anggaran & Keuangan (Sub-Modul A)** wajib mendukung unggah langsung file ekspor **FA Detail SAKTI** (XLSX/CSV) sehingga operator tidak perlu mengetik ulang angka realisasi dan sisa pagu.
+   - **Intensi:** Selama ini impor SAKTI di PATRA baru mencakup **BMN** (`bmn_importBatchAset` & `bmn_getSaktiWorkspace`). Kini modul **Anggaran & Keuangan (Sub-Modul A)** wajib mendukung unggah langsung file ekspor **FA Detail SAKTI** (XLSX/CSV) sehingga operator tidak perlu mengetik ulang angka realisasi dan sisa pagu.
 2. **Tampilkan Status "Revisi Pagu ke-N" Berjalan:**
    - *Pembicara 1:* *"Atau memang hasil dari revisi, revisi anggaran kan ada misalnya 1, 2, 3, 4, 5, 6. Nah, yang saat ini sekarang lagi berlangsung ini udah revisi ke berapa, bisa ditampilkan."*
    - **Intensi:** Pimpinan ingin langsung melihat pada tampilan utama dan rincian anggaran bahwa DIPA saat ini berada pada **Revisi ke-N** beserta riwayat pergeseran pagunya.
@@ -182,7 +182,7 @@ LAPORAN_MINGGUAN: 'TX_Laporan_Mingguan'
    - Modal langkah-demi-langkah (3 langkah):
      - **Langkah 1 — Pilih File & Metadata:** Upload `.xlsx`/`.xls`/`.csv` hasil unduhan SAKTI, pilih `Tanggal Cut-Off`, isi `Revisi Ke-N` dan `Nomor DIPA` (pre-filled dari revisi terakhir).
      - **Langkah 2 — Pratinjau & Deteksi Kolom Otomatis:** Tabel ringkas per Jenis Belanja (`51 Pegawai`, `52 Barang`, `53 Modal`) + ringkasan Total Pagu, Blokir, SP2D, dan Sisa Pagu + opsi penyesuaian pemetaan kolom jika format export SAKTI berubah + toggle `Reguler` / `ABT` per akun/RO.
-     - **Langkah 3 — Konfirmasi Impor:** Menampilkan perbandingan **Sebelum (di SIKAP)** vs **Sesudah (dari FA Detail SAKTI)** serta selisih minggu berjalan sebelum eksekusi `tataUsaha_importFaDetailSakti`.
+     - **Langkah 3 — Konfirmasi Impor:** Menampilkan perbandingan **Sebelum (di PATRA)** vs **Sesudah (dari FA Detail SAKTI)** serta selisih minggu berjalan sebelum eksekusi `tataUsaha_importFaDetailSakti`.
 3. **Tabel Rincian Akun FA Detail (`#tu-fa-detail-table`):**
    - Tab sekunder di bawah grafik 2×2: menampilkan tabel pagu, blokir, realisasi SP2D, % serapan, dan sisa pagu per Kode Akun (`521xxx`, `523xxx`, `53xxxx`) dengan pencarian cepat.
 
@@ -197,9 +197,9 @@ LAPORAN_MINGGUAN: 'TX_Laporan_Mingguan'
 
 ---
 
-## 7. Kontrak Integrasi Lintas Aplikasi (`SIKAP` → `Radar-POA`)
+## 7. Kontrak Integrasi Lintas Aplikasi (`PATRA` → `Radar-POA`)
 
-| Sumber di SIKAP | Konsumsi di Radar POA (`AggregatorService.js` & `RincianService.js`) |
+| Sumber di PATRA | Konsumsi di Radar POA (`AggregatorService.js` & `RincianService.js`) |
 |---|---|
 | `TX_Revisi_Pagu` (`RevisiKe` aktif, `NomorDIPA`, `TanggalRevisi`, `DeltaPagu`) | Ditampilkan pada KPI Anggaran Ikhtisar (*subtitle*: `"Revisi Pagu Ke-N"`) dan seksi baru **"Riwayat Revisi Pagu DIPA"** pada domain **Rincian Anggaran** (`_rcAnggaran`). |
 | `TX_TataUsaha.NilaiBlokir` | Dihitung dalam `Pagu Efektif = Total Pagu - Blokir` pada Rincian Anggaran Radar POA. |
@@ -227,7 +227,7 @@ LAPORAN_MINGGUAN: 'TX_Laporan_Mingguan'
 
 ### Perintah Verifikasi
 ```bash
-cd /home/pinefeast/Projects/SIKAP
+cd /home/pinefeast/Projects/PATRA
 node lint_ui.js
 node --test tests/sakti_fa_laporan.test.js
 node tests/verify_playwright.js

@@ -171,6 +171,9 @@ function _evExtractDriveId(urlOrId) {
 function _evGetOrCreateRoot() {
   var it = DriveApp.getFoldersByName(EVIDENCE_ROOT_FOLDER);
   if (it.hasNext()) return it.next();
+  // Backward-compat: instalasi lama menggunakan folder bukti lama.
+  var legacy = DriveApp.getFoldersByName(EVIDENCE_ROOT_FOLDER_LEGACY);
+  if (legacy.hasNext()) return legacy.next();
   return DriveApp.createFolder(EVIDENCE_ROOT_FOLDER);
 }
 

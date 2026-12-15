@@ -1,6 +1,6 @@
 /**
  * tests/verify_playwright.js
- * End-to-End Functional Verification Suite for SIKAP (Kepegawaian & Disparitas NAKHODA)
+ * End-to-End Functional Verification Suite for PATRA (Kepegawaian & Disparitas NAKHODA)
  */
 const http = require('http');
 const fs = require('fs');
@@ -37,7 +37,7 @@ function buildHtml() {
                 userId: 'USR-STAF-TU-001',
                 nama: 'ITA PUSPITA',
                 nip: '198804122015032001',
-                email: 'ita.tu@sikap.go.id',
+                email: 'ita.tu@patra.go.id',
                 role: 'STAF',
                 divisiId: 'DIV-TU',
                 status: 'APPROVED'
@@ -117,7 +117,7 @@ function buildHtml() {
                     tingkatKelas: 'KELAS_II',
                     kapalPenempatan: 'KP. Hiu 01',
                     statusPenempatan: 'DIPERBANTUKAN_UPT',
-                    catatanDisparitas: 'Kiriman Nakhoda [2026-11-18]: Personil baru Juru Masak KELAS II — Perlu verifikasi / pelengkapan Jabatan Lengkap TU di SIKAP.'
+                    catatanDisparitas: 'Kiriman Nakhoda [2026-11-18]: Personil baru Juru Masak KELAS II — Perlu verifikasi / pelengkapan Jabatan Lengkap TU di PATRA.'
                   }
                 ],
                 periodeLabel: 'Semua Periode',
@@ -262,7 +262,7 @@ async function runTests() {
 
     await page.goto(`http://localhost:${PORT}`);
     await page.evaluate(() => {
-      sessionStorage.setItem('sikap_token', 'mock-sikap-token');
+      sessionStorage.setItem('patra_token', 'mock-patra-token');
     });
     await page.goto(`http://localhost:${PORT}`);
     await page.waitForSelector('#mod-nav-pegawai', { timeout: 10000 });
@@ -298,7 +298,7 @@ async function runTests() {
       };
     });
     if (!filterChecks.hasPeriode || !filterChecks.startLocked || !filterChecks.endLocked) {
-      throw new Error('Kontrol filter periode/kalender SIKAP tidak lengkap: ' + JSON.stringify(filterChecks));
+      throw new Error('Kontrol filter periode/kalender PATRA tidak lengkap: ' + JSON.stringify(filterChecks));
     }
 
     // 4. Klik "Tampilkan Perlu Dilengkapi" lalu buka modal Lengkapi dari baris MARUF
@@ -324,10 +324,10 @@ async function runTests() {
       };
     });
     if (modalChecks.hasGolPns || modalChecks.hasGolP3k) {
-      throw new Error('Dropdown Golongan PNS/P3K harus dihapus dari SIKAP');
+      throw new Error('Dropdown Golongan PNS/P3K harus dihapus dari PATRA');
     }
     if (!modalChecks.nipDisabledForPjlp || !modalChecks.secJabatanVisibleForPjlp || !modalChecks.hasJuruMasakOpt) {
-      throw new Error('Aturan form PJLP awak kapal di SIKAP tidak sesuai: ' + JSON.stringify(modalChecks));
+      throw new Error('Aturan form PJLP awak kapal di PATRA tidak sesuai: ' + JSON.stringify(modalChecks));
     }
 
     await page.click('#page-content button:has-text("Generate Otomatis")');
@@ -348,14 +348,14 @@ async function runTests() {
     await page.dispatchEvent('#page-content #tu-m-nama', 'input');
     const cleanNamaUi = await page.inputValue('#page-content #tu-m-nama');
     if (cleanNamaUi !== 'MARUF SPI') {
-      throw new Error('Sanitasi realtime nama di SIKAP gagal, hasil: ' + cleanNamaUi);
+      throw new Error('Sanitasi realtime nama di PATRA gagal, hasil: ' + cleanNamaUi);
     }
 
     if (pageErrors.length > 0) {
-      throw new Error('Uncaught browser page errors in SIKAP: ' + pageErrors.join(' | '));
+      throw new Error('Uncaught browser page errors in PATRA: ' + pageErrors.join(' | '));
     }
 
-    console.log('SIKAP PLAYWRIGHT VERIFICATION PASSED (Disparity Banner, Conditional NIP, No Golongan, Calendar Locks, Juru Masak PJLP)!');
+    console.log('PATRA PLAYWRIGHT VERIFICATION PASSED (Disparity Banner, Conditional NIP, No Golongan, Calendar Locks, Juru Masak PJLP)!');
   } finally {
     await browser.close();
     server.close();
@@ -363,7 +363,7 @@ async function runTests() {
 }
 
 runTests().catch((err) => {
-  console.error('SIKAP Playwright Verification Error:', err);
+  console.error('PATRA Playwright Verification Error:', err);
   process.exit(1);
 });
 

@@ -129,12 +129,12 @@ function createKontrakMockEnv(initialPaketRows = [], initialMasterRows = []) {
   };
   global.bumpTxVersion = () => {};
   global._ensurePaketProgresColumns = () => {};
-  global._normalizeSikapWriteValue = (col, val) => val;
+  global._normalizePatraWriteValue = (col, val) => val;
 
   return { paketSheet, masterSheet, auditLogs };
 }
 
-test('SIKAP Kontrak — normalisasi tahap & tanggal ISO', () => {
+test('PATRA Kontrak — normalisasi tahap & tanggal ISO', () => {
   assert.equal(_tuNormalizeTahapPaket('Serah Terima (BAST)'), 'BAST');
   assert.equal(_tuNormalizeTahapPaket('Pekerjaan Selesai 100%'), 'SELESAI');
   assert.equal(_tuNormalizeTahapPaket('Tender / E-Katalog'), 'PEMILIHAN');
@@ -147,7 +147,7 @@ test('SIKAP Kontrak — normalisasi tahap & tanggal ISO', () => {
   assert.equal(_tuNormalizeIsoDate(''), '');
 });
 
-test('SIKAP Kontrak — kalkulasi tenggat BAST (TERLAMBAT, KRITIS, ON_TRACK, SELESAI_BAST)', () => {
+test('PATRA Kontrak — kalkulasi tenggat BAST (TERLAMBAT, KRITIS, ON_TRACK, SELESAI_BAST)', () => {
   const today = new Date(2026, 11, 7); // 2026-12-07
   assert.equal(
     _tuComputeKontrakDeadline({ TahapPekerjaan: 'PELAKSANAAN', TglTargetBAST: '2026-12-02' }, 14, today).statusTenggat,
@@ -171,7 +171,7 @@ test('SIKAP Kontrak — kalkulasi tenggat BAST (TERLAMBAT, KRITIS, ON_TRACK, SEL
   );
 });
 
-test('SIKAP Kontrak — tataUsaha_submitPaket wajib Nomor/Tgl BAST saat tahap BAST/SELESAI', () => {
+test('PATRA Kontrak — tataUsaha_submitPaket wajib Nomor/Tgl BAST saat tahap BAST/SELESAI', () => {
   createKontrakMockEnv();
 
   const missingBast = tataUsaha_submitPaket('TOK', {
@@ -215,7 +215,7 @@ test('SIKAP Kontrak — tataUsaha_submitPaket wajib Nomor/Tgl BAST saat tahap BA
   assert.equal(list.data.items[0].statusTenggat, 'SELESAI_BAST');
 });
 
-test('SIKAP Kontrak — tataUsaha_importPaketBatch UPSERT & APPEND_NEW_ONLY', () => {
+test('PATRA Kontrak — tataUsaha_importPaketBatch UPSERT & APPEND_NEW_ONLY', () => {
   const { paketSheet, masterSheet, auditLogs } = createKontrakMockEnv([{
     RowID: 'PKT-2026-OLD01',
     DivisiID: 'DIV-TU',
@@ -290,7 +290,7 @@ test('SIKAP Kontrak — tataUsaha_importPaketBatch UPSERT & APPEND_NEW_ONLY', ()
   assert.equal(resSkip.data.inserted, 0);
 });
 
-test('SIKAP Self-Healing — _ensurePaketProgresColumns mendukung sheet legacy', () => {
+test('PATRA Self-Healing — _ensurePaketProgresColumns mendukung sheet legacy', () => {
   const legacyHeaders = [
     'RowID', 'DivisiID', 'Periode', 'SubmittedBy', 'Timestamp',
     'Status', 'SupersedesRowID', 'VoidReason', 'VoidedBy', 'VoidedAt',

@@ -1,18 +1,18 @@
-# DATA_SCHEMA.md — Skema Basis Data Relasional: SIKAP
-**Sistem Informasi Keuangan, Anggaran, dan Kepegawaian**  
+# DATA_SCHEMA.md — Skema Basis Data Relasional: PATRA
+**Pengelolaan Anggaran dan Persuratan Tata Usaha**  
 *Subbag Tata Usaha — Direktorat Pemantauan dan Operasi Armada (Dit. POA)*  
-*Database Satelit:* `RadarPOA_SIKAP_DB` | *Database Master:* `RadarPOA_Master_DB`
+*Database Satelit:* `RadarPOA_PATRA_DB` | *Database Master:* `RadarPOA_Master_DB`
 
 ---
 
 ## 1. Konvensi Kolom Standar Relasional (Relational Audit Columns)
 
-Setiap tabel transaksi (`TX_*`) pada basis data SIKAP secara wajib mewarisi 10 kolom standar audit berikut pada posisi kolom terdepan:
+Setiap tabel transaksi (`TX_*`) pada basis data PATRA secara wajib mewarisi 10 kolom standar audit berikut pada posisi kolom terdepan:
 
 | # | Nama Kolom | Tipe Data | Format / Nilai | Nullable | Deskripsi & Aturan Bisnis |
 |---|---|---|---|:---:|---|
 | 1 | `RowID` | Text (PK) | `TU-YYYY-XXXXX`<br>`BMN-UUID`<br>`HPS-YYYY-XXXX` | Tidak | Primary key unik immutable untuk setiap baris transaksi. |
-| 2 | `DivisiID` | Text (FK) | `DIV-TU` | Tidak | Mengidentifikasi kepemilikan data (selalu `DIV-TU` untuk SIKAP). |
+| 2 | `DivisiID` | Text (FK) | `DIV-TU` | Tidak | Mengidentifikasi kepemilikan data (selalu `DIV-TU` untuk PATRA). |
 | 3 | `Periode` | Text | `YYYY-MM-WW` atau `YYYY-MM` | Tidak | Penanda periode pelaporan mingguan atau bulanan. |
 | 4 | `SubmittedBy` | Text (FK) | `UserID` (Ref: `Users`) | Tidak | Identitas akun staf/pejabat pembuat data. |
 | 5 | `Timestamp` | DateTime | `YYYY-MM-DDTHH:mm:ssZ` | Tidak | Waktu persis penulisan data ke spreadsheet. |
@@ -24,7 +24,7 @@ Setiap tabel transaksi (`TX_*`) pada basis data SIKAP secara wajib mewarisi 10 k
 
 ---
 
-## 2. Tabel Transaksi Satelit `RadarPOA_SIKAP_DB`
+## 2. Tabel Transaksi Satelit `RadarPOA_PATRA_DB`
 
 ### 2.1 `TX_TataUsaha` — Realisasi Anggaran (SP2D & Akrual)
 Mencatat pelaporan mingguan serapan DIPA Subbag Tata Usaha berbasis matriks 2x2.
@@ -104,12 +104,12 @@ Menyimpan data master profil seluruh personel aktif Direktorat Pengawasan Operas
 | 23 | `UkuranBaju` | Enum | Text (`CENTER`) | Ya | `L` | Opsional: `S`, `M`, `L`, `XL`, `XXL`, `XXXL`. |
 | 24 | `UkuranSepatu` | Text | Plain Text `@` (`CENTER`) | Ya | `42` | Opsional: `37` s.d. `46`. |
 | 25 | `SumberSinkronisasi`| Enum | Text (`CENTER`) | Ya | `PUSH_NAKHODA` | `MANUAL_TU` atau `PUSH_NAKHODA`. |
-| 26 | `StatusKelengkapanTU`| Enum | Text (`CENTER`) | Ya | `DISPARITAS_NAKHODA` | `LENGKAP` atau `DISPARITAS_NAKHODA` (memicu banner notifikasi di SIKAP agar TU melengkapi nomenklatur/atribut TU). |
+| 26 | `StatusKelengkapanTU`| Enum | Text (`CENTER`) | Ya | `DISPARITAS_NAKHODA` | `LENGKAP` atau `DISPARITAS_NAKHODA` (memicu banner notifikasi di PATRA agar TU melengkapi nomenklatur/atribut TU). |
 | 27 | `CatatanDisparitas`| Text | Wrap Text (`LEFT`) | Ya | `Kiriman Nakhoda: Kelompok Jabatan [Juru Mudi - KELAS II] belum dilengkapi Jabatan Lengkap TU` | Rincian disparitas yang perlu ditindaklanjuti operator TU. |
 | 28 | `UpdatedAt` | DateTime | `yyyy-mm-dd hh:mm:ss` (`CENTER`) | Tidak | `2026-11-17 09:00:00` | Timestamp pembaruan data terakhir. |
 | 29 | `UpdatedBy` | Text | Text (`LEFT`) | Tidak | `USR-STAF-TU-001` | User atau sistem yang melakukan perubahan. |
 
-*(Catatan: Input `Pangkat / Golongan Ruang` dihapus dari form SIKAP karena dinamis mengikuti E-Pegawai pusat.)*
+*(Catatan: Input `Pangkat / Golongan Ruang` dihapus dari form PATRA karena dinamis mengikuti E-Pegawai pusat.)*
 
 ---
 
@@ -273,7 +273,7 @@ Tabel relasi many-to-many (junction table) antara berkas penghapusan dan aset in
 ---
 
 ### 2.7 `TX_Evidence` — Metadata Lampiran Berkas Google Drive
-Menyimpan riwayat dan indexing berkas evidence yang diunggah ke Google Drive `POA_Evidence_SIKAP`.
+Menyimpan riwayat dan indexing berkas evidence yang diunggah ke Google Drive `POA_Evidence_PATRA`.
 
 | # | Nama Kolom | Tipe Data | Nullable | Contoh Nilai | Aturan Bisnis & Validasi |
 |---|---|---|:---:|---|---|
@@ -354,5 +354,5 @@ erDiagram
 2. **Karantina Otomatis:** Saat usulan penghapusan disetujui tuntas (`BAST_SELESAI`), seluruh relasi di `TX_BMN_Aset` terkunci permanen pada status `DIHAPUS`.
 3. **Rollback Bersyarat:** Jika berkas di `TX_BMN_Penghapusan` dianulir (`Status = 'VOID'`) atau ditolak oleh Kemenkeu (`Tahap = 'DITOLAK'`), sistem otomatis memulihkan seluruh aset anak di `TX_BMN_Aset` kembali ke status `AKTIF`.
 4. **Standar Google Sheet Formal & *Human-Readable* (`applyFormalSheetFormatting`):**
-   - Seluruh sheet di `RadarPOA_SIKAP_DB` diformat dengan header resmi (`#0F172A`, teks putih tebal, tinggi `34px`, baris beku `setFrozenRows(1)`), baris data `26px` *zebra banding* (`#FFFFFF` / `#F8FAFC`), garis batas `#E2E8F0`, serta lebar kolom proporsional.
+   - Seluruh sheet di `RadarPOA_PATRA_DB` diformat dengan header resmi (`#0F172A`, teks putih tebal, tinggi `34px`, baris beku `setFrozenRows(1)`), baris data `26px` *zebra banding* (`#FFFFFF` / `#F8FAFC`), garis batas `#E2E8F0`, serta lebar kolom proporsional.
    - Kolom kode angka panjang (`NIP`, `NomorIdentitas`, `NomorSertifikat`, `KodeBarang`, `NUP`, `UkuranSepatu`) wajib berformat Plain Text (`@`) agar tidak berubah menjadi notasi ilmiah, sedangkan tanggal memakai ISO bersih `yyyy-mm-dd`.

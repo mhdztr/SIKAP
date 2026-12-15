@@ -1,5 +1,5 @@
-# DESIGN.md — Panduan Desain & Antarmuka: SIKAP
-**Sistem Informasi Keuangan, Anggaran, dan Kepegawaian**  
+# DESIGN.md — Panduan Desain & Antarmuka: PATRA
+**Pengelolaan Anggaran dan Persuratan Tata Usaha**  
 *Subbag Tata Usaha — Direktorat Pemantauan dan Operasi Armada (Dit. POA)*  
 *Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan (Ditjen PSDKP)*  
 *Kementerian Kelautan dan Perikanan Republik Indonesia (KKP RI)*
@@ -8,7 +8,7 @@
 
 ## 1. Filosofi Inti: Apple HIG & Data-First Government System
 
-Antarmuka SIKAP dirancang di atas perpaduan standar ketat **Apple Human Interface Guidelines (WWDC)** dan kebutuhan operasional tata kelola pemerintahan yang mengutamakan kecepatan baca data numerik (*scannability*):
+Antarmuka PATRA dirancang di atas perpaduan standar ketat **Apple Human Interface Guidelines (WWDC)** dan kebutuhan operasional tata kelola pemerintahan yang mengutamakan kecepatan baca data numerik (*scannability*):
 
 1. **Directness & Tactile Response:**  
    Setiap elemen kontrol interaktif memberikan respons seketika saat menerima interaksi sentuh/tekan (`pointer-down`), bukan menunggu `click`/lepas. Menggunakan kompresi elastis halus:
@@ -80,11 +80,11 @@ Untuk menjaga keselarasan proporsi visual antarmuka dan menghilangkan ketidakter
 
 ## 3. Arsitektur Shell: Top-Bar Executive Command & Anti-Gabruk 5 Sub-Modul
 
-Menghilangkan sepenuhnya left-sidebar statis warisan armada Nautika yang hampa/kosong. SIKAP mengadopsi arsitektur **Top-Bar Executive Command** satu-layer penuh (*full-bleed layout*) yang mencerminkan portal bendahara dan perbendaharaan negara Republik Indonesia:
+Menghilangkan sepenuhnya left-sidebar statis warisan armada Nautika yang hampa/kosong. PATRA mengadopsi arsitektur **Top-Bar Executive Command** satu-layer penuh (*full-bleed layout*) yang mencerminkan portal bendahara dan perbendaharaan negara Republik Indonesia:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [Crest] SIKAP — Sistem Informasi Keuangan, Anggaran, & Kepegawaian                             │
+│ [Crest] PATRA — Pengelolaan Anggaran & Persuratan Tata Usaha                             │
 │         Subbag Tata Usaha · Dit. POA                      [● Tersinkron] [Filter] [User Pill ▼]│
 ├────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ [ Realisasi Anggaran ]  [ Paket Pengadaan ]  [ Kepegawaian ]  [ Inventaris BMN ]  [ Usulan Hapus ]│
@@ -116,7 +116,7 @@ Menghilangkan sepenuhnya left-sidebar statis warisan armada Nautika yang hampa/k
 
 ---
 
-## 4. Palet Warna Harmonis & Semantik Status (SIKAP Signature)
+## 4. Palet Warna Harmonis & Semantik Status (PATRA Signature)
 
 Seluruh palet warna mematuhi standar kontras tinggi WCAG AAA untuk keterbacaan data instansi pemerintah, dengan diferensiasi tegas dari tema *Maritime Navy* Nautika:
 
@@ -182,7 +182,7 @@ Menggunakan container toast terpusat di kanan bawah `#n-toaster`:
 
 ## 7. Engine Audit Mutu Desain (`node lint_ui.js`)
 
-Untuk memastikan kepatuhan mutlak terhadap aturan [AGENTS.md](file:///home/pinefeast/Projects/SIKAP/AGENTS.md) dan [DESIGN.md](file:///home/pinefeast/Projects/SIKAP/DESIGN.md), setiap perubahan kode antarmuka wajib lolos pengujian engine linter mandiri:
+Untuk memastikan kepatuhan mutlak terhadap aturan [AGENTS.md](file:///home/pinefeast/Projects/PATRA/AGENTS.md) dan [DESIGN.md](file:///home/pinefeast/Projects/PATRA/DESIGN.md), setiap perubahan kode antarmuka wajib lolos pengujian engine linter mandiri:
 ```bash
 node lint_ui.js
 ```

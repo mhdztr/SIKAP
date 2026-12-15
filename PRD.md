@@ -1,5 +1,5 @@
-# PRD.md — Product Requirements Document: SIKAP
-**Sistem Informasi Keuangan, Anggaran, dan Kepegawaian**  
+# PRD.md — Product Requirements Document: PATRA
+**Pengelolaan Anggaran dan Persuratan Tata Usaha**  
 *Subbag Tata Usaha — Direktorat Pemantauan dan Operasi Armada (Dit. POA)*  
 *Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan (Ditjen PSDKP)*  
 *Kementerian Kelautan dan Perikanan Republik Indonesia (KKP RI)*
@@ -11,7 +11,7 @@
 ### 1.1 Visi Sistem
 Subbag Tata Usaha bertindak sebagai pusat saraf manajerial, administratif, dan logistik bagi Direktorat Pemantauan dan Operasi Armada (Dit. POA). Seluruh kesiapan operasional kapal pengawas, pemantauan satelit radar maritim, kesiapsiagaan armada, dan pemeliharaan alutsista laut bergantung langsung pada stabilitas serapan anggaran negara, kepatuhan pengadaan barang/jasa pemerintah, ketersediaan aparatur, serta legalitas aset inventaris Barang Milik Negara (BMN).
 
-**SIKAP** dibangun sebagai aplikasi satelit mandiri berkinerja tinggi (*distributed satellite system*) yang didesain untuk:
+**PATRA** dibangun sebagai aplikasi satelit mandiri berkinerja tinggi (*distributed satellite system*) yang didesain untuk:
 1. Menyediakan visibilitas real-time terhadap penyerapan anggaran DIPA Dit. POA, baik pagu reguler maupun Anggaran Belanja Tambahan (ABT).
 2. Memonitor siklus pengadaan paket pekerjaan lintas divisi secara terukur dan transparan.
 3. Mencatat struktur headcount dan distribusi aparatur (PNS, PPPK, PPPK Paruh Waktu, PJLP, Magang).
@@ -19,17 +19,17 @@ Subbag Tata Usaha bertindak sebagai pusat saraf manajerial, administratif, dan l
 5. Mengawal state machine berkas usulan pemusnahan/penghapusan aset Rusak Berat menuju Kementerian Keuangan RI (DJKN/KPKNL).
 
 ### 1.2 Topologi Terisolasi (Isolasi Database & Storage)
-Dalam ekosistem terdistribusi Dit. POA, SIKAP beroperasi dengan penyimpanan mandiri:
-- **Database Utama:** Google Spreadsheet `RadarPOA_SIKAP_DB` (terpisah dari database master operasional armada guna mencegah *lock contention* dan batas kuota sel 10 juta sel Google Sheets).
+Dalam ekosistem terdistribusi Dit. POA, PATRA beroperasi dengan penyimpanan mandiri:
+- **Database Utama:** Google Spreadsheet `RadarPOA_PATRA_DB` (terpisah dari database master operasional armada guna mencegah *lock contention* dan batas kuota sel 10 juta sel Google Sheets).
 - **Master Referensi:** Google Spreadsheet `RadarPOA_Master_DB` (dibaca secara read-only untuk data master lokasi UPT, divisi, dan opsi).
-- **Drive Storage:** Google Drive root folder `POA_Evidence_SIKAP` (terbagi atas sub-direktori `Aset_BMN`, `Surat_Penghapusan`, dan `Kontrak_Paket`).
+- **Drive Storage:** Google Drive root folder `POA_Evidence_PATRA` (terbagi atas sub-direktori `Aset_BMN`, `Surat_Penghapusan`, dan `Kontrak_Paket`).
 
 ---
 
 ## 2. Prinsip Arsitektur Utama
 
 ### 2.1 Prinsip "Anti-Gabruk" (Modular Input Separation)
-Form input dan antarmuka operasional Subbag Tata Usaha di SIKAP dipisahkan secara tegas menjadi 5 sub-modul independen. Dilarang keras menggabungkan payload, tombol submit, tabel riwayat, atau modal input antar-konteks. Setiap sub-modul memiliki alur kerja, validasi, dan hak akses yang berdiri sendiri:
+Form input dan antarmuka operasional Subbag Tata Usaha di PATRA dipisahkan secara tegas menjadi 5 sub-modul independen. Dilarang keras menggabungkan payload, tombol submit, tabel riwayat, atau modal input antar-konteks. Setiap sub-modul memiliki alur kerja, validasi, dan hak akses yang berdiri sendiri:
 - **[TU-A] Realisasi Anggaran (SP2D & Akrual)**
 - **[TU-B] Monitoring Paket Pekerjaan & Pengadaan**
 - **[TU-C] Manajemen Kepegawaian & Headcount**
@@ -43,7 +43,7 @@ Seluruh pencatatan aset inventaris BMN wajib dilakukan per unit fisik individual
 Seluruh formula finansial, akumulasi serapan YTD, sisa anggaran kas, selisih komitmen fisik, kalkulasi jarak Haversine ke UPT terdekat, dan perhitungan usia aset dieksekusi di backend Google Apps Script. Frontend hanya berfungsi untuk menampilkan representasi data dan tidak dipercaya untuk melakukan kalkulasi bisnis inti.
 
 ### 2.4 Pola Transaksi Non-Destruktif (Append-Only Versioning)
-SIKAP menerapkan pola transaksi tanpa overwrite:
+PATRA menerapkan pola transaksi tanpa overwrite:
 - **Revisi Data:** Baris lama ditandai dengan `Status = 'SUPERSEDED'`. Baris baru di-append dengan kolom `SupersedesRowID` yang menunjuk ke `RowID` lama.
 - **Anulir Data:** Baris ditandai dengan `Status = 'VOID'`, dengan kewajiban mencatat `VoidReason`, `VoidedBy`, dan `VoidedAt`. Baris berstatus VOID tidak diperhitungkan dalam agregasi finansial namun tetap terekam permanen untuk audit.
 
@@ -127,10 +127,10 @@ Sub-modul ini memantau komposisi headcount, direktori induk personel Dit. POA (`
 - **Aturan Kondisional `NIP`:**
   - `PNS`, `P3K`, `P3K_PARUH_WAKTU`: **`NIP` WAJIB diisi 18 digit angka**.
   - `PJLP` & `MAGANG`: **`NIP` TIDAK WAJIB** (kolom disembunyikan/dinonaktifkan karena tidak memiliki NIP).
-- **Penghapusan `Pangkat / Golongan Ruang`:** Dropdown Golongan PNS/P3K dihapus dari form SIKAP karena sifatnya dinamis mengikuti E-Pegawai pusat.
+- **Penghapusan `Pangkat / Golongan Ruang`:** Dropdown Golongan PNS/P3K dihapus dari form PATRA karena sifatnya dinamis mengikuti E-Pegawai pusat.
 - **Relaksasi `NIK` & Upload SK Penempatan / Surat Tugas:** `NomorIdentitas` (NIK) dan berkas **Dokumen SK Penempatan / Surat Tugas** bersifat **opsional (*diisi bila ada*)** agar input data tidak terhambat kelengkapan berkas.
 - **Dukungan Jabatan Kapal PJLP & Penempatan UPT:** Personel `PJLP` dan `P3K_PARUH_WAKTU` pada lingkup `AWAK_KAPAL_ARMADA` dapat memilih kelompok jabatan kapal termasuk **`Juru Masak (Koki)`** dan **`Juru Minyak (Oiler)`** beserta rumpun (`AWAK_DEK` / `AWAK_MESIN`). Mencatat atribut `StatusPenempatan` (`PUSAT_POA` vs `DIPERBANTUKAN_UPT`), `KapalPenempatan`, `UkuranBaju` (`S`–`XXXL`), dan `UkuranSepatu` (`37`–`46`).
-- **Mekanisme Notifikasi Disparitas Data Kiriman NAKHODA:** Karena operator Pengawakan (NAKHODA) tidak menginput `JabatanLengkap` dan melakukan mutasi penempatan/jabatan lebih cepat, setiap baris kiriman atau perubahan dari NAKHODA otomatis ditandai `StatusKelengkapanTU = 'DISPARITAS_NAKHODA'`. SIKAP menampilkan **Banner Peringatan & Filter Cepat "Data Perlu Dilengkapi TU"** beserta tombol aksi **`Lengkapi`** (dilengkapi generator otomatis `JabatanLengkap`) hingga Subbag TU memverifikasinya menjadi `LENGKAP`.
+- **Mekanisme Notifikasi Disparitas Data Kiriman NAKHODA:** Karena operator Pengawakan (NAKHODA) tidak menginput `JabatanLengkap` dan melakukan mutasi penempatan/jabatan lebih cepat, setiap baris kiriman atau perubahan dari NAKHODA otomatis ditandai `StatusKelengkapanTU = 'DISPARITAS_NAKHODA'`. PATRA menampilkan **Banner Peringatan & Filter Cepat "Data Perlu Dilengkapi TU"** beserta tombol aksi **`Lengkapi`** (dilengkapi generator otomatis `JabatanLengkap`) hingga Subbag TU memverifikasinya menjadi `LENGKAP`.
 
 ---
 

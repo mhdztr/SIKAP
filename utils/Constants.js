@@ -1,11 +1,11 @@
 /**
  * utils/Constants.js
- * SIKAP (Sistem Informasi Keuangan, Anggaran, dan Kepegawaian) — Subbag Tata Usaha Dit. POA
+ * PATRA (Pengelolaan Anggaran dan Persuratan Tata Usaha) — Subbag Tata Usaha Dit. POA
  */
 var SS_NAME = {
   MASTER: 'RadarPOA_Master_DB',
-  TU: 'RadarPOA_SIKAP_DB',
-  SIKAP: 'RadarPOA_SIKAP_DB'
+  TU: 'RadarPOA_PATRA_DB',
+  PATRA: 'RadarPOA_PATRA_DB'
 };
 
 var SHEET_TU = {
@@ -74,7 +74,7 @@ var DIVISI_ID = {
 var PROP_KEY = {
   MASTER_SS_ID: 'MASTER_SS_ID',
   TU_SS_ID: 'TU_SS_ID',
-  SIKAP_SS_ID: 'SIKAP_SS_ID',
+  PATRA_SS_ID: 'PATRA_SS_ID',
   LOG_SS_ID: 'LOG_SS_ID',
   SETUP_COMPLETED: 'SETUP_COMPLETED',
   STNK_PIC_EMAILS: 'STNK_PIC_EMAILS',
@@ -85,7 +85,7 @@ var PROP_KEY = {
   STNK_LEAD_DAYS_STNK: 'STNK_LEAD_DAYS_STNK'
 };
 
-var EVIDENCE_ROOT_FOLDER = 'POA_Evidence_SIKAP';
+var EVIDENCE_ROOT_FOLDER = 'POA_Evidence_PATRA';
 var EVIDENCE_LIMIT_BYTES = {
   FILE: 15 * 1024 * 1024,
   VIDEO: 50 * 1024 * 1024
@@ -94,7 +94,7 @@ var EVIDENCE_LIMIT_BYTES = {
 function getSpreadsheetIds() {
   var props = PropertiesService.getScriptProperties();
   var masterId = props.getProperty(PROP_KEY.MASTER_SS_ID);
-  var tuId = props.getProperty(PROP_KEY.TU_SS_ID) || props.getProperty(PROP_KEY.SIKAP_SS_ID);
+  var tuId = props.getProperty(PROP_KEY.TU_SS_ID) || props.getProperty(PROP_KEY.PATRA_SS_ID);
 
   if (!tuId && !masterId) {
     if (typeof ensureTuSpreadsheet === 'function') {
@@ -111,7 +111,7 @@ function getSpreadsheetIds() {
   var logId = props.getProperty(PROP_KEY.LOG_SS_ID) || resolvedMaster;
 
   if (!resolvedMaster && !resolvedTu) {
-    throw new Error('[SIKAP] Spreadsheet ID belum tersimpan.');
+    throw new Error('[PATRA] Spreadsheet ID belum tersimpan.');
   }
 
   return {

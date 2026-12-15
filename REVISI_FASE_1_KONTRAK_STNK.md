@@ -1,7 +1,7 @@
-# REVISI FASE 1 — Go-Live Modul Kontrak (BAST), Email Peringatan STNK PIC BMN, & BAST Penempatan BMN (SIKAP)
+# REVISI FASE 1 — Go-Live Modul Kontrak (BAST), Email Peringatan STNK PIC BMN, & BAST Penempatan BMN (PATRA)
 
 > **Status Dokumen:** Siap Eksekusi (Prioritas #1 — Target Go-Live: **Minggu Depan**)  
-> **Lingkup Proyek:** `SIKAP` (`/home/pinefeast/Projects/SIKAP/`)  
+> **Lingkup Proyek:** `PATRA` (`/home/pinefeast/Projects/SIKAP/`)  
 > **ID Revisi Terkait:** `S-1`, `S-1b`, `S-2` (tersinkron dengan `Radar-POA/REVISI_FASE_1_INTEGRASI_KONTRAK.md`)
 
 ---
@@ -13,13 +13,13 @@
 | **Fase / Prioritas** | Fase 1 — **P0 (Go-Live Minggu Depan)** |
 | **Target Waktu** | Minggu ke-1 pasca presentasi |
 | **Stakeholder & PIC** | • Pembicara 3 (Pimpinan — pemberi arahan go-live kontrak)<br>• Pembicara 1 (Pengarah proses & PIC kontrak)<br>• **Pak Hamzah, Pak Nanang, Pak Oji** (Pemilik data & operator kunci Kontrak/Pengadaan)<br>• **Pak Marwan & Pak Pancar** (PIC BMN penerima email peringatan STNK) |
-| **Keterkaitan Lintas Aplikasi** | Perubahan skema `TX_Paket_Progres` di `RadarPOA_SIKAP_DB` langsung dikonsumsi oleh `Radar-POA` (`AggregatorService.js` & `RincianService.js → _rcPengadaan()`). |
+| **Keterkaitan Lintas Aplikasi** | Perubahan skema `TX_Paket_Progres` di `RadarPOA_PATRA_DB` langsung dikonsumsi oleh `Radar-POA` (`AggregatorService.js` & `RincianService.js → _rcPengadaan()`). |
 
 ### Kutipan & Intensi Feedback Presentasi
 1. **Modul Kontrak sampai BAST (Prioritas Utama):**
    - *Pembicara 3:* *"Kemudian untuk tadi, eh, kontrak ya... ini sekarang itu fase-fase akhir dari kita itu memantau, eh, kontrak... kalau ini kan sampai dengan BAST, ya? Nah, ini datanya itu Pak Hamzah itu masih manual. Excel... tidak terlihat dashboard-nya itu kan, sampai dengan, eh, selesai dan seterusnya. Nah, ini saya minta ini minggu depan langsung aplikasi."*
    - *Pembicara 1:* *"Nanti jadi dari kontrak ini hubungannya Pak Hamzah, Pak Nanang, Pak Oji. Nah, ini orang-orang kunci kontrak nih."*
-   - **Intensi:** Minggu depan, Excel manual Pak Hamzah harus bisa langsung diimpor ke SIKAP dan dimonitor perjalanannya dari kontrak hingga BAST & selesai melalui dashboard yang jelas (status tenggat, nilai kontrak, realisasi, keterlambatan, bukti BAST).
+   - **Intensi:** Minggu depan, Excel manual Pak Hamzah harus bisa langsung diimpor ke PATRA dan dimonitor perjalanannya dari kontrak hingga BAST & selesai melalui dashboard yang jelas (status tenggat, nilai kontrak, realisasi, keterlambatan, bukti BAST).
 2. **Peringatan Email STNK Khusus PIC BMN:**
    - *Pembicara 2 (Zaki):* *"...untuk peringatan STNK ini, dia tuh akan membuat peringatan di email, Pak... sekitar 1 minggu, itu akan diingatkan di email... email yang login di sini, Pak... misalnya memang nanti dari BMN itu hanya Pak Marwan dan Pak Pancar, mungkin bisa saya adjust agar mereka yang mendapat email saja, Pak."*
    - *Pembicara 1:* *"Jadi kalau untuk STNK ini Pak Marwan nanti."*
@@ -36,7 +36,7 @@
 | **Skema Paket Pengadaan** | `data/SheetAccess.js` (`_autoCreateTuSheet`, baris 303–310) & `DATA_SCHEMA.md` (`TX_Paket_Progres`, `Master_Paket`) | Kolom `TX_Paket_Progres`: `STD_COLS` (10 kolom) + `PaketID`, `TahapPekerjaan`, `NilaiKontrak`, `RekananPenyedia`, `NomorKontrak`, `ProgresFisikPct`, `RealisasiKeuangan`, `KendalaKeterangan`, `EvidenceUrl`. | Belum ada kolom: `NamaPaket` (di `TX_Paket_Progres`), `PPK`, `PIC_Kontrak`, `TglKontrak`, `TglMulai`, `TglSelesaiKontrak`, `TglTargetBAST`, `NomorBAST`, `TglBAST`, `EvidenceBAST`, `SumberDana`, `AdendumKe`. |
 | **Service Kontrak/Paket** | `services/TataUsahaService.js` (`_TU_TAHAP_PAKET` baris 1221, `tataUsaha_getPaket` baris 1228–1293, `tataUsaha_submitPaket` baris 1302–1450) | Mendukung 6 tahap (`PERSIAPAN`, `PEMILIHAN`, `KONTRAK`, `PELAKSANAAN`, `BAST`, `SELESAI`) untuk input satuan. | 1) Belum ada fungsi **Import Batch Excel** untuk memigrasi Excel Pak Hamzah.<br>2) Belum ada kalkulasi `SisaHariKontrak` & `StatusTenggat`.<br>3) Tahap `BAST`/`SELESAI` belum memvalidasi wajib `NomorBAST` & `TglBAST`. |
 | **UI Sub-Modul B (Paket)** | `html/views/TataUsaha.html` (baris 800–1150) & `html/Script_Main.html` | Memiliki pipeline klik-filter 6 tahap + modal input satuan. | Belum ada KPI Strip kontrak (Total Nilai, Selesai BAST, Kritis/Terlambat), filter `PIC_Kontrak` / `StatusTenggat`, dan modal **Impor Excel Kontrak** (SheetJS) + unduh template. |
-| **Engine Status STNK** | `services/BMNService.js` (`_bmnComputeStnkStatus` baris 1783–1917, `bmn_getSaktiWorkspace` baris 1962) | Sudah menghitung `daysToPajak`, `daysToStnk`, `minDays`, `milestoneStage` (`H_30`, `H_7`, `H_1`, `HARI_H`, `LEWAT_TENGGAT_HARIAN`), dan `alertMessage` untuk UI popup. | **Tidak ada pemanggilan `MailApp.sendEmail()` / `GmailApp`** di seluruh codebase SIKAP! Notifikasi belum terkirim ke email PIC BMN (Pak Marwan / Pak Pancar). |
+| **Engine Status STNK** | `services/BMNService.js` (`_bmnComputeStnkStatus` baris 1783–1917, `bmn_getSaktiWorkspace` baris 1962) | Sudah menghitung `daysToPajak`, `daysToStnk`, `minDays`, `milestoneStage` (`H_30`, `H_7`, `H_1`, `HARI_H`, `LEWAT_TENGGAT_HARIAN`), dan `alertMessage` untuk UI popup. | **Tidak ada pemanggilan `MailApp.sendEmail()` / `GmailApp`** di seluruh codebase PATRA! Notifikasi belum terkirim ke email PIC BMN (Pak Marwan / Pak Pancar). |
 | **Config Notifikasi Admin** | `services/AdminService.js` (`notifikasi_generateReminderMingguan` baris 490–502) & `html/views/Admin.html` | `notifikasi_generateReminderMingguan()` hanya mengembalikan stub `{ sentCount: 1 }` tanpa email riil & tanpa daftar penerima PIC BMN. | Belum ada `PROP_KEY.STNK_PIC_EMAILS`, UI pengelolaan email PIC BMN, maupun tombol uji coba pengiriman email. |
 | **Serah Terima BMN** | `services/BMNService.js` (baris 1130–1650) | Fokus pada siklus penghapusan (`TX_BMN_Penghapusan`). | Belum ada pencatatan ringan **BAST Penempatan / Serah Terima Barang BMN** antar pemegang/unit. |
 
@@ -54,7 +54,7 @@
 
 ## 4. Desain Skema Basis Data & Migrasi Self-Healing
 
-### 4.1 Perluasan `TX_Paket_Progres` (Database: `RadarPOA_SIKAP_DB`)
+### 4.1 Perluasan `TX_Paket_Progres` (Database: `RadarPOA_PATRA_DB`)
 Kolom eksisting (1–19) **dipertahankan posisinya** agar tidak merusak data yang sudah ada. Kolom baru ditambahkan pada posisi **20–31** melalui self-healing `_ensurePaketProgresColumns(sheet)`:
 
 | # | Nama Kolom | Tipe Data | Format Sheet | Nullable | Contoh Nilai | Aturan Bisnis & Validasi |
@@ -107,7 +107,7 @@ Kolom eksisting (1–19) **dipertahankan posisinya** agar tidak merusak data yan
      // ('NamaPaket', 'PPK', 'PIC_Kontrak', 'TglKontrak', 'TglMulai', 'TglSelesaiKontrak',
      //  'TglTargetBAST', 'NomorBAST', 'TglBAST', 'EvidenceBAST', 'SumberDana', 'AdendumKe'),
      // append di kolom terakhir + panggil applyFormalSheetFormatting(sheet, SHEET_TU.PAKET_PROGRES).
-     // Guard via CacheService key 'sikap_paket_cols_v2' (TTL 21600s) agar zero overhead saat read.
+     // Guard via CacheService key 'patra_paket_cols_v2' (TTL 21600s) agar zero overhead saat read.
    }
    ```
 
@@ -188,8 +188,8 @@ function _tuComputeKontrakDeadline(row, criticalDays, todayDate) {
      - `daysToPajak !== null && daysToPajak <= leadDaysPajak` (H-7 s.d. lewat tenggat), **atau**
      - `daysToStnk !== null && daysToStnk <= leadDaysStnk` (H-30 untuk STNK 5 tahunan).
   5. **Deduplikasi Anti-Spam Harian:** Simpan kunci `STNK_EMAIL_LAST_SENT_DATE` = `yyyy-MM-dd` di `PropertiesService`. Bila sudah terkirim hari ini (dan `!opts.forceSend`), skip.
-  6. Susun email HTML rapi (tabel: No. Polisi, Nama Kendaraan, Lokasi/Pemegang, Jatuh Tempo Pajak Tahunan, Jatuh Tempo STNK 5 Tahunan, Sisa Hari / Status Urgensi, Tautan langsung ke SIKAP).
-  7. Kirim lewat `MailApp.sendEmail({ to: picEmailsCsv, subject: '[SIKAP BMN] Peringatan Jatuh Tempo Pajak/STNK Kendaraan Dinas (' + items.length + ' Unit)', htmlBody: htmlBody })`.
+  6. Susun email HTML rapi (tabel: No. Polisi, Nama Kendaraan, Lokasi/Pemegang, Jatuh Tempo Pajak Tahunan, Jatuh Tempo STNK 5 Tahunan, Sisa Hari / Status Urgensi, Tautan langsung ke PATRA).
+  7. Kirim lewat `MailApp.sendEmail({ to: picEmailsCsv, subject: '[PATRA BMN] Peringatan Jatuh Tempo Pajak/STNK Kendaraan Dinas (' + items.length + ' Unit)', htmlBody: htmlBody })`.
   8. Catat ke `Audit_Log` & sheet `Notifications` in-app untuk akun user yang emailnya cocok dengan PIC BMN.
 
 ### 5.3 Serah Terima Penempatan BMN (`services/BMNService.js`)
@@ -201,7 +201,7 @@ function _tuComputeKontrakDeadline(row, criticalDays, todayDate) {
 ## 6. Spesifikasi Frontend, UI/UX & Alur Interaksi
 
 ### 6.1 Pembaruan Sub-Modul B Kontrak (`html/views/TataUsaha.html` & `html/Script_Main.html`)
-Mengikuti `DESIGN.md` SIKAP (Apple HIG, 3-tier control height `40/32/26px`, tanpa emoji, tabular numbers `tnum`):
+Mengikuti `DESIGN.md` PATRA (Apple HIG, 3-tier control height `40/32/26px`, tanpa emoji, tabular numbers `tnum`):
 1. **KPI Strip Kontrak (4 Kolom):**
    - `tu-pkt-kpi-total`: Total Paket Aktif
    - `tu-pkt-kpi-nilai`: Total Nilai Kontrak (IDR)
@@ -238,12 +238,12 @@ Mengikuti `DESIGN.md` SIKAP (Apple HIG, 3-tier control height `40/32/26px`, tanp
 
 ## 7. Kontrak Integrasi Lintas Aplikasi
 
-| Field Baru di `TX_Paket_Progres` (SIKAP) | Konsumsi di `Radar-POA` (`AggregatorService.js` & `RincianService.js → _rcPengadaan`) | PII / Sensitivitas |
+| Field Baru di `TX_Paket_Progres` (PATRA) | Konsumsi di `Radar-POA` (`AggregatorService.js` & `RincianService.js → _rcPengadaan`) | PII / Sensitivitas |
 |---|---|---|
 | `PPK`, `PIC_Kontrak` | Ditampilkan sebagai penanggung jawab paket di tabel `Rincian Pengadaan` | Aman (nama jabatan/PIC dinas) |
 | `TglTargetBAST`, `TglSelesaiKontrak` | Dipakai menggantikan heuristik bulan sederhana untuk menghitung `kontrakTerlambatCount` & `kontrakKritisCount` secara presisi | Aman |
 | `NomorBAST`, `TglBAST`, `EvidenceBAST` | Ditampilkan di tabel `Rincian Pengadaan` sebagai bukti penyelesaian serah terima | Aman |
-| `STNK_PIC_EMAILS` | **Internal SIKAP saja** — **tidak diekspos** ke Radar POA | Hanya dapat dibaca/ubah `SUPERADMIN` & `KADIV` |
+| `STNK_PIC_EMAILS` | **Internal PATRA saja** — **tidak diekspos** ke Radar POA | Hanya dapat dibaca/ubah `SUPERADMIN` & `KADIV` |
 
 ---
 
@@ -271,7 +271,7 @@ Mengikuti `DESIGN.md` SIKAP (Apple HIG, 3-tier control height `40/32/26px`, tanp
 
 ### Perintah Verifikasi Otomatis
 ```bash
-cd /home/pinefeast/Projects/SIKAP
+cd /home/pinefeast/Projects/PATRA
 node lint_ui.js
 node --test tests/kepegawaian_rules.test.js tests/kontrak_stnk.test.js
 node tests/verify_playwright.js

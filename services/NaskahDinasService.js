@@ -205,7 +205,7 @@ function _ndRowToDto(r) {
     sifat: String(r['Sifat'] || 'BIASA'),
     kodeUnit: String(r['KodeUnit'] || _ND_DEFAULT_CONFIG.unitPengolah),
     kodeKlasifikasi: String(r['KodeKlasifikasi'] || 'TU.210'),
-    tanggalNaskah: _formatSikapIsoDate(r['TanggalNaskah']),
+    tanggalNaskah: _formatPatraIsoDate(r['TanggalNaskah']),
     perihal: String(r['Perihal'] || ''),
     tujuanYth: String(r['TujuanYth'] || ''),
     dariJabatan: String(r['DariJabatan'] || ''),
@@ -233,7 +233,7 @@ function _ndComputeNextSeq(rows, tahun) {
   var maxSeq = 0;
   var yrStr = String(tahun || new Date().getFullYear());
   for (var i = 0; i < rows.length; i++) {
-    var tgl = _formatSikapIsoDate(rows[i]['TanggalNaskah']);
+    var tgl = _formatPatraIsoDate(rows[i]['TanggalNaskah']);
     if (tgl && tgl.substring(0, 4) === yrStr) {
       var seq = parseInt(rows[i]['NomorUrut'], 10) || 0;
       if (seq > maxSeq) maxSeq = seq;
@@ -256,7 +256,7 @@ function nd_getInitData(token) {
     rows.forEach(function (r) {
       var st = String(r['StatusNaskah'] || 'DRAFT');
       if (st === 'BATAL') return;
-      var tgl = _formatSikapIsoDate(r['TanggalNaskah']);
+      var tgl = _formatPatraIsoDate(r['TanggalNaskah']);
       if (!tgl || tgl.substring(0, 4) === curYear) kpi.totalTahunIni++;
       if (st === 'DRAFT') kpi.draftCount++;
       else if (st === 'MENUNGGU_TTE') kpi.menungguTteCount++;
@@ -412,7 +412,7 @@ function nd_getNextNumberPreview(token, params) {
     var bundle = _ndLoadConfig();
     var sheet = openTuSheet(SHEET_TU.NASKAH_DINAS);
     var rows = sheetToObjects(sheet);
-    var tgl = _formatSikapIsoDate(params.tanggalNaskah || new Date());
+    var tgl = _formatPatraIsoDate(params.tanggalNaskah || new Date());
     var yr = tgl ? tgl.substring(0, 4) : String(new Date().getFullYear());
     var nextSeq = _ndComputeNextSeq(rows, yr);
     var nomor = nd_formatNomorNaskah(
@@ -441,7 +441,7 @@ function nd_saveNaskah(token, payload) {
     var perihal = String(payload.perihal || '').trim();
     if (perihal.length < 3) throw new Error('Perihal / judul naskah wajib diisi minimal 3 karakter.');
 
-    var tglNaskah = _formatSikapIsoDate(payload.tanggalNaskah || new Date());
+    var tglNaskah = _formatPatraIsoDate(payload.tanggalNaskah || new Date());
     if (!tglNaskah) throw new Error('Tanggal naskah tidak valid.');
 
     var docBody = (payload.payload && typeof payload.payload === 'object') ? payload.payload : {};
@@ -515,7 +515,7 @@ function nd_saveNaskah(token, payload) {
       };
 
       var rowVals = headers.map(function (h) {
-        return _normalizeSikapWriteValue(h, recordMap[h]);
+        return _normalizePatraWriteValue(h, recordMap[h]);
       });
 
       if (existingRowIdx > 0) {
@@ -546,7 +546,7 @@ function nd_saveNaskah(token, payload) {
 }
 
 function _ndGetOrCreateDriveFolder(yearStr) {
-  var rootName = (typeof EVIDENCE_ROOT_FOLDER !== 'undefined' && EVIDENCE_ROOT_FOLDER) ? EVIDENCE_ROOT_FOLDER : 'POA_Evidence_SIKAP';
+  var rootName = (typeof EVIDENCE_ROOT_FOLDER !== 'undefined' && EVIDENCE_ROOT_FOLDER) ? EVIDENCE_ROOT_FOLDER : 'POA_Evidence_PATRA';
   var roots = DriveApp.getFoldersByName(rootName);
   var rootFolder = roots.hasNext() ? roots.next() : DriveApp.createFolder(rootName);
 
@@ -582,14 +582,14 @@ function nd_exportToGoogleDoc(token, params) {
     }
     if (!foundObj) throw new Error('Naskah dinas tidak ditemukan di Buku Agenda (' + naskahId + ').');
 
-    var yr = _formatSikapIsoDate(foundObj['TanggalNaskah']).substring(0, 4) || String(new Date().getFullYear());
+    var yr = _formatPatraIsoDate(foundObj['TanggalNaskah']).substring(0, 4) || String(new Date().getFullYear());
     var folder = _ndGetOrCreateDriveFolder(yr);
     var safeTitle = String(params.fileName || (foundObj['NomorNaskah'] + ' - ' + foundObj['Perihal']))
       .replace(/[\\\/:*?"<>|]/g, '_')
       .substring(0, 120);
 
     var oauthToken = ScriptApp.getOAuthToken();
-    var boundary = '-------SIKAP_ND_DOC_' + Date.now();
+    var boundary = '-------PATRA_ND_DOC_' + Date.now();
     var meta = JSON.stringify({
       name: safeTitle,
       mimeType: 'application/vnd.google-apps.document',
@@ -783,8 +783,8 @@ function nd_getSourcePrefill(token, sourceModule, refId) {
           progresFisikPct: Number(found['ProgresFisikPct'] || 0),
           realisasiKeuangan: Number(found['RealisasiKeuangan'] || 0),
           ppk: String(found['PPK'] || ''),
-          tglKontrak: _formatSikapIsoDate(found['TglKontrak']),
-          tglBast: _formatSikapIsoDate(found['TglBAST'] || found['TglTargetBAST'])
+          tglKontrak: _formatPatraIsoDate(found['TglKontrak']),
+          tglBast: _formatPatraIsoDate(found['TglBAST'] || found['TglTargetBAST'])
         }
       };
     }
@@ -814,8 +814,8 @@ function nd_getSourcePrefill(token, sourceModule, refId) {
           lokasiId: String(aset['LokasiID'] || ''),
           lokasiDetail: String(aset['LokasiDetailRuangan'] || ''),
           noPolisi: String(aset['NoPolisi'] || ''),
-          tglPajakTahunan: _formatSikapIsoDate(aset['TglPajakTahunan']),
-          tglStnkLimaTahunan: _formatSikapIsoDate(aset['TglStnkLimaTahunan'])
+          tglPajakTahunan: _formatPatraIsoDate(aset['TglPajakTahunan']),
+          tglStnkLimaTahunan: _formatPatraIsoDate(aset['TglStnkLimaTahunan'])
         }
       };
     }

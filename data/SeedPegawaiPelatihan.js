@@ -10360,7 +10360,7 @@ var SEED_PEGAWAI_POA_AWAK = [
  */
 function ensurePegawaiPelatihanSeeded(force) {
   var cache = (typeof CacheService !== 'undefined') ? CacheService.getScriptCache() : null;
-  if (!force && cache && cache.get('sikap_peg_seeded_v3') === '1') {
+  if (!force && cache && cache.get('patra_peg_seeded_v3') === '1') {
     return { success: true, cached: true };
   }
 
@@ -10496,7 +10496,7 @@ function ensurePegawaiPelatihanSeeded(force) {
     applyFormalSheetFormatting(tSheet, SHEET_TU.PELATIHAN_PEGAWAI);
   }
   if (cache && (pLast > 1 || seededPegawai > 0)) {
-    try { cache.put('sikap_peg_seeded_v3', '1', 21600); } catch (eC3) {}
+    try { cache.put('patra_peg_seeded_v3', '1', 21600); } catch (eC3) {}
   }
 
   return {

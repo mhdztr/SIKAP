@@ -1,6 +1,6 @@
 /**
  * data/SeedAllSystem.js
- * Script Seeding Komprehensif SIKAP (Sistem Informasi Keuangan, Anggaran, dan Kepegawaian)
+ * Script Seeding Komprehensif PATRA (Pengelolaan Anggaran dan Persuratan Tata Usaha)
  * Subbag Tata Usaha — Direktorat Pemantauan dan Operasi Armada (Dit. POA) KKP RI.
  *
  * Mengisi seluruh modul dan sheet secara menyeluruh, kredibel, formal, dan berintegritas relasional:
@@ -26,7 +26,7 @@
  * @param {boolean} [force=true] Default true: membersihkan data transaksi lama dan men-seed ulang.
  * @returns {Object} Ringkasan hasil seeding setiap modul.
  */
-function seedAllSikapSystem(force) {
+function seedAllPatraSystem(force) {
   if (force === undefined || force === null) force = true;
 
   var results = {
@@ -37,7 +37,7 @@ function seedAllSikapSystem(force) {
   };
 
   try {
-    Logger.log('[seedAllSikapSystem] Memulai proses seeding komprehensif SIKAP (force=' + force + ')...');
+    Logger.log('[seedAllPatraSystem] Memulai proses seeding komprehensif PATRA (force=' + force + ')...');
 
     // 1. Seed Master Users
     results.steps.users = seedUsers(force);
@@ -77,13 +77,13 @@ function seedAllSikapSystem(force) {
     results.steps.evidence = seedEvidence(force);
 
     results.completedAt = new Date().toISOString();
-    Logger.log('[seedAllSikapSystem] Seeding selesai dengan sukses: ' + JSON.stringify(results.steps));
+    Logger.log('[seedAllPatraSystem] Seeding selesai dengan sukses: ' + JSON.stringify(results.steps));
     return results;
   } catch (err) {
     results.success = false;
     results.error = err.message;
     results.stack = err.stack || '';
-    Logger.log('[seedAllSikapSystem] ERROR: ' + err.message);
+    Logger.log('[seedAllPatraSystem] ERROR: ' + err.message);
     return results;
   }
 }
@@ -119,8 +119,9 @@ function seedUsers(force) {
   var usersList = [
     [
       'USR-SUPERADMIN-001',
-      'Super Administrator SIKAP',
+      'Super Administrator PATRA',
       'superadmin@sikap.go.id',
+      'superadmin@patra.go.id',
       '198501012010011001',
       hashPassword('SuperAdmin2026!'),
       '',
@@ -199,6 +200,7 @@ function seedUsers(force) {
       'USR-STAF-TU-001',
       'Siti Nurhaliza, A.Md.',
       'staf.tu@sikap.go.id',
+      'staf.tu@patra.go.id',
       '199203152018021003',
       hashPassword('StafTU2026!'),
       'DIV-TU',

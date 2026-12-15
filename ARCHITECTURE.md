@@ -1,5 +1,5 @@
-# ARCHITECTURE.md — Arsitektur Teknis Sistem: SIKAP
-**Sistem Informasi Keuangan, Anggaran, dan Kepegawaian**  
+# ARCHITECTURE.md — Arsitektur Teknis Sistem: PATRA
+**Pengelolaan Anggaran dan Persuratan Tata Usaha**  
 *Subbag Tata Usaha — Direktorat Pemantauan dan Operasi Armada (Dit. POA)*  
 *Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan (Ditjen PSDKP)*  
 *Kementerian Kelautan dan Perikanan Republik Indonesia (KKP RI)*
@@ -8,7 +8,7 @@
 
 ## 1. Topologi Sistem & Ekosistem Terdistribusi
 
-SIKAP dirancang sebagai sistem satelit mandiri dalam ekosistem intelijen pemantauan armada Dit. POA. Dengan model arsitektur terdistribusi (*decoupled satellite architecture*), SIKAP mengisolasi beban transaksi penulisan volume tinggi (seperti impor massal BMN dan pembaruan mingguan pagu APBN) dari database operasional kapal pengawas.
+PATRA dirancang sebagai sistem satelit mandiri dalam ekosistem intelijen pemantauan armada Dit. POA. Dengan model arsitektur terdistribusi (*decoupled satellite architecture*), PATRA mengisolasi beban transaksi penulisan volume tinggi (seperti impor massal BMN dan pembaruan mingguan pagu APBN) dari database operasional kapal pengawas.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -40,7 +40,7 @@ SIKAP dirancang sebagai sistem satelit mandiri dalam ekosistem intelijen pemanta
                                     │                            │
 ┌───────────────────────────────────▼───────────┐   ┌────────────▼─────────┐
 │         DATABASE TIER (GOOGLE SHEETS)         │   │  STORAGE TIER (DRIVE)│
-│  1. RadarPOA_SIKAP_DB (Dedicated Satelit)     │   │  POA_Evidence_SIKAP  │
+│  1. RadarPOA_PATRA_DB (Dedicated Satelit)     │   │  POA_Evidence_PATRA  │
 │     • TX_TataUsaha       • TX_BMN_Aset        │   │  ├── Aset_BMN/       │
 │     • TX_Paket_Progres   • TX_BMN_Penghapusan │   │  ├── Surat_Hps/      │
 │     • TX_TU_Pegawai      • TX_BMN_Hps_Detail  │   │  └── Kontrak_Paket/  │
@@ -54,10 +54,10 @@ SIKAP dirancang sebagai sistem satelit mandiri dalam ekosistem intelijen pemanta
 
 ## 2. Struktur Modul & Layering Backend
 
-Arsitektur kode SIKAP menerapkan prinsip pemisahan tanggung jawab (*Separation of Concerns*) yang ketat:
+Arsitektur kode PATRA menerapkan prinsip pemisahan tanggung jawab (*Separation of Concerns*) yang ketat:
 
 ```
-SIKAP/
+PATRA/
 ├── Code.js                     # Entry point doGet() & debug tools
 ├── utils/
 │   ├── Constants.js            # ID Master, Enum peran, Sheet mapping, batas file
@@ -164,7 +164,7 @@ Tidak ada baris data historis yang dihapus secara fisik (`DELETE` row di spreads
 
 ## 5. Algoritma Geotagging & Haversine Resolver
 
-Untuk memastikan setiap aset BMN terikat secara fisik ke pangkalan UPT terdekat, SIKAP mengimplementasikan pipeline resolusi koordinat berjenjang:
+Untuk memastikan setiap aset BMN terikat secara fisik ke pangkalan UPT terdekat, PATRA mengimplementasikan pipeline resolusi koordinat berjenjang:
 
 ```
 1. Client-Side: Baca EXIF GPS asli dari file gambar mentah
@@ -210,10 +210,10 @@ Berkas penghapusan aset diatur melalui state machine deterministik:
 
 ## 7. Struktur Folder & Pengelolaan File Google Drive
 
-Seluruh berkas bukti fisik, pindaian surat dinas, dan dokumentasi foto disimpan dalam Google Drive `POA_Evidence_SIKAP` dengan partisi hierarkis:
+Seluruh berkas bukti fisik, pindaian surat dinas, dan dokumentasi foto disimpan dalam Google Drive `POA_Evidence_PATRA` dengan partisi hierarkis:
 
 ```
-POA_Evidence_SIKAP/
+POA_Evidence_PATRA/
 ├── Aset_BMN/
 │   └── YYYY-MM/
 │       └── BMN-[KodeBarang]-[NUP]-[UUID].jpg
@@ -233,12 +233,12 @@ Setiap file yang berhasil disimpan ke Drive otomatis diindeks pada tabel `TX_Evi
 ---
 
 ## 8. Mekanisme Self-Healing Database, Integrasi NAKHODA & Pemformatan Sheet Formal
-Untuk mencegah error saat instalasi baru atau perpindahan environment Spreadsheet, modul [data/SheetAccess.js](file:///home/pinefeast/Projects/SIKAP/data/SheetAccess.js) mengimplementasikan fungsi [openTuSheet(sheetName)](file:///home/pinefeast/Projects/SIKAP/data/SheetAccess.js#L102):
-1. Membaca Script Property `TU_SS_ID` atau `SIKAP_SS_ID`.
-2. Jika belum ada atau spreadsheet terhapus, fungsi [ensureTuSpreadsheet()](file:///home/pinefeast/Projects/SIKAP/data/SheetAccess.js#L117) otomatis membuat spreadsheet baru dengan nama `RadarPOA_SIKAP_DB` dan menyimpan ID-nya ke Script Properties.
-3. Saat sebuah sheet dibuka, jika sheet tersebut belum ada, [_autoCreateTuSheet()](file:///home/pinefeast/Projects/SIKAP/data/SheetAccess.js#L165) langsung menginisialisasi sheet tersebut dengan baris header standar relasional.
+Untuk mencegah error saat instalasi baru atau perpindahan environment Spreadsheet, modul [data/SheetAccess.js](file:///home/pinefeast/Projects/PATRA/data/SheetAccess.js) mengimplementasikan fungsi [openTuSheet(sheetName)](file:///home/pinefeast/Projects/PATRA/data/SheetAccess.js#L102):
+1. Membaca Script Property `TU_SS_ID` atau `PATRA_SS_ID`.
+2. Jika belum ada atau spreadsheet terhapus, fungsi [ensureTuSpreadsheet()](file:///home/pinefeast/Projects/PATRA/data/SheetAccess.js#L117) otomatis membuat spreadsheet baru dengan nama `RadarPOA_PATRA_DB` dan menyimpan ID-nya ke Script Properties.
+3. Saat sebuah sheet dibuka, jika sheet tersebut belum ada, [_autoCreateTuSheet()](file:///home/pinefeast/Projects/PATRA/data/SheetAccess.js#L165) langsung menginisialisasi sheet tersebut dengan baris header standar relasional.
 4. **`applyFormalSheetFormatting(sheet, sheetName)`:** Mengatur tampilan spreadsheet agar formal, rapi, dan *human-readable* bagi pembaca langsung di Google Sheets:
    - Header Baris 1: Latar `#0F172A`, teks putih `#FFFFFF` tebal, tinggi `34px`, dan baris beku (`setFrozenRows(1)`).
    - Data Baris 2+: Tinggi `26px`, *zebra banding* (`#FFFFFF` / `#F8FAFC`), border `#E2E8F0`, perataan vertikal `MIDDLE`.
    - Format Teks Murni (`@`) pada kolom `NIP`, `NomorIdentitas`, `NomorSertifikat`, `KodeBarang`, `NUP` untuk mencegah konversi notasi ilmiah (`1.985E+17`), format tanggal ISO bersih `yyyy-mm-dd`, serta lebar kolom proporsional.
-5. **Sinkronisasi Masuk dari NAKHODA (`_pushAwakToSikap`):** Saat aplikasi **NAKHODA** menulis atau memperbarui awak di `Master_Pegawai_POA` (karena pergerakan awak & penempatan SK UPT terjadi lebih cepat di Pengawakan), SIKAP mendeteksi penanda `StatusKelengkapanTU = 'DISPARITAS_NAKHODA'` beserta `CatatanDisparitas` dan menampilkannya pada banner peringatan di Sub-Modul C sampai operator TU melengkapi/mengonfirmasi data tersebut menjadi `LENGKAP`.
+5. **Sinkronisasi Masuk dari NAKHODA (`_pushAwakToPatra`):** Saat aplikasi **NAKHODA** menulis atau memperbarui awak di `Master_Pegawai_POA` (karena pergerakan awak & penempatan SK UPT terjadi lebih cepat di Pengawakan), PATRA mendeteksi penanda `StatusKelengkapanTU = 'DISPARITAS_NAKHODA'` beserta `CatatanDisparitas` dan menampilkannya pada banner peringatan di Sub-Modul C sampai operator TU melengkapi/mengonfirmasi data tersebut menjadi `LENGKAP`.

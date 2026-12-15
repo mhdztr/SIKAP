@@ -1,4 +1,4 @@
-# SIKAP — Sistem Informasi Keuangan, Anggaran, dan Kepegawaian
+# PATRA — Pengelolaan Anggaran dan Persuratan Tata Usaha
 
 ![Runtime: Google Apps Script](https://img.shields.io/badge/runtime-Google%20Apps%20Script-4285F4?logo=google&logoColor=white)
 ![Status: internal use](https://img.shields.io/badge/status-internal%20use-orange)
@@ -26,22 +26,22 @@
 
 ## 1. Ikhtisar Sistem
 
-**SIKAP** adalah sistem informasi manajemen terintegrasi yang berfungsi sebagai tulang punggung tata kelola administratif, finansial, dan logistik di lingkungan Direktorat Pemantauan dan Operasi Armada. SIKAP dibangun dengan arsitektur satelit mandiri berkinerja tinggi (*distributed satellite system*) di atas runtime Google Apps Script (GAS) dan Google Spreadsheet untuk menjamin stabilitas data operasional volume tinggi tanpa menimbulkan persaingan kunci (*lock contention*) pada basis data pusat operasional armada.
+**PATRA** adalah sistem informasi manajemen terintegrasi yang berfungsi sebagai tulang punggung tata kelola administratif, finansial, dan logistik di lingkungan Direktorat Pemantauan dan Operasi Armada. PATRA dibangun dengan arsitektur satelit mandiri berkinerja tinggi (*distributed satellite system*) di atas runtime Google Apps Script (GAS) dan Google Spreadsheet untuk menjamin stabilitas data operasional volume tinggi tanpa menimbulkan persaingan kunci (*lock contention*) pada basis data pusat operasional armada.
 
 ### Parameter Identitas Teknis:
-- **Spreadsheet Basis Data Satelit:** `RadarPOA_SIKAP_DB`
+- **Spreadsheet Basis Data Satelit:** `RadarPOA_PATRA_DB`
 - **Spreadsheet Master Data (Read-Only):** `RadarPOA_Master_DB`
-- **Penyimpanan Berkas Digital:** Google Drive Folder `POA_Evidence_SIKAP`
+- **Penyimpanan Berkas Digital:** Google Drive Folder `POA_Evidence_PATRA`
 
 ---
 
 ## 2. 5 Sub-Modul Mandiri (Prinsip Anti-Gabruk)
 
-Sesuai mandat bisnis, form input dan alur transaksi SIKAP dipisahkan secara modular ke dalam 5 sub-modul independen:
+Sesuai mandat bisnis, form input dan alur transaksi PATRA dipisahkan secara modular ke dalam 5 sub-modul independen:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                       SIKAP PORTAL TATA USAHA                                   │
+│                                       PATRA PORTAL TATA USAHA                                   │
 ├─────────────────────┬─────────────────────┬─────────────────────┬───────────────────────────────┤
 │ [TU-A] ANGGARAN     │ [TU-B] PENGADAAN    │ [TU-C] KEPEGAWAIAN  │ [TU-D] INVENTARIS BMN         │
 │ • Pagu Reguler/ABT  │ • Siklus 6 Tahap    │ • 5 Kategori SDM    │ • Granular 1 Unit = 1 Baris   │
@@ -69,7 +69,7 @@ Sesuai mandat bisnis, form input dan alur transaksi SIKAP dipisahkan secara modu
 
 ## 3. Desain Antarmuka & Skala Geometri 3-Tier
 
-Antarmuka SIKAP dibangun mengikuti standar **Apple Human Interface Guidelines (WWDC)**:
+Antarmuka PATRA dibangun mengikuti standar **Apple Human Interface Guidelines (WWDC)**:
 - **Respon Taktikal:** Kompresi elastis seketika pada saat tombol ditekan (`:active { transform: scale(0.975); }`).
 - **Kedalaman Optik:** Permukaan kartu translusen dengan `backdrop-filter: blur(24px) saturate(190%)` dipadu border hairline ganda.
 - **Tipografi Tabular:** Plus Jakarta Sans dengan kewajiban `font-variant-numeric: tabular-nums` pada seluruh angka finansial (Rp), persentase, kode NUP, dan tanggal.
@@ -93,7 +93,7 @@ Antarmuka SIKAP dibangun mengikuti standar **Apple Human Interface Guidelines (W
 ## 4. Struktur Direktori Repositori
 
 ```
-SIKAP/
+PATRA/
 ├── Code.js                     # Handler doGet() & diagnostik sistem
 ├── appsscript.json             # Manifest Apps Script (V8 runtime, scopes)
 ├── .clasp.json                 # Konfigurasi deploy Google Clasp
@@ -145,10 +145,10 @@ Sebelum menjalankan aplikasi, pastikan Script Properties berikut telah dikonfigu
 | Kunci Properti | Deskripsi Nilai |
 |---|---|
 | `MASTER_SS_ID` | Spreadsheet ID basis data pusat `RadarPOA_Master_DB`. |
-| `TU_SS_ID` / `SIKAP_SS_ID` | Spreadsheet ID basis data satelit `RadarPOA_SIKAP_DB`. |
+| `TU_SS_ID` / `PATRA_SS_ID` | Spreadsheet ID basis data satelit `RadarPOA_PATRA_DB`. |
 | `LOG_SS_ID` | Spreadsheet ID logging audit transaksi (opsional; fallback ke Master). |
 
-*(Catatan: Jika `TU_SS_ID` belum diisi saat pertama kali dijalankan, sistem secara mandiri akan membuat spreadsheet `RadarPOA_SIKAP_DB` baru via self-healing engine).*
+*(Catatan: Jika `TU_SS_ID` belum diisi saat pertama kali dijalankan, sistem secara mandiri akan membuat spreadsheet `RadarPOA_PATRA_DB` baru via self-healing engine).*
 
 ### 5.3 Verifikasi Sebelum Deploy
 
@@ -192,8 +192,8 @@ clasp push
 
 ## 7. Repositori Terkait
 
-- [Radar POA](https://github.com/mhdztr/Radar-POA) — pusat agregasi eksekutif yang membaca data SIKAP.
-- [Nakhoda](https://github.com/mhdztr/Nakhoda) — pengawakan awak kapal; perubahan profil mendorong status `DISPARITAS_NAKHODA` ke SIKAP untuk diverifikasi Subbag TU.
+- [Radar POA](https://github.com/mhdztr/Radar-POA) — pusat agregasi eksekutif yang membaca data PATRA.
+- [Nakhoda](https://github.com/mhdztr/Nakhoda) — pengawakan awak kapal; perubahan profil mendorong status `DISPARITAS_NAKHODA` ke PATRA untuk diverifikasi Subbag TU.
 
 ## 8. Penggunaan & Lisensi
 

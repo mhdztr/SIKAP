@@ -1,11 +1,29 @@
-# CHANGELOG.md — SIKAP
-**Sistem Informasi Keuangan, Anggaran, dan Kepegawaian (Subbag Tata Usaha - Dit. POA)**
+# CHANGELOG.md — PATRA
+**Pengelolaan Anggaran dan Persuratan Tata Usaha (Subbag Tata Usaha - Dit. POA)**
+
+## [Rebranding: SIKAP → PATRA] — 15 Des 2026
+**Status:** Selesai
+
+**Alasan:** Nama lama (*Sistem Informasi Keuangan, Anggaran, dan Kepegawaian*) terlalu generic dan tidak mencakup persuratan — padahal modul naskah dinas (`TX_TU_NaskahDinas`, `NaskahDinasService.js`) sudah beroperasi.
+
+**Perubahan:**
+- Singkatan: **SIKAP** → **PATRA**.
+- Kepanjangan: `Sistem Informasi Keuangan, Anggaran, dan Kepegawaian` → `Pengelolaan Anggaran dan Persuratan Tata Usaha`.
+- Basis data satelit: `RadarPOA_SIKAP_DB` → `RadarPOA_PATRA_DB`.
+- Folder bukti Drive: `POA_Evidence_SIKAP` → `POA_Evidence_PATRA`.
+- Email seed default: akun `.go.id` lama (`superadmin@sikap.go.id`, `kadiv.tu@sikap.go.id`, `staf.tu@sikap.go.id`) dipertahankan sebagai akun produksi; domain `.patra.go.id` ditambahkan sebagai alias, sehingga login production tidak terputus.
+- *Backward compatibility*: ID database lama tetap terbaca via `LEGACY_SIKAP_SS_ID`; folder bukti lama tetap terbaca sebelum sistem membuat yang baru; fungsi GAS publik `seedAllSikapSystem` tetap tersedia sebagai wrapper ke `seedAllPatraSystem`.
+- 32 berkas terdampak (kode, dokumen, UI, test).
+
+**Yang harus disentuh manual di Google UI:** nama spreadsheet `RadarPOA_SIKAP_DB` dan nama folder Drive `POA_Evidence_SIKAP`.
+
+---
 
 ## [Patch — Autentikasi Multi-Identitas, DB Self-Healing & Notifikasi Sync] — 29 Okt 2026
 **Status:** Selesai
 
 **Pencapaian:**
-- Auto-seeding mandiri dan idempoten untuk akun default Superadmin (`superadmin@sikap.go.id`), Kadiv TU (`kadiv.tu@sikap.go.id`), dan Staf TU (`staf.tu@sikap.go.id`) berstatus `APPROVED`.
+- Auto-seeding mandiri dan idempoten untuk akun default Superadmin (`superadmin@patra.go.id`), Kadiv TU (`kadiv.tu@patra.go.id`), dan Staf TU (`staf.tu@patra.go.id`) berstatus `APPROVED`.
 - Autentikasi multi-identitas: mendukung login menggunakan Email, NIP numerik, maupun alias peran (`superadmin`, `admin`, `kadiv`, `staf`).
 - Perbaikan form login di antarmuka (`Index.html`) dari `type="email"` ke `type="text"` untuk mencegah penolakan format oleh browser.
 - Mekanisme *self-healing* basis data: otomatis membuat tabel master (`Users`, `Divisi`, `Opsi`) dan tabel log (`Audit_Log`, `Notifications`, `Approval_Queue`) bila belum tersedia di spreadsheet satelit.
@@ -74,7 +92,7 @@
 **Status:** Selesai
 
 **Pencapaian:**
-- Inisialisasi repo SIKAP dengan clasp (`1Cpuia8-M-g0b3S_IOKKrwn-T4XSIjQbHiYJm85Mhr7XhVFfe3QugZmJv`).
-- Setup Spreadsheet `RadarPOA_SIKAP_DB` dengan seluruh header standar relasional.
-- Setup Script Properties, ID master, dan Drive root `POA_Evidence_SIKAP`.
+- Inisialisasi repo PATRA dengan clasp (`1Cpuia8-M-g0b3S_IOKKrwn-T4XSIjQbHiYJm85Mhr7XhVFfe3QugZmJv`).
+- Setup Spreadsheet `RadarPOA_PATRA_DB` dengan seluruh header standar relasional.
+- Setup Script Properties, ID master, dan Drive root `POA_Evidence_PATRA`.
 - Implementasi RBAC dan sesi login via Google Apps Script.

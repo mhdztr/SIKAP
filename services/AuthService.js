@@ -425,13 +425,13 @@ function auth_requestOtp(params) {
     CacheService.getScriptCache().put(_OTP_PREFIX + email, JSON.stringify(payload), _OTP_TTL_SEC);
     CacheService.getScriptCache().put(sendKey, String(Date.now()), _OTP_RESEND_TTL_SEC + _OTP_TTL_SEC);
 
-    var res = _ntfKirimEmail(email, 'Kode Verifikasi Registrasi SIKAP',
+    var res = _ntfKirimEmail(email, 'Kode Verifikasi Registrasi PATRA',
       'Halo ' + (nama || 'Calon Pengguna') + ',\n\n' +
-      'Kode verifikasi untuk pendaftaran akun SIKAP:\n\n' +
+      'Kode verifikasi untuk pendaftaran akun PATRA:\n\n' +
       '    ' + code + '\n\n' +
       'Kode berlaku ' + Math.round(_OTP_TTL_SEC / 60) + ' menit dan hanya dapat dipakai sekali.\n' +
       'Jika Anda tidak meminta kode ini, abaikan email ini.\n\n' +
-      '— SIKAP, Subbag Tata Usaha Dit. POA');
+      '— PATRA, Subbag Tata Usaha Dit. POA');
 
     if (!res.ok) {
       // Jangan simpan kode kalau email gagal terkirim — user tidak akan pernah
@@ -592,8 +592,8 @@ function auth_login(params) {
         user = u;
         break;
       }
-      // 3. Superadmin aliases (superadmin, admin, superadmin@kkp.go.id, superadmin@sikap.id)
-      if ((identLower === 'superadmin' || identLower === 'admin' || identLower === 'superadmin@kkp.go.id' || identLower === 'superadmin@sikap.id') && uRole === ROLE.SUPERADMIN) {
+      // 3. Superadmin aliases (superadmin, admin, superadmin@kkp.go.id, superadmin@patra.id)
+      if ((identLower === 'superadmin' || identLower === 'admin' || identLower === 'superadmin@kkp.go.id' || identLower === 'superadmin@patra.id') && uRole === ROLE.SUPERADMIN) {
         user = u;
         break;
       }

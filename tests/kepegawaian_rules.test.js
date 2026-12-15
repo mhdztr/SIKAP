@@ -8,9 +8,9 @@ const { sanitizeNamaPersonel, applyFormalSheetFormatting } = require('../data/Sh
 const { resolvePeriodeWindow } = require('../utils/DateUtil.js');
 const {
   validatePegawaiMasterPayload,
-  _inferStatusPenempatanSikap,
-  _resolveKategoriRumpunSikap,
-  _normalizeStandarGroupSikap
+  _inferStatusPenempatanPatra,
+  _resolveKategoriRumpunPatra,
+  _normalizeStandarGroupPatra
 } = require('../services/TataUsahaService.js');
 
 global.sanitizeNamaPersonel = sanitizeNamaPersonel;
@@ -73,14 +73,14 @@ function createMockSheet(name, headers, dataRows) {
   };
 }
 
-test('SIKAP Nama — sanitizeNamaPersonel huruf besar A-Z tanpa gelar, tanda petik, tanda baca, & angka', () => {
+test('PATRA Nama — sanitizeNamaPersonel huruf besar A-Z tanpa gelar, tanda petik, tanda baca, & angka', () => {
   assert.equal(sanitizeNamaPersonel("Ma'ruf, S.Pi."), 'MARUF');
   assert.equal(sanitizeNamaPersonel("Capt. H. Dedi Kurniawan, M.Mar"), 'DEDI KURNIAWAN');
   assert.equal(sanitizeNamaPersonel("Siti-Rahmawati 2026, A.Md"), 'SITI RAHMAWATI');
   assert.equal(sanitizeNamaPersonel("Abdul Mu`In"), 'ABDUL MUIN');
 });
 
-test('SIKAP Validasi — NIP wajib 18 digit bagi PNS/P3K/P3K_PARUH_WAKTU dan dikosongkan bagi PJLP/MAGANG', () => {
+test('PATRA Validasi — NIP wajib 18 digit bagi PNS/P3K/P3K_PARUH_WAKTU dan dikosongkan bagi PJLP/MAGANG', () => {
   assert.throws(() => validatePegawaiMasterPayload({
     nama: 'BUDI SANTOSO',
     unitKerja: 'Dit. POA',
@@ -135,13 +135,13 @@ test('SIKAP Validasi — NIP wajib 18 digit bagi PNS/P3K/P3K_PARUH_WAKTU dan dik
   assert.equal(pjlpAwak.ukuranBaju, 'L');
 });
 
-test('SIKAP Rumpun & Standar — Awak Kapal PJLP (Juru Masak / Oiler) & Date Order', () => {
-  assert.equal(_resolveKategoriRumpunSikap('PJLP', 'Juru Minyak (Oiler)', 'AWAK_KAPAL_ARMADA', ''), 'AWAK_MESIN');
-  assert.equal(_resolveKategoriRumpunSikap('PJLP', 'Kelasi', 'AWAK_KAPAL_ARMADA', ''), 'AWAK_DEK');
-  assert.equal(_normalizeStandarGroupSikap('Juru Minyak (Oiler)'), 'Juru Minyak');
-  assert.equal(_normalizeStandarGroupSikap('Juru Masak (Koki)'), 'Juru Masak');
-  assert.equal(_normalizeStandarGroupSikap('Nakhoda'), 'Nahkoda');
-  assert.equal(_inferStatusPenempatanSikap('AKP Pusat Diperbantukan di KP. Hiu 01 — Pangkalan Jakarta', ''), 'DIPERBANTUKAN_UPT');
+test('PATRA Rumpun & Standar — Awak Kapal PJLP (Juru Masak / Oiler) & Date Order', () => {
+  assert.equal(_resolveKategoriRumpunPatra('PJLP', 'Juru Minyak (Oiler)', 'AWAK_KAPAL_ARMADA', ''), 'AWAK_MESIN');
+  assert.equal(_resolveKategoriRumpunPatra('PJLP', 'Kelasi', 'AWAK_KAPAL_ARMADA', ''), 'AWAK_DEK');
+  assert.equal(_normalizeStandarGroupPatra('Juru Minyak (Oiler)'), 'Juru Minyak');
+  assert.equal(_normalizeStandarGroupPatra('Juru Masak (Koki)'), 'Juru Masak');
+  assert.equal(_normalizeStandarGroupPatra('Nakhoda'), 'Nahkoda');
+  assert.equal(_inferStatusPenempatanPatra('AKP Pusat Diperbantukan di KP. Hiu 01 — Pangkalan Jakarta', ''), 'DIPERBANTUKAN_UPT');
 
   assert.throws(() => validatePegawaiMasterPayload({
     nama: 'AGUS SETIAWAN',
@@ -152,7 +152,7 @@ test('SIKAP Rumpun & Standar — Awak Kapal PJLP (Juru Masak / Oiler) & Date Ord
   }), /tidak boleh lebih awal/);
 });
 
-test('SIKAP DateUtil — resolvePeriodeWindow TW1-TW4, SEM1-SEM2, dan CUSTOM', () => {
+test('PATRA DateUtil — resolvePeriodeWindow TW1-TW4, SEM1-SEM2, dan CUSTOM', () => {
   assert.equal(resolvePeriodeWindow({ periodeMode: 'TW1', tahun: 2026 }).endDateStr, '2026-03-31');
   assert.equal(resolvePeriodeWindow({ periodeMode: 'TW3', tahun: 2026 }).startDateStr, '2026-07-01');
   assert.equal(resolvePeriodeWindow({ periodeMode: 'SEM2', tahun: 2026 }).endDateStr, '2026-12-31');
@@ -161,7 +161,7 @@ test('SIKAP DateUtil — resolvePeriodeWindow TW1-TW4, SEM1-SEM2, dan CUSTOM', (
   assert.equal(custom.endDateStr, '2026-08-31');
 });
 
-test('SIKAP SheetFormatter — applyFormalSheetFormatting Master_Pegawai_POA header #0F172A, @ NIP/NIK/Sepatu, & ISO Date', () => {
+test('PATRA SheetFormatter — applyFormalSheetFormatting Master_Pegawai_POA header #0F172A, @ NIP/NIK/Sepatu, & ISO Date', () => {
   const headers = ['PegawaiID', 'NIP', 'Nama', 'NomorIdentitas', 'TanggalMulai', 'TanggalSelesai', 'UkuranSepatu', 'StatusKelengkapanTU'];
   const mockSheet = createMockSheet('Master_Pegawai_POA', headers, [
     ['PEG-0001', '198501012010011001', 'BUDI SANTOSO', '3171010101850001', '2024-01-01', '', '42', 'DISPARITAS_NAKHODA'],
@@ -183,7 +183,7 @@ test('SIKAP SheetFormatter — applyFormalSheetFormatting Master_Pegawai_POA hea
   assert.equal(mockSheet.calls.numberFormats['TanggalSelesai'], 'yyyy-mm-dd');
 });
 
-test('SIKAP SeedPegawai — 528 personel bersih, kanonik, tanpa duplikat NIP/data korup, dan 69 P3K akurat', () => {
+test('PATRA SeedPegawai — 528 personel bersih, kanonik, tanpa duplikat NIP/data korup, dan 69 P3K akurat', () => {
   const ctx = {};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'data', 'SeedPegawaiPelatihan.js'), 'utf8'), ctx);
   const seed = ctx.SEED_PEGAWAI_POA_AWAK;

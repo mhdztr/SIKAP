@@ -1,5 +1,5 @@
 <!--
-  html/Script_Charts.html — Wrapper charting dashboard SIKAP.
+  html/Script_Charts.html — Wrapper charting dashboard PATRA.
   Satu library chart: Chart.js v4 (4.4.1), di-inject on-demand dari unpkg.
 -->
 
@@ -94,16 +94,16 @@ function _chartMonthLabel(mm) {
 // ============================================================
 // REGISTRY + TEARDOWN
 // ============================================================
-var _SIKAP_CHARTS = {};
+var _PATRA_CHARTS = {};
 
 function _chartDestroy(canvasId) {
-  var c = _SIKAP_CHARTS[canvasId];
-  if (c) { try { c.destroy(); } catch (e) {} delete _SIKAP_CHARTS[canvasId]; }
+  var c = _PATRA_CHARTS[canvasId];
+  if (c) { try { c.destroy(); } catch (e) {} delete _PATRA_CHARTS[canvasId]; }
 }
 
 function _chartTeardownAll() {
-  for (var k in _SIKAP_CHARTS) { try { _SIKAP_CHARTS[k].destroy(); } catch (e) {} }
-  _SIKAP_CHARTS = {};
+  for (var k in _PATRA_CHARTS) { try { _PATRA_CHARTS[k].destroy(); } catch (e) {} }
+  _PATRA_CHARTS = {};
 }
 
 // ============================================================
@@ -389,7 +389,7 @@ function _chartLine(canvasId, labels, datasets, opts) {
         }
       })
     });
-    _SIKAP_CHARTS[canvasId] = chart;
+    _PATRA_CHARTS[canvasId] = chart;
   });
 }
 
@@ -470,7 +470,7 @@ function _chartBar(canvasId, labels, datasets, opts) {
             }
       })
     });
-    _SIKAP_CHARTS[canvasId] = chart;
+    _PATRA_CHARTS[canvasId] = chart;
   });
 }
 // ============================================================
@@ -529,7 +529,7 @@ function _chartDonut(canvasId, labels, values, colors, opts) {
         }
       })
     });
-    _SIKAP_CHARTS[canvasId] = chart;
+    _PATRA_CHARTS[canvasId] = chart;
   });
 }
 </script>

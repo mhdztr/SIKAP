@@ -1,5 +1,5 @@
 /**
- * Code.js — Entry point Google Apps Script (SIKAP)
+ * Code.js — Entry point Google Apps Script (PATRA)
  *
  * doGet()  : serve SPA frontend
  * doPost() : tidak dipakai — semua komunikasi client-server lewat google.script.run
@@ -20,7 +20,7 @@
 function doGet(e) {
   return HtmlService.createTemplateFromFile('html/Index')
     .evaluate()
-    .setTitle('SIKAP — Subbag Tata Usaha, Dit. POA KKP RI')
+    .setTitle('PATRA — Subbag Tata Usaha, Dit. POA KKP RI')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
@@ -67,7 +67,7 @@ function setup_seedSuperadmin() {
 }
 
 /**
- * Runner Seeding Komprehensif Seluruh Sistem SIKAP.
+ * Runner Seeding Komprehensif Seluruh Sistem PATRA.
  * Dapat dipanggil langsung dari editor GAS (pilih fungsi setup_seedAllSystem lalu klik Run)
  * atau via terminal clasp: clasp run setup_seedAllSystem
  *
@@ -75,7 +75,7 @@ function setup_seedSuperadmin() {
  */
 function setup_seedAllSystem(force) {
   if (force === undefined || force === null) force = true;
-  return seedAllSikapSystem(force);
+  return seedAllPatraSystem(force);
 }
 
 

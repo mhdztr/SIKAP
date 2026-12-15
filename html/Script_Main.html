@@ -6,7 +6,7 @@
      ============================================================ */
 
   // ── KONSTANTA ─────────────────────────────────────────────
-  var TOKEN_KEY = 'sikap_token';
+  var TOKEN_KEY = 'patra_token';
   var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var ROLE_LABEL = {
@@ -447,7 +447,7 @@
       // Cek apakah ada pendaftaran pending yang sedang dipantau di sesi ini
       var restoredPending = false;
       try {
-        var rawPending = sessionStorage.getItem('SIKAP_PENDING_REG') || sessionStorage.getItem('NAUTIKA_PENDING_REG');
+        var rawPending = sessionStorage.getItem('PATRA_PENDING_REG') || sessionStorage.getItem('NAUTIKA_PENDING_REG');
         if (rawPending) {
           var pData = JSON.parse(rawPending);
           if (pData && (pData.email || pData.userId)) {
@@ -557,7 +557,7 @@
     var email = data.email || (_lastPendingPayload && _lastPendingPayload.email) || '';
     var nama = data.nama || (_lastPendingPayload && _lastPendingPayload.nama) || 'Pengguna';
 
-    try { sessionStorage.removeItem('SIKAP_PENDING_REG'); sessionStorage.removeItem('NAUTIKA_PENDING_REG'); } catch (e) { }
+    try { sessionStorage.removeItem('PATRA_PENDING_REG'); sessionStorage.removeItem('NAUTIKA_PENDING_REG'); } catch (e) { }
 
     var titleEl = document.querySelector('#v-pending .auth-title');
     if (titleEl) titleEl.textContent = 'Pendaftaran Disetujui';
@@ -582,7 +582,7 @@
       '</div>' +
       '<p class="n-banner-approved-text">' +
       'Pendaftaran akun atas nama <b>' + _esc(nama) + '</b> telah diterima dan disetujui oleh atasan/administrator. ' +
-      'Akun Anda kini aktif. Silakan masuk untuk mengakses sistem SIKAP.' +
+      'Akun Anda kini aktif. Silakan masuk untuk mengakses sistem PATRA.' +
       '</p>' +
       '<div class="n-banner-approved-actions">' +
       '<button type="button" class="btn-primary" onclick="_pendingGoToLogin(\'' + _esc(email) + '\')">' +
@@ -622,7 +622,7 @@
     var email = data.email || (_lastPendingPayload && _lastPendingPayload.email) || '';
     var alasan = data.alasanReject || 'Pendaftaran tidak memenuhi kriteria verifikasi.';
 
-    try { sessionStorage.removeItem('SIKAP_PENDING_REG'); sessionStorage.removeItem('NAUTIKA_PENDING_REG'); } catch (e) { }
+    try { sessionStorage.removeItem('PATRA_PENDING_REG'); sessionStorage.removeItem('NAUTIKA_PENDING_REG'); } catch (e) { }
 
     var titleEl = document.querySelector('#v-pending .auth-title');
     if (titleEl) titleEl.textContent = 'Pendaftaran Ditolak';
@@ -698,7 +698,7 @@
     _clearPendingAutoRedirect();
     _stopPendingStatusPolling();
     _lastPendingPayload = null;
-    try { sessionStorage.removeItem('SIKAP_PENDING_REG'); sessionStorage.removeItem('NAUTIKA_PENDING_REG'); } catch (e) { }
+    try { sessionStorage.removeItem('PATRA_PENDING_REG'); sessionStorage.removeItem('NAUTIKA_PENDING_REG'); } catch (e) { }
     _clearPendingBanners();
     _showAuthView('register');
     _regResetOtp();
@@ -931,7 +931,7 @@
           divisiId: (res.data && res.data.divisiId) || payload.divisiId
         };
         try {
-          sessionStorage.setItem('SIKAP_PENDING_REG', JSON.stringify(registeredUser));
+          sessionStorage.setItem('PATRA_PENDING_REG', JSON.stringify(registeredUser));
         } catch (e) { }
 
         document.getElementById('form-register').reset();
@@ -1045,7 +1045,7 @@
   function _asyncResFail(key, wrap, res, retryCall) {
     _asyncDisarm(key);
     if (window.console && console.error) {
-      console.error('[sikap] respons tidak valid: ' + key, res);
+      console.error('[patra] respons tidak valid: ' + key, res);
     }
     _asyncFailUi(wrap, _asyncResErr(res), retryCall);
   }
@@ -1053,7 +1053,7 @@
   // Dipanggil dari catch di dalam success handler: tampilkan error, jangan spinner.
   function _asyncRenderFail(key, wrap, e) {
     _asyncDisarm(key);
-    if (window.console && console.error) console.error('[sikap] render gagal: ' + key, e);
+    if (window.console && console.error) console.error('[patra] render gagal: ' + key, e);
     if (!wrap || !wrap.isConnected) return;
     wrap.innerHTML = '<div class="n-msg error">Gagal menampilkan data: ' +
       _esc(e && e.message ? e.message : String(e)) + '</div>';
@@ -1109,11 +1109,11 @@
   }
 
   // ── SIDEBAR & TOPBAR NAVIGATION ───────────────────────────
-  function _sikapSelectModule(modName) {
+  function _patraSelectModule(modName) {
     if (modName === 'admin') {
-      _simanpoaExitToSikapSilent();
+      _simanpoaExitToPatraSilent();
       _routeTo('kelola-akun');
-      _sikapHighlightModule('admin');
+      _patraHighlightModule('admin');
     } else if (modName === 'penghapusan') {
       if (APP.currentView !== 'tata-usaha') {
         _routeTo('tata-usaha');
@@ -1126,18 +1126,18 @@
       }
       _tuSwitchTab('bmn');
       _simanpoaSwitchPillar('penatausahaan');
-      _sikapHighlightModule('bmn');
+      _patraHighlightModule('bmn');
     } else {
-      _simanpoaExitToSikapSilent();
+      _simanpoaExitToPatraSilent();
       if (APP.currentView !== 'tata-usaha') {
         _routeTo('tata-usaha');
       }
       _tuSwitchTab(modName);
-      _sikapHighlightModule(modName);
+      _patraHighlightModule(modName);
     }
   }
 
-  function _sikapHighlightModule(modName) {
+  function _patraHighlightModule(modName) {
     var target = (modName === 'penghapusan') ? 'bmn' : modName;
     var btns = document.querySelectorAll('.modulenav-btn');
     btns.forEach(function (b) {
@@ -1286,9 +1286,9 @@
       ph.innerHTML = '';
     }
 
-    _sikapHighlightModule(viewId === 'kelola-akun' ? 'admin' : (_TU.activeTab || 'anggaran'));
-    if (viewId === 'kelola-akun' && typeof _simanpoaExitToSikapSilent === 'function') {
-      _simanpoaExitToSikapSilent();
+    _patraHighlightModule(viewId === 'kelola-akun' ? 'admin' : (_TU.activeTab || 'anggaran'));
+    if (viewId === 'kelola-akun' && typeof _simanpoaExitToPatraSilent === 'function') {
+      _simanpoaExitToPatraSilent();
     }
     _syncBusy();
     _syncUpdateIndicator(APP_SYNC.deferredReload ? 'deferred' : 'synced');
@@ -1990,7 +1990,7 @@
           _adnRenderReminder(res.data);
         } catch (e) {
           _asyncDisarm('adn-reminder');
-          if (window.console && console.error) console.error('[sikap] render gagal: reminder', e);
+          if (window.console && console.error) console.error('[patra] render gagal: reminder', e);
           if (statusEl) statusEl.textContent = 'Gagal menampilkan status: ' +
             (e && e.message ? e.message : String(e));
         }
@@ -2693,14 +2693,14 @@
 
   // ── CARTO MAP TILES & KEY ─────────────────────────────────
   function _ensureCartoKey(cb) {
-    if (window._sikapCartoKey !== undefined) { cb(window._sikapCartoKey); return; }
+    if (window._patraCartoKey !== undefined) { cb(window._patraCartoKey); return; }
     google.script.run
       .withSuccessHandler(function (key) {
-        window._sikapCartoKey = key || '';
-        cb(window._sikapCartoKey);
+        window._patraCartoKey = key || '';
+        cb(window._patraCartoKey);
       })
       .withFailureHandler(function () {
-        window._sikapCartoKey = '';
+        window._patraCartoKey = '';
         cb('');
       })
       .admin_getCartoKey(APP.token);
@@ -2742,7 +2742,7 @@
       var canvas = document.querySelector('#page-content #' + cid) || document.getElementById(cid);
       if (!canvas) return;
       var box = canvas.closest('.chart-box');
-      if (box && (!window._SIKAP_CHARTS || !window._SIKAP_CHARTS[cid]) && !box.querySelector('.chart-skeleton-wrap')) {
+      if (box && (!window._PATRA_CHARTS || !window._PATRA_CHARTS[cid]) && !box.querySelector('.chart-skeleton-wrap')) {
         canvas.style.display = 'none';
         var emptyEl = box.querySelector('.chart-empty');
         if (emptyEl) emptyEl.remove();
@@ -2992,7 +2992,7 @@
   }
 
   // ============================================================
-  // SIKAP TOAST SYSTEM (ask-sonner & emil-design-eng)
+  // PATRA TOAST SYSTEM (ask-sonner & emil-design-eng)
   // Non-blocking, stacked, spring-animated, swipe-to-dismiss
   // ============================================================
   var toast = (function () {
@@ -4636,7 +4636,7 @@
     var statusCls = sisaSP2D < 0 ? 'text-crit' : 'text-emerald';
 
     var html = '' +
-      '<div class="sikap-treasury-cockpit">' +
+      '<div class="patra-treasury-cockpit">' +
       '<div class="treasury-header">' +
       '<div class="treasury-title-group">' +
       '<h2 class="treasury-title">Dasbor Penyerapan Anggaran &amp; Kas Negara</h2>' +
@@ -5272,7 +5272,7 @@
     }
     var btn = document.getElementById('tu-ro-import-btn-submit');
     _setLoading(btn, true);
-    _msg('tu-ro-import-msg', 'info', 'Mengimpor ' + chosen.length + ' snapshot bulanan ke SIKAP...');
+    _msg('tu-ro-import-msg', 'info', 'Mengimpor ' + chosen.length + ' snapshot bulanan ke PATRA...');
 
     var payload = {
       snapshots: chosen.map(function (sp) {
@@ -6309,12 +6309,12 @@
   function _tuSwitchTab(tabName) {
     var isHapusTarget = (tabName === 'penghapusan');
     _TU.activeTab = isHapusTarget ? 'bmn' : (tabName || 'anggaran');
-    _sikapHighlightModule(_TU.activeTab);
+    _patraHighlightModule(_TU.activeTab);
 
     if (_TU.activeTab === 'bmn') {
       _simanpoaEnterMode();
     } else {
-      _simanpoaExitToSikapSilent();
+      _simanpoaExitToPatraSilent();
     }
 
     // Toggle active class on tab buttons
@@ -9289,19 +9289,19 @@
     if (fnEl) fnEl.textContent = 'Sistem Manajemen Aset Negara / BMN Direktorat POA';
   }
 
-  function _simanpoaExitToSikapSilent() {
+  function _simanpoaExitToPatraSilent() {
     document.body.classList.remove('simanpoa-mode');
     var acrEl = document.getElementById('topbar-brand-acronym');
     var tagEl = document.getElementById('topbar-brand-tag');
     var fnEl = document.getElementById('topbar-brand-fullname');
-    if (acrEl) acrEl.textContent = 'SIKAP';
+    if (acrEl) acrEl.textContent = 'PATRA';
     if (tagEl) tagEl.textContent = 'Dit. POA';
-    if (fnEl) fnEl.textContent = 'Sistem Informasi Keuangan, Anggaran, dan Kepegawaian';
+    if (fnEl) fnEl.textContent = 'Pengelolaan Anggaran dan Persuratan Tata Usaha';
   }
 
-  function _simanpoaExitToSikap() {
-    _simanpoaExitToSikapSilent();
-    _sikapSelectModule('anggaran');
+  function _simanpoaExitToPatra() {
+    _simanpoaExitToPatraSilent();
+    _patraSelectModule('anggaran');
   }
 
   function _bmnSelectSubTab(subTab, skipLoad) {

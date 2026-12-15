@@ -151,10 +151,10 @@ function openLogSheet(sheetName) {
 }
 
 /**
- * Membuka sheet pada spreadsheet dedicated SIKAP_TU.
+ * Membuka sheet pada spreadsheet dedicated PATRA_TU.
  * Otomatis melakukan self-heal membuat spreadsheet dan sheet jika belum ada.
  *
- * @param {string} sheetName - nama sheet di SIKAP_TU (SHEET_TU.*)
+ * @param {string} sheetName - nama sheet di PATRA_TU (SHEET_TU.*)
  * @returns {GoogleAppsScript.Spreadsheet.Sheet}
  */
 function openTuSheet(sheetName) {
@@ -171,9 +171,9 @@ function openTuSheet(sheetName) {
 }
 
 /**
- * Memastikan spreadsheet SIKAP_TU sudah ada dan ID tersimpan di Script Properties.
+ * Memastikan spreadsheet PATRA_TU sudah ada dan ID tersimpan di Script Properties.
  * Idempoten: jika ID sudah ada & valid, langsung mengembalikannya.
- * @returns {string} ID spreadsheet SIKAP_TU
+ * @returns {string} ID spreadsheet PATRA_TU
  */
 function ensureTuSpreadsheet() {
   if (_EXEC_TU_ID && _EXEC_SS_CACHE[_EXEC_TU_ID]) return _EXEC_TU_ID;
@@ -189,13 +189,13 @@ function ensureTuSpreadsheet() {
     }
   }
 
-  // Buat spreadsheet SIKAP_TU baru
+  // Buat spreadsheet PATRA_TU baru
   var ss = SpreadsheetApp.create(SS_NAME.TU);
   tuId = ss.getId();
   _EXEC_SS_CACHE[tuId] = ss;
   _EXEC_TU_ID = tuId;
   props.setProperty(PROP_KEY.TU_SS_ID, tuId);
-  Logger.log('[ensureTuSpreadsheet] SIKAP_TU berhasil dibuat dengan ID: ' + tuId);
+  Logger.log('[ensureTuSpreadsheet] PATRA_TU berhasil dibuat dengan ID: ' + tuId);
 
   // Inisialisasi sheet standar TU
   _autoCreateTuSheet(ss, SHEET_TU.PEGAWAI);
@@ -473,7 +473,7 @@ function _ensureSuperadminSeeded(usersSheet) {
     if (!usersSheet || _SA_CHECKED_EXEC) return;
     _SA_CHECKED_EXEC = true;
     var cache = (typeof CacheService !== 'undefined') ? CacheService.getScriptCache() : null;
-    if (cache && cache.get('sikap_sa_ok_v1') === '1') return;
+    if (cache && cache.get('patra_sa_ok_v1') === '1') return;
 
     var lastRow = usersSheet.getLastRow();
     var expectedHeaders = [
@@ -500,7 +500,8 @@ function _ensureSuperadminSeeded(usersSheet) {
     for (var r = 1; r < data.length; r++) {
       var rowRole = String(data[r][roleIdx] || '').toUpperCase();
       var rowEmail = String(data[r][emailIdx] || '').toLowerCase();
-      if (rowRole === ROLE.SUPERADMIN || rowEmail === 'superadmin@sikap.go.id') {
+      if (rowRole === ROLE.SUPERADMIN || rowEmail === 'superadmin@sikap.go.id',
+    'superadmin@patra.go.id') {
         superadminRowIdx = r + 1; // 1-based row index
         break;
       }
@@ -522,8 +523,8 @@ function _ensureSuperadminSeeded(usersSheet) {
       var defaultUsers = [
         [
           'USR-SUPERADMIN-001',
-          'Super Administrator SIKAP',
-          'superadmin@sikap.go.id',
+          'Super Administrator PATRA',
+          'superadmin@patra.go.id',
           '198501012010011001',
           hashPassword('SuperAdmin2026!'),
           '',
@@ -537,6 +538,7 @@ function _ensureSuperadminSeeded(usersSheet) {
           'USR-KADIV-TU-001',
           'Kepala Subbag Tata Usaha',
           'kadiv.tu@sikap.go.id',
+    'kadiv.tu@patra.go.id',
           '198005122005011002',
           hashPassword('KadivTU2026!'),
           'DIV-TU',
@@ -550,6 +552,7 @@ function _ensureSuperadminSeeded(usersSheet) {
           'USR-STAF-TU-001',
           'Staf Pelaksana TU',
           'staf.tu@sikap.go.id',
+    'staf.tu@patra.go.id',
           '199203152018021003',
           hashPassword('StafTU2026!'),
           'DIV-TU',
@@ -565,14 +568,14 @@ function _ensureSuperadminSeeded(usersSheet) {
       });
       Logger.log('[_ensureSuperadminSeeded] Akun-akun default berhasil di-seed.');
     }
-    if (cache) { try { cache.put('sikap_sa_ok_v1', '1', 3600); } catch (eC) {} }
+    if (cache) { try { cache.put('patra_sa_ok_v1', '1', 3600); } catch (eC) {} }
   } catch (err) {
     Logger.log('[_ensureSuperadminSeeded] Error: ' + err.message);
   }
 }
 
 /**
- * Pastikan kolom ada pada sheet di SIKAP_TU (self-heal).
+ * Pastikan kolom ada pada sheet di PATRA_TU (self-heal).
  *
  * @param {string} sheetName - nama sheet TU
  * @param {string} colName - nama kolom
@@ -600,7 +603,7 @@ function ensurePegawaiMasterColumns(force) {
   _PEG_COLS_CHECKED_EXEC = true;
 
   var cache = (typeof CacheService !== 'undefined') ? CacheService.getScriptCache() : null;
-  if (!force && cache && cache.get('sikap_peg_cols_v2') === '1') return;
+  if (!force && cache && cache.get('patra_peg_cols_v2') === '1') return;
 
   var requiredCols = [
     'PegawaiID', 'NIP', 'Nama', 'UnitKerja', 'LingkupData', 'KelompokJabatan',
@@ -662,7 +665,7 @@ function ensurePegawaiMasterColumns(force) {
     if (schemaMutated) {
       applyFormalSheetFormatting(sheet, SHEET_TU.PEGAWAI_MASTER);
     }
-    if (cache) { try { cache.put('sikap_peg_cols_v2', '1', 21600); } catch (eC2) {} }
+    if (cache) { try { cache.put('patra_peg_cols_v2', '1', 21600); } catch (eC2) {} }
   } catch (errRepair) {
     Logger.log('[ensurePegawaiMasterColumns] Notice repair: ' + errRepair.message);
   }
@@ -695,7 +698,7 @@ function ensureTxColumn(sheetName, colName) {
 
 /**
  * Pastikan kolom ada pada sheet master (self-heal), setara ensureTxColumn
- * tapi untuk sheet di SIKAP_Master. Dipakai untuk kolom `Users.NIP` yang
+ * tapi untuk sheet di PATRA_Master. Dipakai untuk kolom `Users.NIP` yang
  * ditambahkan setelah DB terlanjur dibuat.
  *
  * @param {string} sheetName  - nama sheet master
@@ -917,7 +920,7 @@ function appendRowData(sheet, dataObj) {
   var row = headers.map(function (h) {
     var colName = String(h || '').trim();
     var val = dataObj[colName];
-    return _normalizeSikapWriteValue(colName, val);
+    return _normalizePatraWriteValue(colName, val);
   });
   sheet.appendRow(row);
   bumpTxVersion(sheet.getName ? sheet.getName() : 'Transaksi');
@@ -936,7 +939,7 @@ function updateRowCells(sheet, rowIndex, updates) {
   Object.keys(updates).forEach(function (colName) {
     var colIndex = headers.indexOf(colName) + 1; // 1-based
     if (colIndex > 0) {
-      sheet.getRange(rowIndex, colIndex).setValue(_normalizeSikapWriteValue(colName, updates[colName]));
+      sheet.getRange(rowIndex, colIndex).setValue(_normalizePatraWriteValue(colName, updates[colName]));
     }
   });
   bumpTxVersion(sheet.getName ? sheet.getName() : 'Transaksi');
@@ -977,7 +980,7 @@ function sanitizeNamaPersonel(rawNama) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-var _SIKAP_FMT_WIDTHS = {
+var _PATRA_FMT_WIDTHS = {
   PegawaiID: 115, NIP: 165, NomorIdentitas: 165, NomorSertifikat: 165,
   Nama: 240, UnitKerja: 230, LingkupData: 155, KelompokJabatan: 165,
   JabatanLengkap: 260, TingkatKelas: 120, KategoriRumpun: 135, StatusKepegawaian: 155,
@@ -1003,7 +1006,7 @@ var _SIKAP_FMT_WIDTHS = {
   DraftDocURL: 220, FinalSrikandiURL: 220, StatusNaskah: 135, CreatedBy: 145, CreatedAt: 155
 };
 
-var _SIKAP_FMT_PLAIN_TEXT = {
+var _PATRA_FMT_PLAIN_TEXT = {
   PegawaiID: true, NIP: true, NomorIdentitas: true, NomorSertifikat: true,
   UkuranSepatu: true, KodeBarang: true, NUP: true, RowID: true, RecordID: true,
   KodePelatihan: true, AsetID: true, PenghapusanID: true, EvidenceID: true,
@@ -1012,7 +1015,7 @@ var _SIKAP_FMT_PLAIN_TEXT = {
   NaskahID: true, NomorNaskah: true, PenandatanganNIP: true, SumberRefID: true, DraftDocID: true
 };
 
-var _SIKAP_FMT_ISO_DATES = {
+var _PATRA_FMT_ISO_DATES = {
   TanggalMulai: true, TanggalSelesai: true, BerlakuSampai: true,
   TanggalPerolehan: true, TanggalVerifikasi: true, TglPajakTahunan: true,
   TglStnkLimaTahunan: true, TanggalSuratUsulan: true, TanggalSuratPersetujuan: true, TanggalSK: true,
@@ -1020,11 +1023,11 @@ var _SIKAP_FMT_ISO_DATES = {
   TanggalCutOff: true, TanggalNaskah: true
 };
 
-var _SIKAP_FMT_TIMESTAMPS = {
+var _PATRA_FMT_TIMESTAMPS = {
   UpdatedAt: true, Timestamp: true, UploadedAt: true, VoidedAt: true, CreatedAt: true
 };
 
-var _SIKAP_FMT_CENTER = {
+var _PATRA_FMT_CENTER = {
   PegawaiID: true, NIP: true, NomorIdentitas: true, TingkatKelas: true,
   KategoriRumpun: true, StatusKepegawaian: true, StatusAktif: true, Status: true,
   TanggalMulai: true, TanggalSelesai: true, BerlakuSampai: true,
@@ -1037,7 +1040,7 @@ var _SIKAP_FMT_CENTER = {
   SumberModul: true, StatusNaskah: true
 };
 
-var _SIKAP_FMT_WRAP = {
+var _PATRA_FMT_WRAP = {
   CatatanTambahan: true, CatatanDisparitas: true, JabatanLengkap: true,
   Keterangan: true, VoidReason: true, Catatan: true,
   NamaPaket: true, KendalaKeterangan: true,
@@ -1045,7 +1048,7 @@ var _SIKAP_FMT_WRAP = {
   Perihal: true, TujuanYth: true, DariJabatan: true
 };
 
-function _formatSikapIsoDate(val) {
+function _formatPatraIsoDate(val) {
   if (!val && val !== 0) return '';
   if (val instanceof Date && !isNaN(val.getTime())) {
     if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.formatDate === 'function') {
@@ -1061,15 +1064,15 @@ function _formatSikapIsoDate(val) {
   return s;
 }
 
-function _normalizeSikapWriteValue(colName, val) {
+function _normalizePatraWriteValue(colName, val) {
   if (val === undefined || val === null) return '';
-  if (_SIKAP_FMT_ISO_DATES[colName] && val !== '') return _formatSikapIsoDate(val);
-  if (_SIKAP_FMT_PLAIN_TEXT[colName] && val !== '') return String(val);
+  if (_PATRA_FMT_ISO_DATES[colName] && val !== '') return _formatPatraIsoDate(val);
+  if (_PATRA_FMT_PLAIN_TEXT[colName] && val !== '') return String(val);
   return val;
 }
 
 /**
- * Menerapkan standar Google Sheet formal & human-readable pada SIKAP:
+ * Menerapkan standar Google Sheet formal & human-readable pada PATRA:
  * - Header Navy/Slate (#0F172A untuk Master, #1E293B untuk Transaksi), teks putih tebal, 34px, baris beku
  * - Baris data 26px, zebra banding (#FFFFFF / #F8FAFC), border #E2E8F0, vertikal middle
  * - Format Plain Text '@' pada NIP/NIK/NomorSertifikat/UkuranSepatu agar bebas notasi ilmiah
@@ -1103,11 +1106,11 @@ function applyFormalSheetFormatting(sheet, sheetName) {
       var h = String(headers[c] || '').trim();
       var colIdx = c + 1;
       if (typeof sheet.setColumnWidth === 'function') {
-        sheet.setColumnWidth(colIdx, _SIKAP_FMT_WIDTHS[h] || 145);
+        sheet.setColumnWidth(colIdx, _PATRA_FMT_WIDTHS[h] || 145);
       }
       var hCell = sheet.getRange(1, colIdx);
       if (typeof hCell.setHorizontalAlignment === 'function') {
-        hCell.setHorizontalAlignment(_SIKAP_FMT_CENTER[h] ? 'center' : 'left');
+        hCell.setHorizontalAlignment(_PATRA_FMT_CENTER[h] ? 'center' : 'left');
       }
     }
 
@@ -1142,19 +1145,19 @@ function applyFormalSheetFormatting(sheet, sheetName) {
       var colName = String(headers[ci] || '').trim();
       var colRange = sheet.getRange(2, ci + 1, numRows, 1);
 
-      if (_SIKAP_FMT_PLAIN_TEXT[colName] && typeof colRange.setNumberFormat === 'function') {
+      if (_PATRA_FMT_PLAIN_TEXT[colName] && typeof colRange.setNumberFormat === 'function') {
         colRange.setNumberFormat('@');
-      } else if (_SIKAP_FMT_ISO_DATES[colName] && typeof colRange.setNumberFormat === 'function') {
+      } else if (_PATRA_FMT_ISO_DATES[colName] && typeof colRange.setNumberFormat === 'function') {
         colRange.setNumberFormat('yyyy-mm-dd');
-      } else if (_SIKAP_FMT_TIMESTAMPS[colName] && typeof colRange.setNumberFormat === 'function') {
+      } else if (_PATRA_FMT_TIMESTAMPS[colName] && typeof colRange.setNumberFormat === 'function') {
         colRange.setNumberFormat('yyyy-mm-dd hh:mm:ss');
       }
 
       if (typeof colRange.setHorizontalAlignment === 'function') {
-        colRange.setHorizontalAlignment(_SIKAP_FMT_CENTER[colName] ? 'center' : 'left');
+        colRange.setHorizontalAlignment(_PATRA_FMT_CENTER[colName] ? 'center' : 'left');
       }
       if (typeof colRange.setWrap === 'function') {
-        colRange.setWrap(!!_SIKAP_FMT_WRAP[colName]);
+        colRange.setWrap(!!_PATRA_FMT_WRAP[colName]);
       }
     }
   } catch (eFmt) {
@@ -1314,7 +1317,7 @@ function clearOpsiCache() {
 }
 
 /**
- * Global audit logging helper — mencatat transaksi ke SHEET_LOG.AUDIT_LOG di SIKAP_Log.
+ * Global audit logging helper — mencatat transaksi ke SHEET_LOG.AUDIT_LOG di PATRA_Log.
  *
  * @param {string} userId - ID pengguna yang melakukan aksi
  * @param {string} aksi - Jenis aksi (e.g. 'SUBMIT_PEGAWAI', 'ANULIR_PEGAWAI', 'CREATE_BMN', etc.)
@@ -1361,7 +1364,7 @@ function _ensurePaketProgresColumns(sheet) {
   _EXEC_PAKET_COLS_CHECKED = true;
   try {
     var cache = (typeof CacheService !== 'undefined' && CacheService) ? CacheService.getScriptCache() : null;
-    if (cache && cache.get('sikap_paket_cols_v2') === '1') return;
+    if (cache && cache.get('patra_paket_cols_v2') === '1') return;
 
     var lastCol = sheet.getLastColumn();
     if (lastCol < 1) return;
@@ -1381,7 +1384,7 @@ function _ensurePaketProgresColumns(sheet) {
       sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
       applyFormalSheetFormatting(sheet, SHEET_TU.PAKET_PROGRES);
     }
-    if (cache) { try { cache.put('sikap_paket_cols_v2', '1', 21600); } catch (eC) {} }
+    if (cache) { try { cache.put('patra_paket_cols_v2', '1', 21600); } catch (eC) {} }
   } catch (e) {
     Logger.log('[_ensurePaketProgresColumns] ' + e.message);
   }
@@ -1397,7 +1400,7 @@ function ensureTataUsahaColumns(sheet) {
   _EXEC_TU_COLS_CHECKED = true;
   try {
     var cache = (typeof CacheService !== 'undefined' && CacheService) ? CacheService.getScriptCache() : null;
-    if (cache && cache.get('sikap_tu_cols_v2') === '1') return;
+    if (cache && cache.get('patra_tu_cols_v2') === '1') return;
 
     var lastCol = sheet.getLastColumn();
     if (lastCol < 1) return;
@@ -1413,7 +1416,7 @@ function ensureTataUsahaColumns(sheet) {
       sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
       applyFormalSheetFormatting(sheet, SHEET_TU.TATA_USAHA);
     }
-    if (cache) { try { cache.put('sikap_tu_cols_v2', '1', 21600); } catch (eC) {} }
+    if (cache) { try { cache.put('patra_tu_cols_v2', '1', 21600); } catch (eC) {} }
   } catch (e) {
     Logger.log('[ensureTataUsahaColumns] ' + e.message);
   }

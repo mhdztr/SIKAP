@@ -1247,7 +1247,7 @@ function _tuBatchMarkSuperseded(sheet, rowIndices, headers) {
 function _tuBatchAppendObjects(sheet, headers, objs) {
   if (!objs || objs.length === 0) return;
   var startRow = Math.max(sheet.getLastRow() + 1, 2);
-  var normFn = (typeof _normalizeSikapWriteValue === 'function') ? _normalizeSikapWriteValue : function (_c, v) { return v; };
+  var normFn = (typeof _normalizePatraWriteValue === 'function') ? _normalizePatraWriteValue : function (_c, v) { return v; };
   var matrix = objs.map(function (obj) {
     return headers.map(function (h) {
       var colName = String(h || '').trim();
@@ -2509,7 +2509,7 @@ function tataUsaha_importPaketBatch(token, payload) {
 
         var rowArr = headers.map(function (h) {
           var v = obj[h] !== undefined ? obj[h] : '';
-          return typeof _normalizeSikapWriteValue === 'function' ? _normalizeSikapWriteValue(h, v) : v;
+          return typeof _normalizePatraWriteValue === 'function' ? _normalizePatraWriteValue(h, v) : v;
         });
         newSheetRows.push(rowArr);
 
@@ -2658,7 +2658,7 @@ function tataUsaha_anulirPaket(token, params) {
 /**
  * Helper internal: normalisasi nama kelompok jabatan agar cocok dengan katalog Master_Standar_Pelatihan.
  */
-function _normalizeStandarGroupSikap(rawGroup) {
+function _normalizeStandarGroupPatra(rawGroup) {
   var g = String(rawGroup || '').trim();
   if (!g) return '';
   var low = g.toLowerCase();
@@ -2678,7 +2678,7 @@ function _normalizeStandarGroupSikap(rawGroup) {
 /**
  * Helper internal: menyimpulkan StatusPenempatan (PUSAT_POA vs DIPERBANTUKAN_UPT).
  */
-function _inferStatusPenempatanSikap(unitKerja, rawStatusPenempatan) {
+function _inferStatusPenempatanPatra(unitKerja, rawStatusPenempatan) {
   var st = String(rawStatusPenempatan || '').toUpperCase().trim();
   if (st === 'PUSAT_POA' || st === 'DIPERBANTUKAN_UPT') return st;
   var u = String(unitKerja || '').toLowerCase();
@@ -2692,7 +2692,7 @@ function _inferStatusPenempatanSikap(unitKerja, rawStatusPenempatan) {
 /**
  * Helper internal: menentukan rumpun SDM berdasarkan status kepegawaian, lingkup, & kelompok jabatan.
  */
-function _resolveKategoriRumpunSikap(statusPeg, kelompokJabatan, lingkup, rawRumpun) {
+function _resolveKategoriRumpunPatra(statusPeg, kelompokJabatan, lingkup, rawRumpun) {
   var r = String(rawRumpun || '').toUpperCase().trim();
   if (r === 'AWAK_DEK' || r === 'AWAK_MESIN' || r === 'PENUNJANG' || r === 'PENGAWAS' || r === 'MANAJEMEN') {
     return r;
@@ -2720,14 +2720,14 @@ function _resolveKategoriRumpunSikap(statusPeg, kelompokJabatan, lingkup, rawRum
   return 'MANAJEMEN';
 }
 
-var _SIKAP_DUPLICATE_SEED_IDS = {
+var _PATRA_DUPLICATE_SEED_IDS = {
   'PEG-0044': true,
   'PEG-0123': true,
   'PEG-0300': true,
   'PEG-0362': true
 };
 
-function _buildSikapSeedRowObj(peg, nowStr) {
+function _buildPatraSeedRowObj(peg, nowStr) {
   var rawNip = String(peg.nip || '').trim();
   var isP3k = /^\d{12}21\d{4}$/.test(rawNip);
   var sPeg = peg.statusKepegawaian || (isP3k ? 'P3K' : ((peg.unit === 'Dit. POA' || peg.lingkup === 'DIT_POA') ? 'PNS' : (rawNip && rawNip !== '-' ? 'PNS' : 'NON_ASN')));
@@ -2755,7 +2755,7 @@ function _buildSikapSeedRowObj(peg, nowStr) {
     CatatanTambahan: String(peg.catatanTambahan || ''),
     DokumenSK_URL: String(peg.dokumenSkUrl || ''),
     DokumenSK_EvidenceID: String(peg.dokumenSkEvidenceId || ''),
-    StatusPenempatan: peg.statusPenempatan || _inferStatusPenempatanSikap(peg.unit, ''),
+    StatusPenempatan: peg.statusPenempatan || _inferStatusPenempatanPatra(peg.unit, ''),
     KapalPenempatan: String(peg.kapalPenempatan || ''),
     UkuranBaju: String(peg.ukuranBaju || ''),
     UkuranSepatu: String(peg.ukuranSepatu || ''),
@@ -2778,7 +2778,7 @@ function _healMasterPegawaiNamaAndSchemaOnce(pSheet) {
     _EXEC_HEAL_PEG_DONE = true;
 
     var props = PropertiesService.getScriptProperties();
-    var healFlag = props ? props.getProperty('SIKAP_MASTER_PEGAWAI_CANON_V2_SKP') : '';
+    var healFlag = props ? props.getProperty('PATRA_MASTER_PEGAWAI_CANON_V2_SKP') : '';
     if (healFlag === 'DONE') return;
 
     if (typeof ensurePegawaiMasterColumns === 'function') {
@@ -2865,7 +2865,7 @@ function _healMasterPegawaiNamaAndSchemaOnce(pSheet) {
         }
 
         // 3. Rekonsiliasi terhadap seed SKP terbaru
-        if (pId && _SIKAP_DUPLICATE_SEED_IDS[pId]) {
+        if (pId && _PATRA_DUPLICATE_SEED_IDS[pId]) {
           if (col.StatusAktif >= 0 && String(row[col.StatusAktif] || '').toUpperCase().trim() !== 'NON_AKTIF') {
             row[col.StatusAktif] = 'NON_AKTIF';
             dirty = true;
@@ -2908,7 +2908,7 @@ function _healMasterPegawaiNamaAndSchemaOnce(pSheet) {
             dirty = true;
           }
           if (col.StatusPenempatan >= 0 && (unitChanged || !String(row[col.StatusPenempatan] || '').trim())) {
-            var newStPen = _inferStatusPenempatanSikap(col.UnitKerja >= 0 ? row[col.UnitKerja] : '', '');
+            var newStPen = _inferStatusPenempatanPatra(col.UnitKerja >= 0 ? row[col.UnitKerja] : '', '');
             if (String(row[col.StatusPenempatan] || '').trim() !== newStPen) {
               row[col.StatusPenempatan] = newStPen;
               dirty = true;
@@ -2917,7 +2917,7 @@ function _healMasterPegawaiNamaAndSchemaOnce(pSheet) {
         }
 
         if (col.StatusPenempatan >= 0 && !String(row[col.StatusPenempatan] || '').trim()) {
-          row[col.StatusPenempatan] = _inferStatusPenempatanSikap(col.UnitKerja >= 0 ? row[col.UnitKerja] : '', '');
+          row[col.StatusPenempatan] = _inferStatusPenempatanPatra(col.UnitKerja >= 0 ? row[col.UnitKerja] : '', '');
           dirty = true;
         }
         if (col.SumberSinkronisasi >= 0 && !String(row[col.SumberSinkronisasi] || '').trim()) {
@@ -2953,7 +2953,7 @@ function _healMasterPegawaiNamaAndSchemaOnce(pSheet) {
           var sPid = String(peg.pegawaiId || '').trim();
           var sNipClean = String(peg.nip || '').replace(/[^0-9]/g, '');
           if ((sPid && existingIdSet[sPid]) || (/^\d{18}$/.test(sNipClean) && existingNipSet[sNipClean])) continue;
-          var obj = _buildSikapSeedRowObj(peg, nowAppendStr);
+          var obj = _buildPatraSeedRowObj(peg, nowAppendStr);
           toAppend.push(headers.map(function (hdr) {
             return obj[hdr] !== undefined ? obj[hdr] : '';
           }));
@@ -2967,7 +2967,7 @@ function _healMasterPegawaiNamaAndSchemaOnce(pSheet) {
     if (typeof applyFormalSheetFormatting === 'function') {
       applyFormalSheetFormatting(pSheet, SHEET_TU.PEGAWAI_MASTER);
     }
-    if (props) props.setProperty('SIKAP_MASTER_PEGAWAI_CANON_V2_SKP', 'DONE');
+    if (props) props.setProperty('PATRA_MASTER_PEGAWAI_CANON_V2_SKP', 'DONE');
   } catch (eHeal) {
     Logger.log('[_healMasterPegawaiNamaAndSchemaOnce] Notice: ' + eHeal.message);
   }
@@ -3125,7 +3125,7 @@ function tataUsaha_getKompetensi(token, filter) {
       if (!statusPeg) {
         statusPeg = (unit === 'Dit. POA') ? 'PNS' : (nip ? 'PNS' : 'PJLP');
       }
-      var rumpun = _resolveKategoriRumpunSikap(statusPeg, grp || jabatan, lingkup, peg['KategoriRumpun']);
+      var rumpun = _resolveKategoriRumpunPatra(statusPeg, grp || jabatan, lingkup, peg['KategoriRumpun']);
 
       var subJenis = String(peg['SubJenisSDM'] || '').trim();
       var noIdentitas = String(peg['NomorIdentitas'] || '').trim();
@@ -3137,7 +3137,7 @@ function tataUsaha_getKompetensi(token, filter) {
       var docSkUrl = String(peg['DokumenSK_URL'] || '').trim();
       var docSkEvId = String(peg['DokumenSK_EvidenceID'] || '').trim();
 
-      var statusPenempatan = _inferStatusPenempatanSikap(unit, peg['StatusPenempatan']);
+      var statusPenempatan = _inferStatusPenempatanPatra(unit, peg['StatusPenempatan']);
       var kapalPenempatan = String(peg['KapalPenempatan'] || '').trim();
       var ukuranBaju = String(peg['UkuranBaju'] || '').trim().toUpperCase();
       var ukuranSepatu = String(peg['UkuranSepatu'] || '').trim();
@@ -3145,7 +3145,7 @@ function tataUsaha_getKompetensi(token, filter) {
       var statusKelengkapanTU = String(peg['StatusKelengkapanTU'] || 'LENGKAP').trim().toUpperCase();
       var catatanDisparitas = String(peg['CatatanDisparitas'] || '').trim();
 
-      var stdGroupKey = _normalizeStandarGroupSikap(grp);
+      var stdGroupKey = _normalizeStandarGroupPatra(grp);
       var isAwakPersonel = (rumpun === 'AWAK_DEK' || rumpun === 'AWAK_MESIN' || rumpun === 'PENUNJANG' || lingkup === 'AWAK_KAPAL_ARMADA');
       var isNonSkj = (statusPeg === 'MAGANG') || (statusPeg === 'PJLP' && !isAwakPersonel);
 
@@ -3558,8 +3558,8 @@ function validatePegawaiMasterPayload(params) {
     }
   }
 
-  var statusPenempatan = _inferStatusPenempatanSikap(cleanUnit, params.statusPenempatan);
-  var rumpun = _resolveKategoriRumpunSikap(stPeg, kelompok, lingkup, params.rumpun);
+  var statusPenempatan = _inferStatusPenempatanPatra(cleanUnit, params.statusPenempatan);
+  var rumpun = _resolveKategoriRumpunPatra(stPeg, kelompok, lingkup, params.rumpun);
   if (rumpun === 'AWAK_DEK' || rumpun === 'AWAK_MESIN' || rumpun === 'PENUNJANG') {
     lingkup = 'AWAK_KAPAL_ARMADA';
   }
@@ -3879,9 +3879,9 @@ function tataUsaha_toggleChecklistPelatihanBatch(token, params) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     validatePegawaiMasterPayload: validatePegawaiMasterPayload,
-    _inferStatusPenempatanSikap: _inferStatusPenempatanSikap,
-    _resolveKategoriRumpunSikap: _resolveKategoriRumpunSikap,
-    _normalizeStandarGroupSikap: _normalizeStandarGroupSikap,
+    _inferStatusPenempatanPatra: _inferStatusPenempatanPatra,
+    _resolveKategoriRumpunPatra: _resolveKategoriRumpunPatra,
+    _normalizeStandarGroupPatra: _normalizeStandarGroupPatra,
     _tuNormalizeTahapPaket: _tuNormalizeTahapPaket,
     _tuNormalizeIsoDate: _tuNormalizeIsoDate,
     _tuComputeKontrakDeadline: _tuComputeKontrakDeadline,
