@@ -578,11 +578,11 @@
       '<div class="n-banner-approved" role="alert">' +
       '<div class="n-banner-approved-head">' +
       '<span class="n-banner-approved-icon">&#10003;</span>' +
-      '<span>Akun Anda Berhasil Disetujui!</span>' +
+      '<span>Akun Anda Disetujui!</span>' +
       '</div>' +
       '<p class="n-banner-approved-text">' +
       'Pendaftaran akun atas nama <b>' + _esc(nama) + '</b> telah diterima dan disetujui oleh atasan/administrator. ' +
-      'Akun Anda kini aktif. Silakan masuk untuk mengakses sistem PATRA.' +
+      'Akun Anda aktif. Silakan masuk.' +
       '</p>' +
       '<div class="n-banner-approved-actions">' +
       '<button type="button" class="btn-primary" onclick="_pendingGoToLogin(\'' + _esc(email) + '\')">' +
@@ -601,7 +601,7 @@
     if (liveEl) {
       liveEl.innerHTML =
         '<span style="color:var(--n-status-success);font-weight:600;display:inline-flex;align-items:center;gap:6px;">' +
-        '&#10003; Mengalihkan otomatis ke halaman masuk dalam <span id="pending-cd-sec">' + timeLeft + '</span> detik…' +
+        '&#10003; Mengalihkan ke halaman masuk dalam <span id="pending-cd-sec">' + timeLeft + '</span> detik…' +
         '</span>';
     }
 
@@ -646,7 +646,7 @@
       '</div>' +
       '<p class="n-banner-rejected-text">' +
       'Permintaan pendaftaran akun ditolak. Alasan: <b>' + _esc(alasan) + '</b>. ' +
-      'Anda dapat melakukan pendaftaran ulang dengan data yang benar.' +
+      'Pendaftaran ulang dapat dilakukan dengan data yang benar.' +
       '</p>' +
       '<div class="n-banner-approved-actions">' +
       '<button type="button" class="btn-primary" onclick="_pendingGoToRegister(\'' + _esc(email) + '\')">' +
@@ -679,7 +679,7 @@
       pwdInput.value = '';
       pwdInput.focus();
     }
-    _msg('login-msg', 'success', 'Akun Anda telah aktif. Masukkan password Anda untuk masuk.');
+    _msg('login-msg', 'success', 'Akun aktif. Masukkan password untuk masuk.');
   }
 
   function _pendingGoToRegister(email) {
@@ -722,7 +722,7 @@
       '</div>';
     var liveEl = document.getElementById('pending-live-status');
     if (liveEl) {
-      liveEl.innerHTML = '<span class="pending-pulse-dot"></span><span>Memeriksa status persetujuan secara otomatis…</span>';
+      liveEl.innerHTML = '<span class="pending-pulse-dot"></span><span>Memeriksa status persetujuan…</span>';
     }
   }
 
@@ -919,7 +919,7 @@
           _regResetOtp(keep);
           _msg('register-msg', 'error', err + (keep
             ? ''
-            : ' Perbaiki data Anda lalu masukkan kode yang sama untuk melanjutkan.'));
+            : ' Perbaiki data lalu masukkan kode yang sama untuk melanjutkan.'));
           return;
         }
         var registeredUser = {
@@ -973,7 +973,7 @@
     if (/^UNAUTHORIZED/.test(msg)) {
       handleLogout();
       _msg('login-msg', 'error',
-        'Sesi Anda berakhir atau akun diperbarui oleh Superadmin. Silakan login kembali.');
+        'Sesi Anda berakhir atau akun diperbarui. Silakan login kembali.');
       return;
     }
     return msg || 'Gagal menghubungi server.';
@@ -2007,11 +2007,11 @@
     var btn = document.getElementById('btn-adn-reminder-toggle');
     if (statusEl) {
       statusEl.textContent = (data && data.aktif)
-        ? 'Aktif — dikirim otomatis setiap ' + data.jadwal
-        : 'Nonaktif — belum ada pengiriman otomatis. Jadwal: ' + (data ? data.jadwal : 'Jumat 16:00');
+        ? 'Aktif — dikirim setiap ' + data.jadwal
+        : 'Nonaktif — belum ada pengiriman. Jadwal: ' + (data ? data.jadwal : 'Jumat 16:00');
     }
     if (btn) {
-      btn.textContent = (data && data.aktif) ? 'Matikan Otomatis' : 'Aktifkan Otomatis';
+      btn.textContent = (data && data.aktif) ? 'Matikan' : 'Aktifkan';
       btn._aktif = !!(data && data.aktif);
     }
   }
@@ -2025,7 +2025,7 @@
         _setLoading(btn, false);
         if (!res.success) { _msg('adn-reminder-msg', 'error', res.error); return; }
         _adnRenderReminder(res.data);
-        _msg('adn-reminder-msg', 'success', next ? 'Pengiriman otomatis diaktifkan.' : 'Pengiriman otomatis dimatikan.');
+        _msg('adn-reminder-msg', 'success', next ? 'Pengiriman diaktifkan.' : 'Pengiriman dimatikan.');
       })
       .withFailureHandler(function (err) {
         _setLoading(btn, false);
@@ -2248,7 +2248,7 @@
       return;
     }
     strip.innerHTML = '<strong>' + _esc(info.label) + '</strong> belum melapor untuk minggu ini. ' +
-      'Lengkapi laporan mingguan Anda sebelum akhir pekan.';
+      'Lengkapi laporan mingguan sebelum akhir pekan.';
     strip.classList.remove('n-hidden');
   }
 
@@ -3386,7 +3386,7 @@
       '<div class="ms-icon" aria-hidden="true">' + msIcon + '</div>' +
       '<div class="ms-title">Berhasil</div>' +
       '<div class="ms-sub">' + _esc(sub || 'Laporan berhasil disimpan.') + '</div>' +
-      '<div class="ms-auto">Menutup otomatis\u2026</div>' +
+      '<div class="ms-auto">Menutup\u2026</div>' +
       '</div>';
 
     if (rec.timer) { clearTimeout(rec.timer); rec.timer = null; }
@@ -4836,7 +4836,7 @@
     }
 
     if (!d || !Array.isArray(d.kegiatanGroups) || d.kegiatanGroups.length === 0) {
-      wrap.innerHTML = '<div style="padding:28px; text-align:center; color:var(--n-text-muted); font-size:0.84rem;">Belum ada rincian RO / Output untuk periode ini. Gunakan tombol Impor Excel Realisasi di atas untuk memuat data SAKTI/POA.</div>';
+      wrap.innerHTML = '<div style="padding:28px; text-align:center; color:var(--n-text-muted); font-size:0.84rem;">Belum ada rincian RO / Output untuk periode ini. Gunakan tombol Impor Excel Realisasi di atas.</div>';
       return;
     }
 
@@ -5215,7 +5215,7 @@
 
           var msgEl = document.getElementById(msgId);
           if (msgEl) { msgEl.className = 'n-msg'; msgEl.innerHTML = ''; }
-          if (sum) sum.textContent = 'Terdeteksi ' + snaps.length + ' sheet valid dari "' + file.name + '". Snapshot cut-off akhir per bulan dipilih otomatis (centang/ubah sesuai kebutuhan):';
+          if (sum) sum.textContent = 'Terdeteksi ' + snaps.length + ' sheet valid dari "' + file.name + '". Pilih cut-off akhir per bulan:';
           if (prev) {
             var html = '<table class="n-table" style="width:100%; font-size:0.76rem;"><thead><tr>' +
               '<th>Pilih</th><th>Sheet</th><th>Bulan</th><th>Cut-Off</th><th>Baris</th><th style="text-align:right;">Pagu</th><th style="text-align:right;">SP2D</th><th style="text-align:right;">Akrual</th>' +
@@ -7506,7 +7506,7 @@
     if (!file) return;
 
     if (file.size > 15 * 1024 * 1024) {
-      _msg('tu-sert-modal-msg', 'error', 'Ukuran file melebihi batas 15MB. Silakan pilih file yang lebih kecil.');
+      _msg('tu-sert-modal-msg', 'error', 'Ukuran file melebihi batas 15MB. Pilih file yang lebih kecil.');
       event.target.value = '';
       return;
     }
@@ -7684,7 +7684,7 @@
     if (nipHint) {
       nipHint.textContent = needsNip
         ? 'Wajib 18 digit untuk PNS, P3K, dan P3K Paruh Waktu.'
-        : 'Dinonaktifkan otomatis — PJLP dan Magang tidak memiliki NIP.';
+        : 'Dinonaktifkan — PJLP dan Magang tidak memiliki NIP.';
     }
 
     var kelompokSelect = document.getElementById('tu-m-kelompok');
@@ -7722,10 +7722,10 @@
 
     var fSizeKb = Math.round(file.size / 1024);
     if (lblEl) lblEl.textContent = file.name + ' (' + fSizeKb + ' KB)';
-    if (subEl) subEl.textContent = 'Membaca dokumen secara sistematis...';
+    if (subEl) subEl.textContent = 'Membaca dokumen...';
     if (resEl) {
       resEl.style.display = 'block';
-      resEl.innerHTML = '<span style="color:var(--n-primary); font-size:.75rem;">Sedang membaca teks dokumen secara otomatis…</span>';
+      resEl.innerHTML = '<span style="color:var(--n-primary); font-size:.75rem;">Sedang membaca teks dokumen…</span>';
     }
 
     var reader = new FileReader();
@@ -7870,7 +7870,7 @@
       var sub = document.getElementById(prefix + '-picker-sub');
       var res = document.getElementById(prefix + '-ocr-result');
       if (lbl) lbl.textContent = 'Pilih Berkas Dokumen (Opsional)';
-      if (sub) sub.textContent = 'Sistem otomatis membaca nomor bila diunggah';
+      if (sub) sub.textContent = 'Dibaca saat diunggah';
       if (res) { res.style.display = 'none'; res.innerHTML = ''; }
     });
 
@@ -10678,7 +10678,7 @@
           bannerEl.style.color = '#065F46';
           bannerEl.innerHTML =
             '<strong>Terverifikasi di radius UPT:</strong> ' + _esc(match.nearestUpt.namaLokasi) +
-            ' (' + match.minDistance + ' km dari koordinat fisik). Dropdown UPT diselaraskan otomatis.';
+            ' (' + match.minDistance + ' km dari koordinat fisik). Dropdown UPT diselaraskan.';
         } else {
           bannerEl.style.background = '#FFFBEB';
           bannerEl.style.border = '1px solid #F59E0B';
@@ -10827,7 +10827,7 @@
           if (!matchedUpt) matchedUpt = uptList[0];
 
           _bmnApplyCoordinates(matchedUpt.latitude, matchedUpt.longitude, 'OCR_STEMPEL', false, coords.locationHint || matchedUpt.namaLokasi, coords.addressDetail);
-          _msg('bmn-form-msg', 'success', 'Lokasi ' + (coords.locationHint || matchedUpt.namaLokasi) + ' berhasil dideteksi dari foto (OCR) dan otomatis diset.');
+          _msg('bmn-form-msg', 'success', 'Lokasi ' + (coords.locationHint || matchedUpt.namaLokasi) + ' terdeteksi dari foto (OCR) dan diset.');
         } else {
           _msg('bmn-form-msg', 'warning', 'Teks lokasi/koordinat tidak terdeteksi pada foto. Mengambil lokasi perangkat...');
           _bmnTriggerDeviceGeolocation(true);
@@ -11145,7 +11145,7 @@
         return;
       }
       if (!tglPajak && !tglStnk) {
-        _msg(msgElId, 'error', 'Isi Tanggal Jatuh Tempo Pajak Tahunan, atau isi Tanggal STNK 5 Tahunan agar pajak tahunan dihitung otomatis.');
+        _msg(msgElId, 'error', 'Isi Tanggal Jatuh Tempo Pajak Tahunan, atau isi Tanggal STNK 5 Tahunan.');
         return;
       }
       if (tglStnk && !_bmnValidateSaneDate(tglStnk, 2000, curYr + 15)) {
@@ -11583,6 +11583,7 @@
         skRows += '<tr>' +
           '<td><div class="sk-bar sk-bar-xs sk-w-50"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-85"></div></td>' +
+          '<td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-60"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-60"></div></td>' +
@@ -12135,7 +12136,7 @@
           '<label for="bmn-adv-alasan-tolak">Alasan Penolakan <span style="color:var(--n-crit)">*</span></label>' +
           '<textarea id="bmn-adv-alasan-tolak" class="n-input" rows="3" placeholder="Sebutkan pertimbangan penolakan..."></textarea>' +
           '<div style="font-size:.75rem; color:var(--n-text-muted); margin-top:4px;">' +
-          'Aset yang sebelumnya dikarantina akan otomatis dipulihkan kembali ke status AKTIF di register inventaris.' +
+          'Aset yang sebelumnya dikarantina dipulihkan kembali ke status AKTIF di register inventaris.' +
           '</div>' +
           '</div>';
       }
@@ -12363,7 +12364,7 @@
         defaultScanBtnLabel: 'Pindai Ulang OCR',
         scanningBoxId: 'simanpoa-qs-scanning-box',
         statusId: 'simanpoa-qs-ocr-status',
-        defaultStatus: 'Unggah STNK atau Notice Pajak untuk membaca plat nomor, jatuh tempo, dan identitas kendaraan secara otomatis.',
+        defaultStatus: 'Unggah STNK atau Notice Pajak untuk membaca plat nomor, jatuh tempo, dan identitas kendaraan.',
         badgeId: 'simanpoa-qs-conf-badge',
         missingBoxId: 'simanpoa-qs-ocr-missing',
         detailBoxId: 'simanpoa-qs-ocr-detail',
@@ -12382,12 +12383,12 @@
       previewWrapId: 'bmn-stnk-preview-wrap',
       previewImgId: 'bmn-stnk-preview-img',
       placeholderId: 'bmn-stnk-placeholder',
-      defaultPlaceholder: 'Unggah foto/PDF STNK untuk pemindaian OCR otomatis',
+      defaultPlaceholder: 'Unggah foto/PDF STNK',
       scanBtnId: 'bmn-btn-scan-stnk',
       defaultScanBtnLabel: 'Pindai Ulang OCR STNK',
       scanningBoxId: 'bmn-stnk-scanning-box',
       statusId: 'bmn-stnk-ocr-status',
-      defaultStatus: 'Setelah berkas diunggah, OCR membaca identitas dan masa berlaku STNK secara otomatis.',
+      defaultStatus: 'Setelah berkas diunggah, OCR membaca identitas dan masa berlaku STNK.',
       badgeId: 'bmn-stnk-conf-badge',
       missingBoxId: 'bmn-stnk-ocr-missing-box',
       detailBoxId: 'bmn-stnk-ocr-detail',
@@ -12427,7 +12428,7 @@
       scanBtn.disabled = !!isScanning;
       var spanEl = scanBtn.querySelector('span');
       if (spanEl) {
-        spanEl.textContent = isScanning ? 'Sedang Memindai...' : cfg.defaultScanBtnLabel;
+        spanEl.textContent = isScanning ? 'Memindai...' : cfg.defaultScanBtnLabel;
       }
     }
 
@@ -12451,7 +12452,7 @@
 
       var startedAt = (_STNK_SCAN_TIMERS[ctx] && _STNK_SCAN_TIMERS[ctx].startedAt) || Date.now();
       var elapsedSec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-      var curStep = stepText || 'Menganalisis foto & mengekstrak teks STNK...';
+      var curStep = stepText || 'Menganalisis foto & mengekstrak teks...';
 
       if (scanBox) {
         scanBox.classList.remove('n-hidden');
@@ -12461,7 +12462,7 @@
               '<svg class="stnk-scan-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
                 '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>' +
               '</svg>' +
-              '<span>Sedang Memindai Dokumen STNK (OCR)...</span>' +
+              '<span>Sedang Memindai Dokumen STNK...</span>' +
             '</span>' +
             '<span class="stnk-scan-elapsed">' + elapsedSec + ' dtk</span>' +
           '</div>' +
@@ -12504,12 +12505,10 @@
       }
     }
     if (fl) {
-      if (mode === 'ok') {
-        fl.innerHTML = '<span class="stnk-field-flag is-ok">Terbaca OCR</span>';
-      } else if (mode === 'auto') {
-        fl.innerHTML = '<span class="stnk-field-flag is-ok">Otomatis dari STNK 5 Thn</span>';
+      if (mode === 'ok' || mode === 'auto') {
+        fl.innerHTML = '<span class="stnk-field-flag is-ok">Terbaca</span>';
       } else if (mode === 'miss') {
-        fl.innerHTML = '<span class="stnk-field-flag is-miss">Tidak terbaca — isi manual</span>';
+        fl.innerHTML = '<span class="stnk-field-flag is-miss">Tidak terbaca</span>';
       } else {
         fl.innerHTML = '';
       }
@@ -13520,27 +13519,12 @@
       }
     }
 
-    // Info: pajak tahunan diturunkan otomatis dari STNK 5 tahunan (hari/bulan sama)
-    var derivedNote = '';
-    if (parsed.tglPajakTahunanDerivedFromStnk) {
-      derivedNote =
-        '<div style="margin-top:6px; padding:8px 10px; border-radius:8px; background:#ecfeff; border:1px solid #a5f3fc; color:#155e75;">' +
-        '<strong>Pajak tahunan diisi otomatis</strong> dari tanggal STNK 5 tahunan (' + _esc(parsed.tglStnkLimaTahunan || '-') + '): ' +
-        'hari/bulan sama, jatuh tempo tahunan berikutnya = <span class="tnum" style="font-weight:700;">' + _esc(parsed.tglPajakTahunan) + '</span>. ' +
-        'Sistem akan menggeser jatuh tempo pajak tahunan ini otomatis tiap tahun sampai batas 5 tahunan.' +
-        '</div>';
-    }
-
     if (missingFields.length > 0 && missingBox) {
       missingBox.classList.remove('n-hidden');
       var listHtml = missingFields.map(function (f) { return '<li>' + _esc(f) + '</li>'; }).join('');
       missingBox.innerHTML =
-        '<strong>Bagian STNK yang gagal terbaca OCR — mohon isi manual pada kolom bertanda kuning:</strong>' +
-        '<ul style="margin:4px 0 0 18px; padding:0;">' + listHtml + '</ul>' +
-        derivedNote;
-    } else if (derivedNote && missingBox) {
-      missingBox.classList.remove('n-hidden');
-      missingBox.innerHTML = derivedNote;
+        '<strong>Belum terbaca — isi manual:</strong>' +
+        '<ul style="margin:4px 0 0 18px; padding:0;">' + listHtml + '</ul>';
     } else if (missingBox) {
       missingBox.classList.add('n-hidden');
       missingBox.innerHTML = '';
@@ -13550,11 +13534,11 @@
       var engineLabel = parsed.ocrEngine ? (' (' + parsed.ocrEngine + ')') : '';
       if (missingFields.length === 0) {
         statusEl.textContent = isTbpkpOnly
-          ? ('OCR selesai' + engineLabel + ': lembar TBPKP terbaca; Nomor Polisi & Jatuh Tempo Pajak Tahunan terisi otomatis.')
-          : ('OCR selesai' + engineLabel + ': seluruh data utama STNK terbaca dan terisi otomatis.');
+          ? ('OCR selesai' + engineLabel + ': lembar TBPKP terbaca.')
+          : ('OCR selesai' + engineLabel + ': data utama STNK terbaca.');
       } else {
         var totalReq = isTbpkpOnly ? 2 : 3;
-        statusEl.textContent = 'OCR selesai' + engineLabel + ' dengan ' + (totalReq - missingFields.length) + ' dari ' + totalReq + ' data utama terbaca. Silakan lengkapi sisanya di bawah.';
+        statusEl.textContent = 'OCR selesai' + engineLabel + ': ' + (totalReq - missingFields.length) + ' dari ' + totalReq + ' data terbaca.';
       }
     }
 
@@ -14176,7 +14160,7 @@
         '<div>' + _esc(v.lokasiId) + '</div>' +
         '<div style="font-size:0.75rem; color:var(--n-text-muted);">' + _esc(v.lokasiDetailRuangan || '—') + '</div>' +
         '</td>' +
-        '<td class="tnum">' + (v.tglPajakTahunan ? (_esc(v.tglPajakTahunan) + (v.pajakDerivedFromStnk ? '<div style="font-size:0.7rem;color:var(--n-text-muted);">Otomatis 5 Thn</div>' : '')) : '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
+        '<td class="tnum">' + (v.tglPajakTahunan ? _esc(v.tglPajakTahunan) : '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
         '<td class="tnum">' + (v.tglStnkLimaTahunan || '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
         '<td><span class="badge" style="' + badgeStyle + '">' + badgeText + '</span></td>' +
         '<td>' + stnkDocLink + '</td>' +
@@ -15121,7 +15105,7 @@
     (document.getElementById('simanpoa-disp-instansi') || {}).value = '';
 
     if (tbody) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--n-text-muted);">Silakan unggah dokumen SK / BAST untuk mencocokkan aset secara otomatis...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--n-text-muted);">Unggah dokumen SK / BAST untuk mencocokkan aset...</td></tr>';
     }
 
     _SIMANPOA.pendingDisposalPayload = null;
@@ -15178,7 +15162,7 @@
           if (mLen > 0) {
             _msg('simanpoa-disposal-msg', 'success', 'Ditemukan ' + mLen + ' unit aset yang sesuai dengan dokumen. Silakan tinjau dan konfirmasi.');
           } else {
-            _msg('simanpoa-disposal-msg', 'info', 'Tidak ditemukan kecocokan otomatis dari teks PDF. Pilih aset secara manual dari daftar register aktif di bawah.');
+            _msg('simanpoa-disposal-msg', 'info', 'Tidak ada kecocokan dari teks PDF. Pilih aset manual dari register aktif.');
           }
           _simanpoaRenderDisposalPreview(res.data);
         })

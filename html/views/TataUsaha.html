@@ -204,9 +204,7 @@
               </svg>
             </div>
             <div id="tu-pagu-mode-text">
-              <strong>Penetapan Pagu Awal Tahun Anggaran:</strong> Belum ada alokasi Pagu DIPA yang tercatat. Nilai yang
-              Anda tetapkan di sini akan menjadi batas pagu dasar (Revisi 0x) untuk perhitungan persentase serapan
-              anggaran nasional.
+              <strong>Penetapan Pagu Awal Tahun Anggaran:</strong> Belum ada alokasi Pagu DIPA yang tercatat.
             </div>
           </div>
 
@@ -377,7 +375,7 @@
           <!-- Seksi 3: Tabel Sheet Editable POA (2350, 2352, 2355) -->
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
             <span style="font-size:0.78rem; color:var(--n-text-secondary); font-weight:600;">
-              Baris induk (2350.QHD.001, 2350.RCG.001, 2350.BHD.001), Sub Jumlah, dan TOTAL dihitung otomatis dari sub-komponen.
+              Baris induk (2350.QHD.001, 2350.RCG.001, 2350.BHD.001), Sub Jumlah, dan TOTAL diturunkan dari sub-komponen.
             </span>
             <button type="button" class="btn-outline ctl-sm" onclick="_tuAddRoFormRow()">Tambah Baris RO / Komponen</button>
           </div>
@@ -730,7 +728,7 @@
         <div class="modal-hd-bar">
           <div>
             <h2>Impor Realisasi Anggaran Bulanan (.xlsx)</h2>
-            <div class="modal-hd-sub">Unggah file rekap Realisasi Anggaran Direktorat POA untuk memperbarui rincian RO/Komponen dan ikhtisar bulanan secara otomatis.</div>
+            <div class="modal-hd-sub">Perbarui rincian RO/Komponen dan ikhtisar bulanan dari rekap Realisasi Anggaran Direktorat POA.</div>
           </div>
           <button type="button" class="btn-ghost" style="padding:4px;" onclick="tuCloseImportRealisasiModal()" aria-label="Tutup">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -1885,7 +1883,7 @@
                     placeholder="Contoh: 62.01.2023.001928">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-sert-expired">Berlaku Sampai (Pilih Kalender)</label>
+                  <label for="tu-sert-expired">Berlaku Sampai</label>
                   <input type="date" id="tu-sert-expired" class="ctl-md tnum" style="width:100%;"
                     onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
@@ -1921,7 +1919,7 @@
                 </div>
                 <div class="file-upload-text" id="tu-sert-file-label">
                   <strong>Pilih File Dokumen atau Foto Sertifikat</strong><br>
-                  Format PDF, JPG, PNG (Maks 15 MB). Di HP dapat langsung membuka kamera.
+                  Format PDF, JPG, PNG (Maks 15 MB).
                 </div>
               </div>
               <div id="tu-sert-existing-link" class="n-hidden" style="margin-top:8px; font-size:.8125rem;">
@@ -2078,7 +2076,7 @@
                 <span class="form-section-badge" style="background:#FDF2F8; color:#9D174D;">P3K (NIP di Kolom Atas)</span>
               </div>
               <div class="form-grp" style="margin-bottom:0;">
-                <label>Dokumen SK Penempatan / Pengangkatan P3K (Opsional — diisi bila ada)</label>
+                <label>Dokumen SK Penempatan / Pengangkatan P3K (Opsional)</label>
                 <div class="n-file-picker-card" id="tu-p3k-picker"
                   onclick="document.getElementById('tu-m-doc-p3k').click()">
                   <input type="file" id="tu-m-doc-p3k" accept=".pdf,image/*" style="display:none;"
@@ -2094,7 +2092,7 @@
                   </div>
                   <div class="n-file-picker-txt">
                     <div class="n-file-picker-main" id="tu-p3k-picker-lbl">Pilih Berkas SK Penempatan / P3K (Opsional)</div>
-                    <div class="n-file-picker-sub" id="tu-p3k-picker-sub">Sistem otomatis membaca nomor SK bila diunggah</div>
+                    <div class="n-file-picker-sub" id="tu-p3k-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
                 <input type="hidden" id="tu-m-sk-p3k" value="">
@@ -2102,12 +2100,12 @@
               </div>
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-mulai-p3k">Mulai Kontrak / TMT (Pilih Kalender)</label>
+                  <label for="tu-m-mulai-p3k">Mulai Kontrak / TMT</label>
                   <input type="date" id="tu-m-mulai-p3k" class="ctl-md" style="width:100%;"
                     onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-selesai-p3k">Berakhir Kontrak / TMT (Pilih Kalender)</label>
+                  <label for="tu-m-selesai-p3k">Berakhir Kontrak / TMT</label>
                   <input type="date" id="tu-m-selesai-p3k" class="ctl-md" style="width:100%;"
                     onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
@@ -2140,7 +2138,7 @@
                 </div>
               </div>
               <div class="form-grp" style="margin-top:12px; margin-bottom:0;">
-                <label>Dokumen SK Penempatan / Perjanjian Paruh Waktu (Opsional — diisi bila ada)</label>
+                <label>Dokumen SK Penempatan / Perjanjian Paruh Waktu (Opsional)</label>
                 <div class="n-file-picker-card" id="tu-p3kpw-picker"
                   onclick="document.getElementById('tu-m-doc-p3kpw').click()">
                   <input type="file" id="tu-m-doc-p3kpw" accept=".pdf,image/*" style="display:none;"
@@ -2156,7 +2154,7 @@
                   </div>
                   <div class="n-file-picker-txt">
                     <div class="n-file-picker-main" id="tu-p3kpw-picker-lbl">Pilih Berkas Keputusan P3K PW (Opsional)</div>
-                    <div class="n-file-picker-sub" id="tu-p3kpw-picker-sub">Sistem otomatis membaca nomor keputusan bila diunggah</div>
+                    <div class="n-file-picker-sub" id="tu-p3kpw-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
                 <input type="hidden" id="tu-m-sk-p3kpw" value="">
@@ -2164,12 +2162,12 @@
               </div>
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-mulai-p3k-pw">Mulai Kontrak (Pilih Kalender)</label>
+                  <label for="tu-m-mulai-p3k-pw">Mulai Kontrak</label>
                   <input type="date" id="tu-m-mulai-p3k-pw" class="ctl-md" style="width:100%;"
                     onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-selesai-p3k-pw">Selesai Kontrak (Pilih Kalender)</label>
+                  <label for="tu-m-selesai-p3k-pw">Selesai Kontrak</label>
                   <input type="date" id="tu-m-selesai-p3k-pw" class="ctl-md" style="width:100%;"
                     onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
@@ -2193,7 +2191,7 @@
               </div>
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-nik-pjlp">NIK KTP (Opsional — diisi bila ada)</label>
+                  <label for="tu-m-nik-pjlp">NIK KTP (Opsional)</label>
                   <input type="text" id="tu-m-nik-pjlp" class="ctl-md tnum" style="width:100%;"
                     placeholder="16 digit NIK KTP (opsional)" maxlength="16">
                 </div>
@@ -2211,7 +2209,7 @@
                 </div>
               </div>
               <div class="form-grp" style="margin-top:12px; margin-bottom:0;">
-                <label>Dokumen Berkas SPK / Surat Tugas Penempatan (Opsional — diisi bila ada)</label>
+                <label>Dokumen Berkas SPK / Surat Tugas Penempatan (Opsional)</label>
                 <div class="n-file-picker-card" id="tu-pjlp-picker"
                   onclick="document.getElementById('tu-m-doc-pjlp').click()">
                   <input type="file" id="tu-m-doc-pjlp" accept=".pdf,image/*" style="display:none;"
@@ -2227,7 +2225,7 @@
                   </div>
                   <div class="n-file-picker-txt">
                     <div class="n-file-picker-main" id="tu-pjlp-picker-lbl">Pilih Berkas SPK / Surat Tugas (Opsional)</div>
-                    <div class="n-file-picker-sub" id="tu-pjlp-picker-sub">Sistem otomatis membaca Nomor SPK bila diunggah</div>
+                    <div class="n-file-picker-sub" id="tu-pjlp-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
                 <input type="hidden" id="tu-m-spk-pjlp" value="">
@@ -2235,12 +2233,12 @@
               </div>
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-mulai-pjlp">Mulai SPK (Pilih Kalender)</label>
+                  <label for="tu-m-mulai-pjlp">Mulai SPK</label>
                   <input type="date" id="tu-m-mulai-pjlp" class="ctl-md" style="width:100%;"
                     onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-selesai-pjlp">Selesai SPK (Pilih Kalender)</label>
+                  <label for="tu-m-selesai-pjlp">Selesai SPK</label>
                   <input type="date" id="tu-m-selesai-pjlp" class="ctl-md" style="width:100%;"
                     onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
@@ -2292,7 +2290,7 @@
               </div>
 
               <div class="form-grp" style="margin-top:12px; margin-bottom:0;">
-                <label>Surat Pengantar Kampus / Sekolah / Surat Tugas Magang (Opsional — diisi bila ada)</label>
+                <label>Surat Pengantar Kampus / Sekolah / Surat Tugas Magang (Opsional)</label>
                 <div class="n-file-picker-card" id="tu-magang-picker"
                   onclick="document.getElementById('tu-m-doc-magang').click()">
                   <input type="file" id="tu-m-doc-magang" accept=".pdf,image/*" style="display:none;"
@@ -2305,7 +2303,7 @@
                   </div>
                   <div class="n-file-picker-txt">
                     <div class="n-file-picker-main" id="tu-magang-picker-lbl">Pilih Surat Tugas / Pengantar (Opsional)</div>
-                    <div class="n-file-picker-sub" id="tu-magang-picker-sub">Sistem otomatis membaca nomor surat bila diunggah</div>
+                    <div class="n-file-picker-sub" id="tu-magang-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
                 <input type="hidden" id="tu-m-docno-magang" value="">
@@ -2331,8 +2329,7 @@
                 </div>
               </div>
               <div style="font-size:.75rem; color:var(--n-text-muted); margin-top:8px;">
-                Status durasi dihitung otomatis: Jika tanggal hari ini melewati tanggal selesai, status personel
-                otomatis ditandai sebagai <strong>Selesai (Alumni Magang)</strong>.
+                Status ditandai <strong>Selesai (Alumni Magang)</strong> bila melewati tanggal selesai.
               </div>
             </div>
 
@@ -2379,7 +2376,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                   <label for="tu-m-jabatan-lengkap" style="margin-bottom:0;">Nama Jabatan Lengkap Formal TU</label>
                   <button type="button" class="btn-outline ctl-sm" onclick="_tuAutoGenerateJabatan()">
-                    Generate Otomatis
+                    Generate
                   </button>
                 </div>
                 <input type="text" id="tu-m-jabatan-lengkap" class="ctl-md" style="width:100%;"
@@ -3351,7 +3348,7 @@
     <div class="n-card" style="margin-bottom:16px;">
       <div class="n-card-hd" style="display:flex; flex-direction:row; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <div>
-          <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--n-text-primary);">Persuratan, Naskah Dinas &amp; SPJ Otomatis</h2>
+          <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--n-text-primary);">Persuratan, Naskah Dinas &amp; SPJ</h2>
         </div>
         <div class="ctl-row ctl-md" style="flex-wrap:wrap;">
           <button type="button" class="btn-outline" id="nd-btn-open-config" onclick="_ndOpenConfigModal()">
@@ -3424,7 +3421,7 @@
             <span class="nd-tpl-code">TU.330</span>
           </div>
           <div class="nd-tpl-title">Surat Undangan Rapat</div>
-          <div class="nd-tpl-desc">Undangan rapat/rakor lengkap agenda &amp; lampiran daftar hadir peserta otomatis.</div>
+          <div class="nd-tpl-desc">Undangan rapat/rakor lengkap agenda &amp; lampiran daftar hadir.</div>
         </button>
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('SURAT_TUGAS')">
@@ -3442,7 +3439,7 @@
             <span class="nd-tpl-code">PL.110</span>
           </div>
           <div class="nd-tpl-title">BAST Paket Pengadaan</div>
-          <div class="nd-tpl-desc">Berita Acara Serah Terima pekerjaan lengkap nomor kontrak, nilai, &amp; terbilang otomatis.</div>
+          <div class="nd-tpl-desc">Berita Acara Serah Terima pekerjaan lengkap nomor kontrak, nilai, &amp; terbilang.</div>
         </button>
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('BAST_BMN')">
@@ -3723,7 +3720,7 @@
                 <div id="bmn-stnk-preview-wrap" class="stnk-preview-frame" style="position:relative; width:100%; height:118px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
                   <img id="bmn-stnk-preview-img" src="" alt="Pratinjau STNK" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
                   <div id="bmn-stnk-placeholder" style="font-size:0.75rem; color:var(--n-text-muted); text-align:center; padding:8px;">
-                    Unggah foto/PDF STNK untuk pemindaian OCR otomatis
+                    Unggah foto/PDF STNK
                   </div>
                   <div class="stnk-scan-overlay" aria-hidden="true">
                     <div class="stnk-scan-beam"></div>
@@ -3742,13 +3739,13 @@
                       <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
                       <line x1="7" y1="12" x2="17" y2="12"></line>
                     </svg>
-                    <span>Pindai Ulang OCR STNK</span>
+                    <span>Pindai Ulang</span>
                   </button>
                   <span id="bmn-stnk-conf-badge" class="stnk-ocr-confidence-badge" style="display:none;"></span>
                 </div>
                 <div id="bmn-stnk-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite"></div>
                 <div id="bmn-stnk-ocr-status" style="font-size:0.75rem; color:var(--n-text-muted); margin-top:6px;">
-                  Setelah berkas diunggah, OCR membaca identitas dan masa berlaku STNK secara otomatis.
+                  Setelah berkas diunggah, OCR membaca identitas dan masa berlaku STNK.
                 </div>
 
                 <div id="bmn-stnk-ocr-missing-box" class="stnk-ocr-missing-alert n-hidden"></div>
@@ -3791,7 +3788,7 @@
                   <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                   <circle cx="12" cy="13" r="4"></circle>
                 </svg>
-                <span>Foto Fisik &amp; Geotagging Otomatis</span>
+                <span>Foto Fisik &amp; Geotagging</span>
               </span>
               <div class="ctl-row">
                 <button type="button" id="bmn-btn-device-gps" class="btn-outline ctl-sm"
@@ -3862,9 +3859,6 @@
                   <div id="bmn-geotag-empty-state"
                     style="text-align:center; color:var(--n-text-muted); font-size:.8125rem;">
                     <div style="font-weight:600; color:var(--n-text-primary);">Belum ada koordinat lokasi</div>
-                    <div style="font-size:.75rem; margin-top:4px; color:var(--n-text-secondary);">Unggah foto ber-GPS
-                      (atau kamera ber-watermark lokasi) atau klik "Ambil GPS Perangkat" untuk mencocokkan UPT terdekat
-                      secara otomatis via Haversine.</div>
                   </div>
 
                   <div id="bmn-geotag-active-state" style="display:none; flex-direction:column; gap:10px;">
@@ -4055,8 +4049,7 @@
           </div>
 
           <div style="font-size:0.75rem; color:var(--n-text-muted); margin-bottom:12px;">
-            Hanya aset berstatus AKTIF (diprioritaskan kondisi Rusak Berat). Aset yang dipilih akan otomatis masuk
-            status karantina (PENDING_HAPUS).
+            Hanya aset berstatus AKTIF (diprioritaskan kondisi Rusak Berat). Aset yang dipilih masuk status karantina (PENDING_HAPUS).
           </div>
 
           <div class="ctl-row ctl-sm" style="margin-bottom:12px; gap:8px;">
@@ -4314,8 +4307,8 @@
           </div>
           <div>
             <strong>Peringatan Pembatalan Usulan</strong><br>
-            Berkas usulan <strong id="bmn-void-hps-target-id"></strong> akan dibatalkan permanen. Seluruh aset yang
-            berada dalam karantina berkas ini akan otomatis dipulihkan kembali ke status <strong>AKTIF</strong>.
+            Berkas usulan <strong id="bmn-void-hps-target-id"></strong> akan dibatalkan permanen. Seluruh aset
+            dalam karantina berkas ini dipulihkan kembali ke status <strong>AKTIF</strong>.
           </div>
         </div>
 
@@ -4414,7 +4407,7 @@
             <div class="form-grp" style="margin-bottom:0;">
               <label for="simanpoa-sync-doctype">Kategori Dokumen</label>
               <select id="simanpoa-sync-doctype" onchange="_simanpoaOnDocTypeChange()">
-                <option value="AUTO">Deteksi Otomatis dari Dokumen</option>
+                <option value="AUTO">Deteksi dari Dokumen</option>
                 <option value="NERACA">Laporan Posisi BMN di Neraca</option>
                 <option value="RINCIAN_BARANG">Rincian Buku Daftar Barang (11 Kolom)</option>
               </select>
@@ -4491,7 +4484,7 @@
         <div>
           <h2>Eksekusi Pengurangan Aset Berbasis Dokumen SK / BAST</h2>
           <div class="modal-hd-sub">
-            Sistem otomatis mencocokkan aset dalam dokumen PDF (SK Penghapusan / BAST) untuk dieksekusi secara instan.
+            Cocokkan aset dalam dokumen PDF (SK Penghapusan / BAST) untuk dieksekusi.
           </div>
         </div>
         <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-doc-disposal')" aria-label="Tutup">
@@ -4520,7 +4513,7 @@
             Klik di sini atau seret Berkas PDF SK Penghapusan / BAST
           </div>
           <div style="font-size:0.78rem; color:var(--n-text-muted); margin-top:4px;">
-            Sistem membaca nomor surat, tanggal, dan mencocokkan aset terkait secara otomatis
+            Baca nomor surat, tanggal, dan cocokkan aset terkait
           </div>
           <button type="button" class="btn-outline ctl-md bmn-dropzone-cta" onclick="event.stopPropagation(); document.getElementById('simanpoa-file-disposal').click();">
             Pilih Berkas SK / BAST
@@ -4583,7 +4576,7 @@
           </div>
 
           <div style="font-size:0.75rem; color:var(--n-text-muted); margin-bottom:10px;">
-            Centang unit aset yang sesuai dengan lampiran SK / BAST. Aset yang dicentang akan otomatis dikurangi dari inventaris aktif.
+            Centang unit aset yang sesuai dengan lampiran SK / BAST. Aset yang dicentang dikurangi dari inventaris aktif.
           </div>
 
           <div style="max-height:220px; overflow-y:auto; border:1px solid var(--n-border); border-radius:8px;">
@@ -4717,13 +4710,13 @@
                       <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
                       <line x1="7" y1="12" x2="17" y2="12"></line>
                     </svg>
-                    <span>Pindai Ulang OCR</span>
+                    <span>Pindai Ulang</span>
                   </button>
                   <span id="simanpoa-qs-conf-badge" class="stnk-ocr-confidence-badge" style="display:none;"></span>
                 </div>
                 <div id="simanpoa-qs-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite"></div>
                 <div id="simanpoa-qs-ocr-status" style="font-size:0.74rem; color:var(--n-text-muted); margin-top:6px;">
-                  Unggah STNK atau Notice Pajak untuk membaca plat nomor, jatuh tempo, dan identitas kendaraan secara otomatis.
+                  Unggah STNK atau Notice Pajak untuk membaca plat nomor, jatuh tempo, dan identitas kendaraan.
                 </div>
                 <div id="simanpoa-qs-ocr-missing" class="stnk-ocr-missing-alert n-hidden"></div>
               </div>
@@ -4772,7 +4765,7 @@
       <div class="modal-hd-bar">
         <div>
           <h2 id="nd-comp-title">Buat Naskah Dinas</h2>
-          <div class="modal-hd-sub" id="nd-comp-subtitle">Format baku Permen KP No. 13 Tahun 2025 — pratinjau A4 diperbarui langsung saat Anda mengetik.</div>
+          <div class="modal-hd-sub" id="nd-comp-subtitle">Format baku Permen KP No. 13 Tahun 2025 — pratinjau A4 diperbarui saat mengetik.</div>
         </div>
         <button type="button" class="btn-icon-close" onclick="closeModal('modal-nd-composer')" aria-label="Tutup">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -4838,7 +4831,7 @@
               </div>
               <div style="display:grid; grid-template-columns:1.35fr 0.65fr; gap:10px;">
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="nd-f-nomor">Nomor Naskah (Otomatis / Edit Manual)</label>
+                  <label for="nd-f-nomor">Nomor Naskah</label>
                   <input type="text" id="nd-f-nomor" placeholder="B.001/DJPSDKP.3/TU.210/XII/2026" oninput="_ndRenderLivePreview()">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
