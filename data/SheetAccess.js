@@ -1014,7 +1014,8 @@ var _PATRA_FMT_PLAIN_TEXT = {
   KodePelatihan: true, AsetID: true, PenghapusanID: true, EvidenceID: true,
   PaketID: true, NomorKontrak: true, NomorBAST: true,
   Bulan: true, KodeKegiatan: true, KodeRO: true, ParentKode: true,
-  NaskahID: true, NomorNaskah: true, PenandatanganNIP: true, SumberRefID: true, DraftDocID: true
+  NaskahID: true, NomorNaskah: true, PenandatanganNIP: true, SumberRefID: true, DraftDocID: true,
+  PemegangNoHP: true
 };
 
 var _PATRA_FMT_ISO_DATES = {

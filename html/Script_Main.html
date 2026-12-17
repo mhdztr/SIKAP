@@ -12404,6 +12404,7 @@
         mesinId: 'knd-f-mesin',
         tahunId: 'knd-f-tahun',
         warnaId: 'knd-f-warna',
+        bpkbId: 'knd-f-bpkb',
         detectWheel: true
       };
     }
@@ -12578,6 +12579,11 @@
     _stnkSetFieldFlag(cfg.nopolId, cfg.flagNopolId, null);
     _stnkSetFieldFlag(cfg.tglPajakId, cfg.flagPajakId, null);
     _stnkSetFieldFlag(cfg.tglStnkId, cfg.flagStnkId, null);
+    [cfg.merekId, cfg.namaId, cfg.rangkaId, cfg.mesinId, cfg.tahunId, cfg.warnaId, cfg.bpkbId].forEach(function (fid) {
+      if (!fid) return;
+      var el = document.getElementById(fid);
+      if (el && el.dataset) delete el.dataset.stnkOcrFilled;
+    });
   }
 
   var _STNK_WORKER_PROMISE = null;
@@ -12611,8 +12617,14 @@
 
   function _simanpoaPreprocessCanvas(srcCanvas, mode, radOverride, biasOverride) {
     var maxDim = Math.max(srcCanvas.width || 1, srcCanvas.height || 1);
-    var targetLong = (mode === 'cloud') ? 1800 : ((mode === 'clarity') ? 1750 : ((mode === 'bradley') ? 1450 : 1300));
-    var scale = maxDim < targetLong ? Math.min(2.4, targetLong / maxDim) : (maxDim > targetLong ? (targetLong / maxDim) : 1.0);
+    var scale = 1.0;
+    if (mode === 'cloud') {
+      if (maxDim < 1600) scale = Math.min(2.0, 1800 / maxDim);
+      else if (maxDim > 2400) scale = 2400 / maxDim;
+    } else {
+      var targetLong = (mode === 'clarity') ? 1750 : ((mode === 'bradley') ? 1450 : 1300);
+      scale = maxDim < targetLong ? Math.min(2.4, targetLong / maxDim) : (maxDim > targetLong ? (targetLong / maxDim) : 1.0);
+    }
 
     var upCanvas = document.createElement('canvas');
     upCanvas.width = Math.max(1, Math.round(srcCanvas.width * scale));
@@ -12622,7 +12634,7 @@
     ctx.imageSmoothingQuality = 'high';
 
     if (mode === 'cloud') {
-      ctx.filter = 'contrast(114%) brightness(103%) saturate(90%)';
+      ctx.filter = 'contrast(110%) brightness(102%) saturate(92%)';
       ctx.drawImage(srcCanvas, 0, 0, upCanvas.width, upCanvas.height);
       ctx.filter = 'none';
       return upCanvas;
@@ -12904,7 +12916,158 @@
   }
 
   function _stnkIsModelCodeLine(lineStr) {
-    return /(?:GMDF|M\/T|A\/T|XENIA|AVANZA|INNOVA|HILUX|FORTUNER|PAJERO|DAIHATSU|TOYOTA|HONDA|SUZUKI|MITSUBISHI|KOMISARIS|BPKB|KOHIR|RANGKA|MESIN|IDENT|SKUM|SWDKLLJ|SATU\s*JUTA|NRP\s*\d|\bTYPE\b|\bTIPE\b|\bMERK\b|\bMEREK\b)/.test(lineStr);
+    return /(?:GMDF|M\/T|A\/T|XENIA|AVANZA|INNOVA|HILUX|FORTUNER|PAJERO|DAIHATSU|TOYOTA|HONDA|SUZUKI|MITSUBISHI|KOMISARIS|KOMBI|BPKB|KOHIR|RANGKA|MESIN|IDENT|SKUM|SWDKLLJ|SATU\s*JUTA|NRP\s*\d|KODE\s*LOKAS|LOCATION\s*CODE|PENDAFTARAN|PENDATTATAN|QUEUE|PENGESAHAN|\bNIK\/NPWP|\bKITAS\b|\bTYPE\b|\bTIPE\b|\bMERK\b|\bMEREK\b)/.test(lineStr);
+  }
+
+  var _STNK_KNOWN_BRANDS = [
+    'TOYOTA', 'DAIHATSU', 'HONDA', 'MITSUBISHI', 'SUZUKI', 'NISSAN', 'ISUZU', 'HINO',
+    'YAMAHA', 'KAWASAKI', 'MAZDA', 'FORD', 'CHEVROLET', 'WULING', 'HYUNDAI', 'KIA',
+    'BMW', 'MERCEDES', 'VOLKSWAGEN', 'LEXUS', 'CHERY', 'BYD', 'NETA', 'MG', 'VESPA',
+    'PIAGGIO', 'TVS', 'VIAR', 'GESITS', 'ALVA', 'POLYTRON', 'SCANIA', 'FUSO', 'UD TRUCKS'
+  ];
+
+  var _STNK_KNOWN_JENIS = [
+    'SEPEDA MOTOR', 'MOBIL PENUMPANG', 'MOBIL BARANG', 'MOBIL BUS',
+    'KENDARAAN BERMOTOR KHUSUS', 'KENDARAAN KHUSUS', 'RANSUS', 'ALAT BERAT'
+  ];
+
+  var _STNK_KNOWN_MODELS = [
+    'SPD. MOTOR', 'SPD MOTOR', 'SEPEDA MOTOR', 'DOUBLE CABIN', 'SINGLE CABIN',
+    'STATION WAGON', 'LIGHT TRUCK', 'DUMP TRUCK', 'MICROBUS', 'MINIBUS',
+    'PICK UP', 'BLIND VAN', 'JEEP', 'SEDAN', 'TRUCK', 'SUV', 'MPV',
+    'CROSSOVER', 'HATCHBACK', 'SCOOTER', 'SKUTER', 'MATIC', 'SOLO'
+  ];
+
+  var _STNK_KNOWN_COLORS = [
+    'HITAM', 'PUTIH', 'SILVER', 'ABU-ABU', 'ABU ABU', 'MERAH', 'BIRU',
+    'HIJAU', 'KUNING', 'COKLAT', 'COKELAT', 'ORANYE', 'ORANGE', 'UNGU',
+    'EMAS', 'GOLD', 'CREAM', 'KREM', 'MAROON', 'MAGENTA', 'TOSCA', 'PERAK',
+    'METALIK', 'METALLIC', 'MUTIARA', 'DOFF', 'MATTE'
+  ];
+
+  function _stnkIsEnglishSublabel(raw) {
+    var s = String(raw || '').toUpperCase().replace(/[^A-Z0-9\s\/&.\-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return false;
+    return /^(?:INDONESIAN NATIONAL.*|ON BEHALF OF.*|HEAD REGIONAL POLICE|TRAFFIC POLICE.*|VEHICLE REGISTRATION.*|REGISTRATION CERTIFICATE|REGISTRATION NUMBER|NAME OF OWNER|OF OWNER|OWNER|ADDRESS|BRAND|TYPE|CATEGORY|MODEL|MANUFACTURED YEAR|CYLINDER CAPACITY.*|ELECTRICAL POWER|VEHICLE IDENTITY.*|IDENTITY NUMBER|ENGINE NUMBER|ID CARD NUMBER.*|COMPANY REGISTRATION.*|COLOR|FUEL TYPE.*|ENERGY SOURCE|LICENSE PLATE COLOR|REGISTRATION YEAR|VEHICLE OWNERSHIP.*|DOCUMENT NUMBER|REGISTRATION QUEUE.*|QUEUE NUMBER|LOCATION CODE|DATE OF EXPIRE|VALIDATION)$/.test(s) ||
+      /^(?:NAME OF OWNER|VEHICLE REG|VEHICLE IDENT|VEHICLE OWNER|CYLINDER CAP|ELECTRICAL POW|MANUFACTURED Y|LICENSE PLATE|FUEL TYPE|ENERGY SOURCE|LOCATION CODE|DATE OF EXPIRE|COMPANY REG|ID CARD NUM|REGISTRATION QUEUE|ON BEHALF OF|TRAFFIC POLICE|INDONESIAN NAT)/.test(s);
+  }
+
+  function _stnkIsIndonesianFieldLabel(raw) {
+    var s = String(raw || '').toUpperCase().replace(/[^A-Z0-9\s\/&.\-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return false;
+    return /^(?:KEPOLISIAN NEGARA.*|SURAT TANDA NOMOR.*|KENDARAAN BERMOTOR|TANDA BUKTI PELUNASAN.*|SURAT KETETAPAN PAJAK.*|NRKB|NO\.?\s*REGISTRASI|NOMOR REGISTRASI|NO\.?\s*POLISI|NOMOR POLISI|NAMA PEMILIK|ALAMAT|MEREK|MERK|TIPE(?:\s*(?:&|DAN|\/)\s*TIPE\s*DAGANG)?|&?\s*TIPE\s*DAGANG|TIPE\s*DAGANG|JENIS|MODEL|TAHUN PEMBUATAN|ISI SILINDER(?:\s*\/\s*DAYA LISTRIK)?|DAYA LISTRIK|NOMOR RANGKA(?:\/NIK(?:\/VIN)?)?|NO\.?\s*RANGKA|NIK\/VIN|NOMOR MESIN(?:\s*\/?\s*MOTOR\s*PENGGERAK)?|NO\.?\s*MESIN|MOTOR PENGGERAK|NIK\/NPWP.*|WARNA|WARNA TNK[BP8]|TAHUN REGISTRASI.*|BAHAN BAKAR(?:\s*\/\s*SUMBER ENERGI)?|BAILAN BAKAR(?:\s*\/\s*SUMBER ENERGI)?|SUMBER ENERGI|NOMOR BPKB|NO\.?\s*BPKB|NOMOR PENDAFTARAN|NOMOR PENDATTATAN|KODE LOKAS[IA]?|BERLAKU SAMPAI.*|PENGESAHAN|DIREKTUR LALU LINTAS|LALU LINTAS|LALU LINT|KEPALA|POLRI|POLR|STNK)$/.test(s);
+  }
+
+  function _stnkIsLabelOrNoise(raw) {
+    var s = String(raw || '').toUpperCase().replace(/[^A-Z0-9\s\/&.\-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s || s.length < 2) return true;
+    if (_stnkIsEnglishSublabel(s) || _stnkIsIndonesianFieldLabel(s)) return true;
+    if (/^(?:POLR|POLRI|STNK|OLEE|DAL|PUT|RAT|ANA|KEPALA|PO|X\d+|NO\.?)$/.test(s)) return true;
+    if (/(?:\bS\.?\s*I\.?\s*K\b|\bKOMBI|\bKOMBES|\bAKBP\b|\bNRP\s*\d|\bKAPOLDA\b|\bDIRLANTAS\b|\bMETROUSE\b|\bMETRO\s*JAYA\b)/.test(s)) return true;
+    return false;
+  }
+
+  function _stnkStripKnownLabels(raw) {
+    var s = String(raw || '').toUpperCase();
+    s = s
+      .replace(/\b(?:VEHICLE REGISTRATION NUMBER|VEHICLE REGISTRATION CERTIFICATE|NAME OF OWNER|MANUFACTURED YEAR|CYLINDER CAPACITY\s*\/?\s*ELECTRICAL POWER|VEHICLE IDENTITY NUMBER|ENGINE NUMBER|FUEL TYPE\s*\/?\s*ENERGY SOURCE|LICENSE PLATE COLOR|REGISTRATION YEAR|VEHICLE OWNERSHIP(?:\s*DOCUMENT)?(?:\s*NUMBER)?|REGISTRATION QUEUE NUMBER|LOCATION CODE|DATE OF EXPIRE|ID CARD NUMBER\s*\/?\s*COMPANY REGISTRATION NUMBER)\b/g, ' ')
+      .replace(/\b(?:TIPE\s*(?:&|DAN|\/)\s*TIPE\s*DAGANG|&?\s*TIPE\s*DAGANG|ISI\s*SILINDER\s*\/?\s*DAYA\s*LISTRIK|(?:BAHAN|BAILAN|BAIIAN)\s*(?:BAKAR|DAKAR)\s*\/?\s*SUMBER\s*ENERGI|TAHUN\s*PEMBUATAN|TAHUN\s*REGISTRASI|WARNA\s*TNK[BP8]|BERLAKU\s*SAMPAI)\b/g, ' ')
+      .replace(/\b(?:BRAND|CATEGORY|COLOR|ADDRESS|VALIDATION)\b/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function _stnkNormalizeVin(raw) {
+    var s = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!s || s.length < 10) return '';
+    if (s.length > 17) s = s.substring(0, 17);
+    // Standar ISO 3779 VIN 17 karakter melarang I, O, Q (selalu digit 1, 0, 0 pada cetakan STNK)
+    if (s.length === 17 || /^(?:MH|MF|MK|MR|MM|ML|NM|JF|JN|JS|JT|JH|KN|KM|LN|KL|PM|RL)[I0O1-9A-Z]/.test(s)) {
+      s = s.replace(/I/g, '1').replace(/[OQ]/g, '0');
+    }
+    if ((s.match(/\d/g) || []).length < 4) return '';
+    return s;
+  }
+
+  function _stnkNormalizeFuel(raw) {
+    var s = String(raw || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    if (/\b(?:BENSIN|BENES|BENS[I1]N?|BEN5[I1]N|8ENSIN|RENSIN|PENSIN|BNSIN|BENS)\b/.test(s)) return 'BENSIN';
+    if (/\bPERTAL[I1]TE\b/.test(s)) return 'PERTALITE';
+    if (/\bPERTAMAX\b/.test(s)) return 'PERTAMAX';
+    if (/\bPREM[I1]UM\b/.test(s)) return 'PREMIUM';
+    if (/\bBIOSOLAR\b|\bB[I1]OSOLAR\b/.test(s)) return 'BIOSOLAR';
+    if (/\bDEXLITE\b/.test(s)) return 'DEXLITE';
+    if (/\b(?:SOLAR|S0LAR|5OLAR|SOL4R|DIESEL)\b/.test(s)) return 'SOLAR';
+    if (/\b(?:LISTRIK|L1STRIK|ELEKTRIK|ELECTRIC)\b/.test(s)) return 'LISTRIK';
+    if (/\b(?:HYBRID|H[I1]BRIDA)\b/.test(s)) return 'HYBRID';
+    if (/\b(?:BBG|GAS|CNG|LPG)\b/.test(s)) return 'BBG';
+    return '';
+  }
+
+  function _stnkNormalizeCylinder(raw, requireUnit) {
+    var s = _stnkNormalizeDigits(String(raw || '').toUpperCase());
+    var m = s.match(/\b(\d{2,5})\s*(CC|KW|KWH|WH)?\b/);
+    if (!m) return '';
+    if (requireUnit && !m[2]) return '';
+    var num = parseInt(m[1], 10);
+    var unit = m[2] || 'CC';
+    if (!m[2] && num >= 1970 && num <= 2035 && m[1].indexOf('0') !== 0) return '';
+    if (unit === 'CC' && (num < 40 || num > 15000)) return '';
+    if ((unit === 'KW' || unit === 'KWH' || unit === 'WH') && (num < 1 || num > 2000)) return '';
+    return String(num) + ' ' + unit;
+  }
+
+  function _stnkNormalizeColor(raw, strictKnown) {
+    var v = String(raw || '').toUpperCase()
+      .replace(/\bPUT\s+IH\b/g, 'PUTIH')
+      .replace(/\bH[I1]T\s*AM\b/g, 'HITAM')
+      .replace(/\bS[I1]L\s*VER\b/g, 'SILVER')
+      .replace(/\bMER\s*AH\b/g, 'MERAH')
+      .replace(/\bB[I1]RU\b/g, 'BIRU')
+      .replace(/\bH[I1]JAU\b/g, 'HIJAU')
+      .replace(/[^A-Z\s\-\/]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!v || v.length < 4 || _stnkIsLabelOrNoise(v)) return '';
+    var hasKnown = _STNK_KNOWN_COLORS.some(function (c) {
+      return new RegExp('\\b' + c.replace(/\s+/g, '\\s+') + '\\b').test(v);
+    });
+    if (strictKnown && !hasKnown) return '';
+    return hasKnown || /[A-Z]{4,}/.test(v) ? v : '';
+  }
+
+  function _stnkExtractBpkb(upperLines) {
+    for (var i = 0; i < upperLines.length; i++) {
+      var ln = upperLines[i];
+      if (!/(?:BPKB|VEHICLE\s*OWNERSHIP|OWNERSHIP\s*DOCUMENT|COWBER)/.test(ln)) continue;
+      for (var j = i; j < Math.min(upperLines.length, i + 4); j++) {
+        var candLn = upperLines[j];
+        if (/(?:KODE\s*LOKAS|LOCATION\s*CODE|\bNRP\b|\bNIK\b|PENDAFTARAN|PENDATTATAN|QUEUE|RANGKA|MESIN|BERLAKU)/.test(candLn)) continue;
+        var cleaned = candLn
+          .replace(/\b(?:NO(?:MOR)?\.?\s*BPKB|VEHICLE\s*OWNERSHIP(?:\s*DOCUMENT)?(?:\s*NUMBER)?|DOCUMENT\s*NUMBER)\b/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleaned) continue;
+        // 1) Token terpisah: mis. R02399390, P-01234567, AB-1234567
+        var sepM = cleaned.match(/\b([A-Z]{1,2}\s*[-]?\s*[0-9OIl]{6,9})\b/);
+        if (sepM) {
+          var normSep = sepM[1].replace(/\s+/g, '');
+          var dashIdx = normSep.indexOf('-');
+          if (dashIdx !== -1) {
+            return normSep.slice(0, dashIdx + 1) + _stnkNormalizeDigits(normSep.slice(dashIdx + 1));
+          }
+          var prefM = normSep.match(/^([A-Z]{1,2})([0-9OIl]{6,9})$/);
+          if (prefM) return prefM[1] + _stnkNormalizeDigits(prefM[2]);
+        }
+        // 2) Token menempel pada sisa label Inggris OCR (mis. COWBERR02399390 / NUMBERR02399390)
+        var gluedM = cleaned.match(/[A-Z]{2,}([A-Z]-?[0-9OIl]{7,8})\b/);
+        if (gluedM) {
+          var gStr = gluedM[1];
+          return gStr.charAt(0) + _stnkNormalizeDigits(gStr.slice(1).replace(/[^0-9OIl-]/g, ''));
+        }
+      }
+    }
+    return '';
   }
 
   function _stnkDetectDocContext(fullUpper) {
@@ -12916,8 +13079,10 @@
   }
 
   function _stnkCleanHumanName(raw) {
-    var v = String(raw || '').replace(/[^A-Z.\s']/g, ' ').replace(/\s+/g, ' ').trim();
+    var v = _stnkStripKnownLabels(raw).replace(/[^A-Z.\s']/g, ' ').replace(/\s+/g, ' ').trim();
     if (!v || v.length < 3) return '';
+    if (_stnkIsLabelOrNoise(v)) return '';
+    if (/^(?:JL\.?|JALAN|GG\.?|GANG|KOMP\.?|PERUM|RT\.?\s*\d|DKI|PROVINSI|PEMERINTAH)\b/.test(v)) return '';
     // Tolak noise hasil OCR berulang (mis. terlalu banyak token pendek <= 2 huruf seperti "BS II NR BA AV")
     var words = v.split(' ').filter(Boolean);
     var shortCount = words.filter(function (w) { return w.length <= 2; }).length;
@@ -12954,8 +13119,8 @@
 
       var prevLine = lineIdx > 0 ? lines[lineIdx - 1] : '';
       var ctxStr = (prevLine + ' ' + lineText).toUpperCase();
-      var isIssue = /DITETAPKAN|PENETAPAN|TERBIT|FAKTUR|NO\.?\s*SKUM|NO\.?\s*URUT|NO\.?\s*KOHIR|KODE\s*LOKASI|TGL\.?\s*(?:DAFTAR|BAYAR|SKUM|KOHIR)|TANGGAL\s*(?:BAYAR|DAFTAR)/.test(lineText);
-      var isBerlakuSampai = /BERLAKU\s*(?:S\/?D|SAMP[A-Z]*)/.test(ctxStr);
+      var isIssue = /DITETAPKAN|PENETAPAN|TERBIT|FAKTUR|NO\.?\s*SKUM|NO\.?\s*URUT|NO\.?\s*KOHIR|KODE\s*LOKAS|LOCATION\s*CODE|TGL\.?\s*(?:DAFTAR|BAYAR|SKUM|KOHIR)|TANGGAL\s*(?:BAYAR|DAFTAR)|KEPOLISIAN|INDONESIAN\s*NATIONAL|HEAD\s*REGIONAL|TRAFFIC\s*POLICE|DIREKTUR|KAPOLDA|JAKARTA|BANDUNG|SURABAYA|SEMARANG|MEDAN|MAKASSAR/.test(ctxStr);
+      var isBerlakuSampai = /BERLAKU\s*(?:S\/?D|SAMP[A-Z]*)|DATE\s*OF\s*EXPIRE/.test(ctxStr);
       var isTbpkpBottomDate = (docContext === 'TBPKP' && !isIssue && lineIdx >= Math.max(0, lines.length - 4) && y >= curYr);
       var isPajakHint = /BERLAKU\s*PAJAK|MASA\s*BERLAKU\s*PAJAK|TGL\.?\s*(?:AKHIR\s*)?PAJAK|JT\.?\s*TEMPO\s*PKB|PKB\s*S\/?D|SWDKLLJ\s*S\/?D/.test(ctxStr) ||
         (docContext === 'TBPKP' && (isBerlakuSampai || isTbpkpBottomDate));
@@ -13027,7 +13192,7 @@
     if (!tglPajak && !tglStnk && uniq.length >= 2) {
       tglPajak = uniq[0];
       tglStnk = uniq[uniq.length - 1];
-    } else if (!tglPajak && tglStnk && docContext !== 'TBPKP') {
+    } else if (!tglPajak && tglStnk && docContext === 'DUAL') {
       var earlier = uniq.filter(function (iso) { return iso < tglStnk; });
       if (earlier.length > 0) tglPajak = earlier[earlier.length - 1];
     } else if (tglPajak && !tglStnk && docContext !== 'TBPKP') {
@@ -13049,26 +13214,37 @@
   }
 
   function _stnkExtractLabelValue(lines, labelRegex, nextStopRegex, allowNextLine) {
+    var bareSrc = labelRegex.source
+      .replace(/\\s\*\[:\\-\]\?\\s\+\(\.\+\)$/, '')
+      .replace(/\\s\*\[:\\-\]\?\\s\*\(\.\+\)$/, '');
+    var bareRe = new RegExp(bareSrc + '\\s*[:\\-]?\\s*$', 'i');
+
     for (var i = 0; i < lines.length; i++) {
-      var m = lines[i].match(labelRegex);
-      if (m) {
+      var ln = lines[i];
+      var m = ln.match(labelRegex);
+      if (m && !bareRe.test(ln)) {
         var val = (m[1] || '').replace(/^[\s:;.\-|']+/, '').trim();
         if (nextStopRegex) {
           var stopIdx = val.search(nextStopRegex);
           if (stopIdx !== -1) val = val.substring(0, stopIdx).trim();
         }
-        val = val.split('|')[0].replace(/\s+/g, ' ').trim();
-        if (val && val.length >= 2) return val;
-      } else if (allowNextLine && i + 1 < lines.length) {
-        var bareRe = new RegExp(labelRegex.source.replace(/\\s\*\[:\\-\]\?\\s\+\(\.\+\)$/, '') + '\\s*[:\\-]?\\s*$', 'i');
-        if (bareRe.test(lines[i])) {
-          var nextVal = lines[i + 1].replace(/^[\s:;.\-|']+/, '').trim();
+        val = _stnkStripKnownLabels(val.split('|')[0]).replace(/\s+/g, ' ').trim();
+        if (val && val.length >= 2 && !_stnkIsLabelOrNoise(val)) return val;
+      }
+      if (allowNextLine && (bareRe.test(ln) || (m && _stnkIsLabelOrNoise(m[1])))) {
+        for (var j = i + 1; j <= Math.min(lines.length - 1, i + 3); j++) {
+          var nextRaw = lines[j].split('|')[0].replace(/^[\s:;.\-|']+/, '').trim();
+          if (!nextRaw) continue;
+          if (_stnkIsEnglishSublabel(nextRaw)) continue;
+          if (nextStopRegex && nextStopRegex.test(nextRaw)) break;
+          if (_stnkIsIndonesianFieldLabel(nextRaw)) break;
+          var nextVal = nextRaw;
           if (nextStopRegex) {
             var nsIdx = nextVal.search(nextStopRegex);
             if (nsIdx !== -1) nextVal = nextVal.substring(0, nsIdx).trim();
           }
-          nextVal = nextVal.split('|')[0].replace(/\s+/g, ' ').trim();
-          if (nextVal && nextVal.length >= 2 && (!nextStopRegex || !nextStopRegex.test(nextVal))) return nextVal;
+          nextVal = _stnkStripKnownLabels(nextVal).replace(/\s+/g, ' ').trim();
+          if (nextVal && nextVal.length >= 2 && !_stnkIsLabelOrNoise(nextVal)) return nextVal;
         }
       }
     }
@@ -13089,20 +13265,40 @@
     var upperLines = combinedLines.map(function (l) { return l.toUpperCase(); });
     var fullUpper = upperLines.join('\n');
     var docContext = _stnkDetectDocContext(fullUpper);
+    var curYr = new Date().getFullYear();
 
-    // 1. Nomor Polisi / Registrasi (termasuk lookahead multi-baris untuk Google Docs/Drive OCR kolom)
+    // 1. Nomor Polisi / NRKB
     var noPolisi = '';
-    var plateLabelRe = /(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO[MR]*\.?\s*POL[A-Z]*|NRKB)/;
+    var noPolisiLineIdx = -1;
+    var plateLabelRe = /(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO[MR]*\.?\s*POL[A-Z]*|\bNRKB\b)/;
     for (var i = 0; i < upperLines.length; i++) {
       var ln = upperLines[i];
       if (plateLabelRe.test(ln) && !_stnkIsModelCodeLine(ln)) {
-        var lookSlice = upperLines.slice(i, Math.min(upperLines.length, i + 4)).join(' | ');
-        var afterLbl = lookSlice.replace(/^.*?(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO[MR]*\.?\s*POL[A-Z]*|NRKB)[:\s\-']*/, '');
-        var pm = afterLbl.match(/\b([A-Z]{1,2})\s*[-.]?\s*([0-9OIlSZBG]{2,4})\s*[-.]?\s*([A-Z0-9]{1,3})?\b/);
+        // Coba baris yang sama dulu setelah label
+        var sameAfter = ln.replace(/^.*?(?:NO[MR]*\.?\s*REG[A-Z]{2,8}|REGETRAS|RECTRAS|NO[MR]*\.?\s*POL[A-Z]*|\bNRKB\b)[:\s\-']*/, '');
+        var pmSame = sameAfter.match(/\b([A-Z]{1,2})\s*[-.]?\s*([0-9OIlSZBG]{2,4})\s*[-.]?\s*([A-Z0-9]{1,3})?\b/);
+        if (pmSame) {
+          var candSame = _stnkNormalizePlateCandidate(pmSame[1], pmSame[2], pmSame[3], false);
+          if (candSame && _STNK_ID_PLATE_PREFIXES[candSame.split(' ')[0]]) {
+            noPolisi = candSame;
+            noPolisiLineIdx = i;
+            break;
+          }
+        }
+        // Lookahead terbatas sebelum ALAMAT/MEREK (hindari nomor rumah JL ... NO 37 / BLOK ...)
+        var sliceLines = [];
+        for (var pLook = i + 1; pLook < Math.min(upperLines.length, i + 4); pLook++) {
+          var pln = upperLines[pLook];
+          if (/\b(?:ALAMAT|ADDRESS|MEREK|BRAND|JL\.?|JALAN)\b/.test(pln)) break;
+          if (!_stnkIsEnglishSublabel(pln)) sliceLines.push(pln);
+        }
+        var afterLbl = sliceLines.join(' | ');
+        var pm = afterLbl.match(/\b([A-Z]{1,2})\s*[-.]?\s*([0-9OIlSZBG]{2,4})\s*[-.]?\s*([A-Z]{1,3})\b/);
         if (pm) {
           var cand = _stnkNormalizePlateCandidate(pm[1], pm[2], pm[3], false);
           if (cand && _STNK_ID_PLATE_PREFIXES[cand.split(' ')[0]]) {
             noPolisi = cand;
+            noPolisiLineIdx = i;
             break;
           }
         }
@@ -13120,6 +13316,7 @@
             var gCand = _stnkNormalizePlateCandidate(parts[1], parts[2], parts[3], true);
             if (gCand) {
               noPolisi = gCand;
+              noPolisiLineIdx = k;
               break;
             }
           }
@@ -13132,76 +13329,298 @@
     var dates = _stnkExtractDatesWithContext(upperLines, docContext);
 
     // 3. Detailed Vehicle & STNK Identity Fields
-    var merk = _stnkExtractLabelValue(upperLines, /\b(?:MEREK|MERK)\s*[:\-]?\s+(.+)/i, /\b(?:TYPE|TIPE|JENIS|MODEL|WARNA|TAHUN)\b/i, true);
-    merk = merk.replace(/[^A-Z0-9\s\-]/g, '').replace(/\s+/g, ' ').trim();
-    if (!merk || !/[A-Z]{3,}/.test(merk)) merk = '';
+    // Tangani header gabungan seperti "MERK / TYPE : DAIHATSU / F601RV-GMMFJJ"
+    var merk = '';
+    var tipe = '';
+    for (var mtIdx = 0; mtIdx < upperLines.length; mtIdx++) {
+      var mtM = upperLines[mtIdx].match(/\b(?:MEREK|MERK)\s*\/\s*(?:TYPE|TIPE)\s*[:\-]?\s+(.+)/i);
+      if (mtM && mtM[1]) {
+        var mtClean = _stnkStripKnownLabels(mtM[1].split('|')[0]).trim();
+        var mtParts = mtClean.split(/\s*\/\s*/);
+        if (mtParts.length >= 2) {
+          if (!_stnkIsLabelOrNoise(mtParts[0])) merk = mtParts[0].replace(/[^A-Z0-9\s\-]/g, '').trim();
+          if (!_stnkIsLabelOrNoise(mtParts[1])) tipe = mtParts.slice(1).join(' / ').trim();
+          break;
+        }
+      }
+    }
+
     if (!merk) {
-      var knownBrand = fullUpper.match(/\b(TOYOTA|DAIHATSU|HONDA|MITSUBISHI|SUZUKI|NISSAN|ISUZU|HINO|YAMAHA|KAWASAKI|MAZDA|FORD|CHEVROLET|WULING|HYUNDAI)\b/);
-      if (knownBrand) merk = knownBrand[1];
+      merk = _stnkExtractLabelValue(upperLines, /\b(?:MEREK|MERK)\s*[:\-]?\s+(.+)/i, /\b(?:TYPE|TIPE|JENIS|MODEL|WARNA|TAHUN|BRAND|CATEGORY)\b/i, true);
+      merk = merk.replace(/[^A-Z0-9\s\-]/g, '').replace(/\s+/g, ' ').trim();
+      if (!merk || !/[A-Z]{2,}/.test(merk) || _stnkIsLabelOrNoise(merk)) merk = '';
+    }
+    var merkLineIdx = -1;
+    var knownBrandRe = new RegExp('\\b(' + _STNK_KNOWN_BRANDS.join('|') + ')\\b');
+    if (!merk) {
+      for (var bi = 0; bi < upperLines.length; bi++) {
+        var bln = upperLines[bi];
+        if (/^(?:JL\.?|JALAN|GG\.?|KOMP\.?|PERUM)\b/.test(bln) || _stnkIsLabelOrNoise(bln)) continue;
+        var bm = bln.match(knownBrandRe);
+        if (bm) {
+          merk = bm[1];
+          merkLineIdx = bi;
+          break;
+        }
+      }
+    } else {
+      for (var bi2 = 0; bi2 < upperLines.length; bi2++) {
+        if (upperLines[bi2].indexOf(merk) !== -1 && !_stnkIsLabelOrNoise(upperLines[bi2])) {
+          merkLineIdx = bi2;
+          break;
+        }
+      }
     }
 
-    var tipe = _stnkExtractLabelValue(upperLines, /\b(?:TYPE|TIPE)\s*[:\-]?\s+(.+)/i, /\b(?:JENIS|MODEL|TAHUN|ISI|WARNA|BAHAN)\b/i, true);
-    if (!tipe) {
-      var modelSpan = fullUpper.match(/\b([A-Z]\s*\d{3,4}\s*[A-Z]{1,3}\s*[-–]\s*[A-Z0-9]{3,10}(?:\s*\([^)]+\))?|\b[A-Z]\d[A-Z0-9]{6,10}(?:\s+(?:AT|MT|A\/T|M\/T))?)\b/);
-      if (modelSpan) tipe = modelSpan[1];
-    }
-
-    var jenis = _stnkExtractLabelValue(upperLines, /\bJENIS\s*[:\-]?\s+(.+)/i, /\b(?:MODEL|TAHUN|ISI|WARNA)\b/i, true);
+    // Ekstraksi JENIS & MODEL terlebih dulu agar baris gabungan kolom (mis. "V1J02032L1 AT SEPEDA MOTOR SPD. MOTOR") bisa dipecah bersih
+    var jenis = _stnkExtractLabelValue(upperLines, /\bJENIS\s*[:\-]?\s+(.+)/i, /\b(?:MODEL|TAHUN|ISI|WARNA|CATEGORY|MANUFACTURED)\b/i, true);
+    if (!jenis || _stnkIsLabelOrNoise(jenis)) jenis = '';
+    var jenisLineIdx = -1;
+    var knownJenisRe = new RegExp('\\b(' + _STNK_KNOWN_JENIS.map(function (j) { return j.replace(/\s+/g, '\\s+'); }).join('|') + ')\\b');
     if (!jenis) {
-      var jnM = fullUpper.match(/\b(MOBIL\s*(?:PENUMPANG|BARANG|BUS)|SEPEDA\s*MOTOR)\b/);
-      if (jnM) jenis = jnM[1];
+      for (var ji = 0; ji < upperLines.length; ji++) {
+        if (_stnkIsLabelOrNoise(upperLines[ji])) continue;
+        var jm = upperLines[ji].match(knownJenisRe);
+        if (jm) {
+          jenis = jm[1].replace(/\s+/g, ' ').trim();
+          jenisLineIdx = ji;
+          break;
+        }
+      }
     }
 
-    var model = _stnkExtractLabelValue(upperLines, /\bMODEL\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|ISI|SILINDER|WARNA|NO)\b/i, true);
+    var model = _stnkExtractLabelValue(upperLines, /\bMODEL\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|ISI|SILINDER|WARNA|NO|MANUFACTURED|CYLINDER)\b/i, true);
+    if (!model || _stnkIsLabelOrNoise(model)) model = '';
+    var knownModelRe = /\b(SPD\.?\s*MOTOR|DOUBLE\s*CABIN|SINGLE\s*CABIN|STATION\s*WAGON|LIGHT\s*TRUCK|DUMP\s*TRUCK|MICROBUS|MINIBUS|PICK\s*UP|BLIND\s*VAN|JEEP|SEDAN|TRUCK|SUV|MPV|CROSSOVER|HATCHBACK|SCOOTER|SKUTER|MATIC|SOLO|SEPEDA\s*MOTOR)\b/;
     if (!model) {
-      var mdM = fullUpper.match(/\b(MINIBUS|DOUBLE\s*CABIN|PICK\s*UP|JEEP|SEDAN|STATION\s*WAGON|TRUCK|SPD\.?\s*MOTOR|SOLO)\b/);
-      if (mdM) model = mdM[1];
+      for (var mi = 0; mi < upperLines.length; mi++) {
+        if (_stnkIsLabelOrNoise(upperLines[mi])) continue;
+        // Jika baris ini memuat JENIS (mis. "SEPEDA MOTOR") sekaligus MODEL ("SPD. MOTOR"), utamakan mencari model selain teks JENIS dulu
+        var modelLineCand = jenis ? upperLines[mi].replace(knownJenisRe, ' ') : upperLines[mi];
+        var mm2 = modelLineCand.match(knownModelRe) || upperLines[mi].match(knownModelRe);
+        if (mm2) {
+          model = mm2[1].replace(/\s+/g, ' ').trim();
+          if (jenisLineIdx === -1) jenisLineIdx = mi;
+          break;
+        }
+      }
     }
 
-    var warna = _stnkExtractLabelValue(upperLines, /\bWARNA(?!\s*TNKB)\s*[:\-]?\s+(.+)/i, /\b(?:BAHAN|BBM|WARNA\s*TNKB|TAHUN|NO|IDENT|NOMOR)\b/i, true);
-    warna = warna.replace(/\bPUT\s+IH\b/g, 'PUTIH').replace(/[^A-Z\s\-\/]/g, '').replace(/\s+/g, ' ').trim();
-    if (!/[A-Z]{3,}/.test(warna)) warna = '';
-    var bahanBakar = _stnkExtractLabelValue(upperLines, /\b(?:BAHAN\s*BAKAR|BBM)\s*[:\-]?\s+(.+)/i, /\b(?:WARNA|TAHUN|KODE|NOMOR)\b/i);
+    if (!tipe) {
+      tipe = _stnkExtractLabelValue(
+        upperLines,
+        /\b(?:TIPE\s*(?:&|DAN|\/)\s*TIPE\s*DAGANG|TIPE\s*DAGANG|TYPE|TIPE)\s*[:\-]?\s+(.+)/i,
+        /\b(?:JENIS|MODEL|TAHUN|ISI|WARNA|BAHAN|CATEGORY|MANUFACTURED)\b/i,
+        true
+      );
+      if (tipe) {
+        tipe = tipe.replace(knownJenisRe, ' ').replace(knownModelRe, ' ').replace(/\s+/g, ' ').trim();
+        if (_stnkIsLabelOrNoise(tipe)) tipe = '';
+      }
+    }
+    // Ekstraksi blok nilai kolom Google Drive OCR: sisa sebelum JENIS/MODEL (mis. "V1J02032L1 AT SEPEDA MOTOR SPD. MOTOR" -> "V1J02032L1 AT")
+    if (!tipe && jenisLineIdx !== -1) {
+      var specCand = upperLines[jenisLineIdx]
+        .replace(knownJenisRe, ' ')
+        .replace(knownModelRe, ' ')
+        .replace(/\b(?:19[89]\d|20[0-3]\d)\b/g, ' ')
+        .replace(/\b\d{2,5}\s*(?:CC|KW|KWH)\b/g, ' ');
+      if (merk) specCand = specCand.replace(new RegExp('^' + merk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+'), '');
+      specCand = _stnkStripKnownLabels(specCand).replace(/\s+/g, ' ').trim();
+      if (specCand && specCand.length >= 2 && !_stnkIsLabelOrNoise(specCand) && !/^\d+$/.test(specCand) && (!noPolisi || specCand !== noPolisi)) {
+        tipe = specCand;
+      }
+    }
+    // Atau baris langsung di bawah merk sebelum jenis/tahun/CC
+    if (!tipe && merkLineIdx !== -1) {
+      for (var ti = merkLineIdx + 1; ti <= Math.min(upperLines.length - 1, merkLineIdx + 3); ti++) {
+        var tLn = upperLines[ti];
+        if (_stnkIsLabelOrNoise(tLn)) continue;
+        if (/^(?:JL\.?|JALAN|GG\.?|KOMP\.?|PERUM)\b/.test(tLn)) continue;
+        if (/^\s*\d{2,5}\s*(?:CC|KW|KWH)?\s*$/.test(tLn)) break;
+        if (/\b(?:NOMOR\s*RANGKA|NIK\/VIN|NOMOR\s*MESIN)\b/.test(tLn)) break;
+        var tClean = _stnkStripKnownLabels(tLn.replace(knownJenisRe, ' ').replace(knownModelRe, ' ')).replace(/\s+/g, ' ').trim();
+        if (tClean && tClean.length >= 2 && !_stnkIsLabelOrNoise(tClean) && !/^\d+$/.test(tClean)) {
+          tipe = tClean;
+          break;
+        }
+      }
+    }
+    if (!tipe) {
+      for (var msIdx = 0; msIdx < upperLines.length; msIdx++) {
+        var msLn = upperLines[msIdx];
+        if (/(?:RANGKA|VIN|MESIN|KODE\s*LOKAS|LOCATION\s*CODE|PENDAFTARAN|PENDATTATAN|QUEUE|BPKB|OWNERSHIP|\bNRP\b|NIK\/)/.test(msLn)) continue;
+        var modelSpan = msLn.match(/\b([A-Z]\s*\d{3,4}\s*[A-Z]{1,3}\s*[-–]\s*[A-Z0-9]{3,10}(?:\s*\([^)]+\))?|[A-Z]\d[A-Z0-9]{6,10}(?:\s+(?:AT|MT|CVT|A\/T|M\/T))?)\b/);
+        if (modelSpan && !_stnkIsLabelOrNoise(modelSpan[1])) {
+          tipe = modelSpan[1];
+          break;
+        }
+      }
+    }
+
+    // Warna & Warna TNKB (mendukung typo TNKP dan blok kolom tengah)
+    var warna = _stnkNormalizeColor(
+      _stnkExtractLabelValue(upperLines, /\bWARNA(?!\s*TNK[BP8])\s*[:\-]?\s+(.+)/i, /\b(?:BAHAN|BAILAN|BBM|WARNA\s*TNK|TAHUN|NO|IDENT|NOMOR|LICENSE|FUEL|REGISTRATION)\b/i, true),
+      false
+    );
+    var warnaTnkb = _stnkNormalizeColor(
+      _stnkExtractLabelValue(upperLines, /\bWARNA\s*TNK[BP8]\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|NOMOR|BERLAKU|REGISTRATION|VEHICLE|LICENSE)\b/i, true),
+      true
+    );
+    if (!warna || !warnaTnkb) {
+      var warnaStart = -1;
+      var hasTnkbLbl = false;
+      for (var wi = 0; wi < upperLines.length; wi++) {
+        if (/\bWARNA\b/.test(upperLines[wi]) && warnaStart === -1) warnaStart = wi;
+        if (/\bWARNA\s*TNK[BP8]\b/.test(upperLines[wi])) {
+          hasTnkbLbl = true;
+          if (warnaStart === -1) warnaStart = wi;
+        }
+      }
+      if (warnaStart !== -1) {
+        var foundColors = [];
+        for (var wj = warnaStart + 1; wj <= Math.min(upperLines.length - 1, warnaStart + 8); wj++) {
+          var wCand = upperLines[wj];
+          if (/(?:NOMOR\s*BPKB|VEHICLE\s*OWNERSHIP|NOMOR\s*PENDAFTARAN|BERLAKU\s*SAMPAI)/.test(wCand)) break;
+          if (_stnkIsLabelOrNoise(wCand)) continue;
+          var wcNorm = _stnkNormalizeColor(wCand, true);
+          if (wcNorm) foundColors.push(wcNorm);
+        }
+        if (!warna && foundColors.length > 0) warna = foundColors[0];
+        if (!warnaTnkb && hasTnkbLbl && foundColors.length > 0) {
+          var tnkbPick = foundColors.length >= 2 ? foundColors[1] : foundColors[0];
+          if (/^(?:HITAM|PUTIH|MERAH|KUNING|HIJAU)$/.test(tnkbPick)) warnaTnkb = tnkbPick;
+        }
+      }
+    }
+    if (warnaTnkb && !/^(?:HITAM|PUTIH|MERAH|KUNING|HIJAU)$/.test(warnaTnkb)) warnaTnkb = '';
+
+    // Isi Silinder / Daya Listrik (inline label -> lookahead -> token CC/KW mandiri)
+    var isiSilinder = '';
+    var ccInline = _stnkExtractLabelValue(upperLines, /\b(?:ISI\s*SILINDER(?:\s*\/\s*DAYA\s*LISTRIK)?|SILINDER|DAYA\s*LISTRIK)\s*[:\-]?\s+(.+)/i, /\b(?:NOMOR|NO\.?|RANGKA|MESIN|WARNA|TAHUN|CYLINDER)\b/i, true);
+    if (ccInline) isiSilinder = _stnkNormalizeCylinder(ccInline, false);
+    if (!isiSilinder) {
+      for (var ci = 0; ci < upperLines.length; ci++) {
+        var cln = upperLines[ci];
+        if (/(?:RANGKA|VIN|MESIN|BPKB|KODE\s*LOKAS|LOCATION\s*CODE|PENDAFTARAN|NRP)/.test(cln)) continue;
+        var cNorm = _stnkNormalizeCylinder(cln, true);
+        if (cNorm) {
+          isiSilinder = cNorm;
+          break;
+        }
+      }
+    }
+
+    // Bahan Bakar / Sumber Energi (tolak kata LISTRIK dari label "ISI SILINDER/DAYA LISTRIK")
+    var bahanBakarRaw = _stnkExtractLabelValue(
+      upperLines,
+      /\b(?:(?:BAHAN|BAILAN|BAIIAN|B[AE]H[AE]N)\s*(?:BAKAR|DAKAR)(?:\s*\/\s*SUMBER\s*ENERGI)?|SUMBER\s*ENERGI|BBM)\s*[:\-]?\s+(.+)/i,
+      /\b(?:WARNA|TAHUN|KODE|NOMOR|FUEL|ENERGY|LICENSE|REGISTRATION)\b/i,
+      true
+    );
+    var bahanBakar = _stnkNormalizeFuel(bahanBakarRaw);
     if (!bahanBakar) {
-      var bbmM = fullUpper.match(/\b(PREMIUM|PERTALITE|PERTAMAX|SOLAR|DEXLITE|BENSIN|LISTRIK)\b/);
-      if (bbmM) bahanBakar = bbmM[1];
+      var sanitizedFuelLines = upperLines.map(function (l) {
+        return l
+          .replace(/ISI\s*SILINDER\s*\/?\s*DAYA\s*LISTRIK/g, ' ')
+          .replace(/DAYA\s*LISTRIK/g, ' ')
+          .replace(/CYLINDER\s*CAPACITY\s*\/?\s*ELECTRICAL\s*POWER/g, ' ')
+          .replace(/ELECTRICAL\s*POWER/g, ' ');
+      }).join('\n');
+      bahanBakar = _stnkNormalizeFuel(sanitizedFuelLines);
     }
-    var warnaTnkb = _stnkExtractLabelValue(upperLines, /\bWARNA\s*TNKB\s*[:\-]?\s+(.+)/i, /\b(?:TAHUN|NOMOR|BERLAKU)\b/i, true);
-    warnaTnkb = warnaTnkb.replace(/[^A-Z\s]/g, '').replace(/\s+/g, ' ').trim();
-    if (!/^(?:HITAM|PUTIH|MERAH|KUNING|HIJAU)$/.test(warnaTnkb)) warnaTnkb = '';
-    var rawPemilik = _stnkExtractLabelValue(upperLines, /\b(?:NAMA\s*PEMILIK)\s*[:\-]?\s+(.+)/i, /\b(?:ALAMAT|JL\.?|JALAN)\b/i, true);
-    var namaPemilik = _stnkCleanHumanName(rawPemilik);
+    if (!bahanBakar && /\b(?:KW|KWH|WH)\b/i.test(isiSilinder)) {
+      bahanBakar = 'LISTRIK';
+    }
 
+    // Nama Pemilik (inline/lookahead -> baris tepat di bawah NRKB / Nomor Polisi)
+    var rawPemilik = _stnkExtractLabelValue(upperLines, /\b(?:NAMA\s*PEMILIK)\s*[:\-]?\s+(.+)/i, /\b(?:ALAMAT|ADDRESS|JL\.?|JALAN|MEREK|BRAND)\b/i, true);
+    var namaPemilik = _stnkCleanHumanName(rawPemilik);
+    if (!namaPemilik && noPolisiLineIdx !== -1) {
+      for (var npj = noPolisiLineIdx + 1; npj <= Math.min(upperLines.length - 1, noPolisiLineIdx + 3); npj++) {
+        var npCand = upperLines[npj];
+        if (/\b(?:NIK\/NPWP|KITAS|KITAP|ALAMAT|ADDRESS|JL\.?|JALAN|NRKB|MEREK|TRAFFIC|METRO|PENGESAHAN)\b/.test(npCand)) break;
+        var cleanedOwner = _stnkCleanHumanName(npCand);
+        if (cleanedOwner) {
+          namaPemilik = cleanedOwner;
+          break;
+        }
+      }
+    }
+
+    // Tahun Pembuatan (inline -> lookahead -> tahun 4 digit mandiri dalam blok spek/registrasi)
     var tahunPembuatan = '';
     var thnMatch = fullUpper.match(/(?:TAHUN\s*(?:PEMBUATAN|BUAT|RAKITAN)|THN\.?\s*(?:BUAT|PEMBUATAN))\s*[:\-]?\s*([12][09][0-9OIl]{2})/);
     if (thnMatch) {
       var yrNum = parseInt(_stnkNormalizeDigits(thnMatch[1]), 10);
-      if (yrNum >= 1980 && yrNum <= new Date().getFullYear() + 1) tahunPembuatan = String(yrNum);
+      if (yrNum >= 1980 && yrNum <= curYr + 1) tahunPembuatan = String(yrNum);
+    }
+    if (!tahunPembuatan) {
+      var thnVal = _stnkExtractLabelValue(upperLines, /\b(?:TAHUN\s*(?:PEMBUATAN|BUAT|RAKITAN)|THN\.?\s*(?:BUAT|PEMBUATAN))\s*[:\-]?\s+(.+)/i, /\b(?:ISI|SILINDER|DAYA|NOMOR|WARNA)\b/i, true);
+      var thnM2 = _stnkNormalizeDigits(thnVal).match(/\b(19[89]\d|20[0-3]\d)\b/);
+      if (thnM2) {
+        var yr2 = parseInt(thnM2[1], 10);
+        if (yr2 >= 1980 && yr2 <= curYr + 1) tahunPembuatan = String(yr2);
+      }
+    }
+    if (!tahunPembuatan) {
+      var specYear = '';
+      var regYear = '';
+      for (var yi = 0; yi < upperLines.length; yi++) {
+        var yLn = upperLines[yi];
+        if (/(?:[0-3]\d\s*[\/\-\.]\s*[01]\d\s*[\/\-\.]\s*\d{2,4}|\/[A-Z0-9]+\/|\bNRP\b|\bNIK\b|BERLAKU|EXPIRE|NOP|NOV|DES|JAN|FEB|MAR|APR|MEI|JUN|JUL|AGU|SEP|OKT|PENGESAHAN|DARMANSYAH)/.test(yLn)) continue;
+        var exactYr = _stnkNormalizeDigits(yLn).match(/^\s*(19[89]\d|20[0-3]\d)\s*$/);
+        if (exactYr) {
+          var yr3 = parseInt(exactYr[1], 10);
+          if (yr3 >= 1980 && yr3 <= curYr + 1) {
+            if ((merkLineIdx !== -1 && yi > merkLineIdx && yi <= merkLineIdx + 6) || (jenisLineIdx !== -1 && Math.abs(yi - jenisLineIdx) <= 3)) {
+              specYear = String(yr3);
+              break;
+            }
+            if (!regYear) regYear = String(yr3);
+          }
+        }
+      }
+      tahunPembuatan = specYear || regYear;
     }
 
-    var isiSilinder = '';
-    var ccMatch = fullUpper.match(/(?:ISI\s*SILINDER|SILINDER|DAYA\s*LISTRIK)\s*[:\-]?\s*([0-9OIl]{2,5}(?:\s*(?:CC|KW|WH))?)/);
-    if (ccMatch) {
-      isiSilinder = _stnkNormalizeDigits(ccMatch[1].replace(/\s+/g, ' ').trim());
-    }
-
+    // Nomor Rangka / VIN (normalisasi ISO 3779)
     var noRangka = '';
     var rnkMatch = fullUpper.match(/(?:NO(?:MOR)?\.?\s*RANGKA(?:\/NIK(?:\/VIN)?)?|NIK\/VIN)[ \t]*[:\-]?[ \t]*([A-Z0-9\- ]{10,22})/);
     if (rnkMatch) {
-      noRangka = rnkMatch[1].replace(/[\s\-]+/g, '').trim().substring(0, 17);
-    } else {
-      var vinCand = fullUpper.match(/\b((?:MH|MR|NM|JF|KN|KM|LN)[A-HJ-NPR-Z0-9 ]{13,18})\b/);
-      if (vinCand) noRangka = vinCand[1].replace(/\s+/g, '').substring(0, 17);
+      noRangka = _stnkNormalizeVin(rnkMatch[1]);
+    }
+    if (!noRangka) {
+      for (var vi = 0; vi < upperLines.length; vi++) {
+        var vLn = upperLines[vi];
+        if (/(?:KODE\s*LOKAS|LOCATION\s*CODE|PENDAFTARAN|QUEUE|MESIN|BPKB)/.test(vLn)) continue;
+        var vinCand = vLn.match(/\b((?:MH|MF|MK|MR|MM|ML|NM|JF|JN|JS|JT|JH|KN|KM|LN|KL|PM|RL)[A-Z0-9 ]{13,18})\b/);
+        if (vinCand) {
+          noRangka = _stnkNormalizeVin(vinCand[1]);
+          if (noRangka) break;
+        }
+      }
     }
 
+    // Nomor Mesin (tangani "NOMOR MESIN/MOTOR PENGGERAK" & "NOMOR MESINMOTOR PENGGERAK")
     var noMesin = '';
-    var msnMatch = fullUpper.match(/(?:NO(?:MOR)?\.?\s*MESIN)\s*[:\-]?\s*([A-Z0-9\-]{6,20})/);
-    if (msnMatch) {
+    var msnMatch = fullUpper.match(/(?:NO(?:MOR)?\.?\s*MESIN(?:\s*\/?\s*MOTOR\s*PENGGERAK)?)\s*[:\-]?\s*([A-Z0-9\-]{6,20})/);
+    if (msnMatch && !_stnkIsLabelOrNoise(msnMatch[1])) {
       noMesin = msnMatch[1].trim();
-    } else {
-      var msnLine = fullUpper.match(/\b([A-Z]{2,4}[0-9]{1,2}[A-Z][0-9]{5,8})\b/);
-      if (msnLine && (!noPolisi || msnLine[1] !== noPolisi.replace(/\s+/g, '')) && msnLine[1] !== noRangka) noMesin = msnLine[1];
     }
+    if (!noMesin) {
+      for (var emi = 0; emi < upperLines.length; emi++) {
+        var emLn = upperLines[emi];
+        if (/(?:KODE\s*LOKAS|LOCATION\s*CODE|PENDAFTARAN|QUEUE|RANGKA|VIN|BPKB|\bNRP\b)/.test(emLn)) continue;
+        var msnLine = emLn.match(/\b([A-Z]{2,4}[0-9]{1,2}[A-Z][0-9]{5,8}|[0-9][A-Z]{2,4}[A-Z0-9]{4,9})\b/);
+        if (msnLine && (!noPolisi || msnLine[1] !== noPolisi.replace(/\s+/g, '')) && msnLine[1] !== noRangka && !_stnkIsLabelOrNoise(msnLine[1])) {
+          noMesin = msnLine[1];
+          break;
+        }
+      }
+    }
+
+    var noBpkb = _stnkExtractBpkb(upperLines);
 
     var totalPajakRp = '';
     var pkbMatch = fullUpper.match(/(?:JUMLAH(?:\s+YANG\s+HARUS\s+DIBAYAR)?|TOTAL)\s*(?:PEMBAYARAN|PKB|TAGIHAN)?\s*[:\-]?\s*(?:RP\.?\s*|\*{2,3}\s*)?([0-9]{1,3}(?:[.,][0-9]{3})+)/);
@@ -13214,7 +13633,7 @@
     if (dates.tglPajakTahunan) score += 35;
     if (dates.tglStnkLimaTahunan) score += 25;
 
-    var detailCount = [merk, tipe, tahunPembuatan, isiSilinder, noRangka, noMesin, warna, bahanBakar, warnaTnkb, namaPemilik, totalPajakRp]
+    var detailCount = [merk, tipe, tahunPembuatan, isiSilinder, noRangka, noMesin, noBpkb, warna, bahanBakar, warnaTnkb, namaPemilik, totalPajakRp]
       .filter(function (v) { return !!v; }).length;
 
     return {
@@ -13231,6 +13650,7 @@
       isiSilinder: isiSilinder,
       noRangka: noRangka,
       noMesin: noMesin,
+      noBpkb: noBpkb,
       warna: warna,
       bahanBakar: bahanBakar,
       warnaTnkb: warnaTnkb,
@@ -13284,33 +13704,65 @@
     return yy + '-' + (mm < 10 ? '0' + mm : mm) + '-' + (dd < 10 ? '0' + dd : dd);
   }
 
+  function _stnkSanitizeParsedFields(p) {
+    if (!p) return p;
+    var cleanLabelVal = function (v) {
+      var s = _stnkStripKnownLabels(String(v || '').trim());
+      return _stnkIsLabelOrNoise(s) ? '' : s;
+    };
+    p.merk = cleanLabelVal(p.merk);
+    p.tipe = cleanLabelVal(p.tipe);
+    p.jenis = cleanLabelVal(p.jenis);
+    p.model = cleanLabelVal(p.model);
+    if (p.merk && p.tipe && p.tipe.indexOf(p.merk + ' ') === 0) {
+      p.tipe = p.tipe.slice(p.merk.length).trim();
+    }
+    p.warna = _stnkNormalizeColor(p.warna, false) || '';
+    p.warnaTnkb = _stnkNormalizeColor(p.warnaTnkb, true) || '';
+    if (p.warnaTnkb && !/^(?:HITAM|PUTIH|MERAH|KUNING|HIJAU)$/.test(p.warnaTnkb)) p.warnaTnkb = '';
+    p.bahanBakar = _stnkNormalizeFuel(p.bahanBakar) || '';
+    p.isiSilinder = _stnkNormalizeCylinder(p.isiSilinder, false) || '';
+    p.noRangka = p.noRangka ? (_stnkNormalizeVin(p.noRangka) || String(p.noRangka).toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 17)) : '';
+    p.noMesin = cleanLabelVal(p.noMesin).replace(/\s+/g, '');
+    p.noBpkb = cleanLabelVal(p.noBpkb).replace(/\s+/g, '');
+    p.namaPemilik = _stnkCleanHumanName(p.namaPemilik) || '';
+    if (p.tahunPembuatan) {
+      var ym = _stnkNormalizeDigits(String(p.tahunPembuatan)).match(/(19[89]\d|20[0-3]\d)/);
+      p.tahunPembuatan = ym ? ym[1] : '';
+    }
+    return p;
+  }
+
   function _stnkMergeParsed(a, b) {
-    if (!a) return b;
-    if (!b) return a;
-    var docCtx = (a.docContext === 'DUAL' || b.docContext === 'DUAL' || (a.docContext && b.docContext && a.docContext !== b.docContext))
-      ? 'DUAL' : (a.docContext || b.docContext || 'STNK');
+    if (!a && !b) return null;
+    var baseA = a ? _stnkSanitizeParsedFields(Object.assign({}, a)) : {};
+    var baseB = b ? _stnkSanitizeParsedFields(Object.assign({}, b)) : {};
+    var docCtx = (baseA.docContext === 'DUAL' || baseB.docContext === 'DUAL' || (baseA.docContext && baseB.docContext && baseA.docContext !== baseB.docContext))
+      ? 'DUAL' : (baseA.docContext || baseB.docContext || 'STNK');
     var merged = {
       docContext: docCtx,
-      ocrEngine: a.ocrEngine || b.ocrEngine || '',
-      noPolisi: a.noPolisi || b.noPolisi || '',
-      tglPajakTahunan: a.tglPajakTahunan || b.tglPajakTahunan || '',
-      tglStnkLimaTahunan: a.tglStnkLimaTahunan || b.tglStnkLimaTahunan || '',
-      allDetectedDates: (a.allDetectedDates && a.allDetectedDates.length >= (b.allDetectedDates || []).length) ? a.allDetectedDates : b.allDetectedDates,
-      merk: a.merk || b.merk || '',
-      tipe: a.tipe || b.tipe || '',
-      jenis: a.jenis || b.jenis || '',
-      model: a.model || b.model || '',
-      tahunPembuatan: a.tahunPembuatan || b.tahunPembuatan || '',
-      isiSilinder: a.isiSilinder || b.isiSilinder || '',
-      noRangka: (a.noRangka && a.noRangka.length >= (b.noRangka || '').length) ? a.noRangka : (b.noRangka || ''),
-      noMesin: (a.noMesin && a.noMesin.length >= (b.noMesin || '').length) ? a.noMesin : (b.noMesin || ''),
-      warna: a.warna || b.warna || '',
-      bahanBakar: a.bahanBakar || b.bahanBakar || '',
-      warnaTnkb: a.warnaTnkb || b.warnaTnkb || '',
-      namaPemilik: a.namaPemilik || b.namaPemilik || '',
-      totalPajakRp: a.totalPajakRp || b.totalPajakRp || '',
-      rawText: ((a.rawText || '').length >= (b.rawText || '').length) ? a.rawText : b.rawText
+      ocrEngine: baseA.ocrEngine || baseB.ocrEngine || '',
+      noPolisi: baseA.noPolisi || baseB.noPolisi || '',
+      tglPajakTahunan: baseA.tglPajakTahunan || baseB.tglPajakTahunan || '',
+      tglStnkLimaTahunan: baseA.tglStnkLimaTahunan || baseB.tglStnkLimaTahunan || '',
+      allDetectedDates: ((baseA.allDetectedDates || []).length >= (baseB.allDetectedDates || []).length) ? baseA.allDetectedDates : baseB.allDetectedDates,
+      merk: baseA.merk || baseB.merk || '',
+      tipe: baseA.tipe || baseB.tipe || '',
+      jenis: baseA.jenis || baseB.jenis || '',
+      model: baseA.model || baseB.model || '',
+      tahunPembuatan: baseA.tahunPembuatan || baseB.tahunPembuatan || '',
+      isiSilinder: baseA.isiSilinder || baseB.isiSilinder || '',
+      noRangka: ((baseA.noRangka || '').length >= (baseB.noRangka || '').length) ? (baseA.noRangka || '') : (baseB.noRangka || ''),
+      noMesin: ((baseA.noMesin || '').length >= (baseB.noMesin || '').length) ? (baseA.noMesin || '') : (baseB.noMesin || ''),
+      noBpkb: baseA.noBpkb || baseB.noBpkb || '',
+      warna: baseA.warna || baseB.warna || '',
+      bahanBakar: baseA.bahanBakar || baseB.bahanBakar || '',
+      warnaTnkb: baseA.warnaTnkb || baseB.warnaTnkb || '',
+      namaPemilik: baseA.namaPemilik || baseB.namaPemilik || '',
+      totalPajakRp: baseA.totalPajakRp || baseB.totalPajakRp || '',
+      rawText: ((baseA.rawText || '').length >= (baseB.rawText || '').length) ? (baseA.rawText || '') : (baseB.rawText || '')
     };
+    _stnkSanitizeParsedFields(merged);
 
     // Aturan bisnis: tanggal pajak 5 tahunan (STNK) punya hari/bulan yang sama
     // dengan pajak tahunan. Jika OCR hanya menemukan tanggal 5 tahunan (mis. scan
@@ -13322,6 +13774,10 @@
         merged.tglPajakTahunan = derivedAnnual;
         merged.tglPajakTahunanDerivedFromStnk = true;
       }
+    } else if (baseA.tglPajakTahunanDerivedFromStnk && !baseB.tglPajakTahunan) {
+      merged.tglPajakTahunanDerivedFromStnk = true;
+    } else if (baseB.tglPajakTahunanDerivedFromStnk && !baseA.tglPajakTahunan) {
+      merged.tglPajakTahunanDerivedFromStnk = true;
     }
 
     var score = 0;
@@ -13329,7 +13785,7 @@
     if (merged.tglPajakTahunan) score += 35;
     if (merged.tglStnkLimaTahunan) score += 25;
     merged.score = score;
-    merged.detailCount = [merged.merk, merged.tipe, merged.tahunPembuatan, merged.isiSilinder, merged.noRangka, merged.noMesin, merged.warna, merged.bahanBakar, merged.warnaTnkb, merged.namaPemilik, merged.totalPajakRp]
+    merged.detailCount = [merged.merk, merged.tipe, merged.tahunPembuatan, merged.isiSilinder, merged.noRangka, merged.noMesin, merged.noBpkb, merged.warna, merged.bahanBakar, merged.warnaTnkb, merged.namaPemilik, merged.totalPajakRp]
       .filter(function (v) { return !!v; }).length;
     return merged;
   }
@@ -13408,7 +13864,7 @@
       if (onProgress) onProgress('Mengirim foto ke Google Drive Vision OCR & mengekstrak teks...');
       try {
         var cloudCanvas = _simanpoaPreprocessCanvas(srcCanvas, 'cloud');
-        var cloudB64 = cloudCanvas.toDataURL('image/jpeg', 0.92);
+        var cloudB64 = cloudCanvas.toDataURL('image/jpeg', 0.94);
         google.script.run
           .withSuccessHandler(function (res) {
             if (res && res.success) {
@@ -13481,15 +13937,36 @@
     var nopolEl = document.getElementById(cfg.nopolId);
     var pajakEl = document.getElementById(cfg.tglPajakId);
     var stnkEl = document.getElementById(cfg.tglStnkId);
-    var missingFields = [];
+    var ocrMissingFields = [];
+    var coreMissingCount = 0;
+    var manualMissingFields = [];
     var firstMissingEl = null;
+
+    function _fillOcrField(fieldId, val) {
+      if (!fieldId || !val) return false;
+      var el = document.getElementById(fieldId);
+      if (!el) return false;
+      if (!el.value.trim() || (el.dataset && el.dataset.stnkOcrFilled === '1')) {
+        el.value = val;
+        if (el.dataset) el.dataset.stnkOcrFilled = '1';
+        if (!el._stnkEditBound) {
+          el._stnkEditBound = true;
+          el.addEventListener('input', function () {
+            if (el.dataset) delete el.dataset.stnkOcrFilled;
+          });
+        }
+        return true;
+      }
+      return !!el.value.trim();
+    }
 
     if (parsed.noPolisi) {
       if (nopolEl) nopolEl.value = parsed.noPolisi;
       _stnkSetFieldFlag(cfg.nopolId, cfg.flagNopolId, 'ok');
     } else {
       _stnkSetFieldFlag(cfg.nopolId, cfg.flagNopolId, 'miss');
-      missingFields.push('Nomor Polisi (Plat Nomor)');
+      ocrMissingFields.push('Nomor Polisi (Plat Nomor)');
+      coreMissingCount++;
       if (!firstMissingEl && nopolEl) firstMissingEl = nopolEl;
     }
 
@@ -13506,7 +13983,8 @@
       _stnkSetFieldFlag(cfg.tglPajakId, cfg.flagPajakId, parsed.tglPajakTahunanDerivedFromStnk ? 'auto' : 'ok');
     } else {
       _stnkSetFieldFlag(cfg.tglPajakId, cfg.flagPajakId, 'miss');
-      missingFields.push('Jatuh Tempo Pajak Tahunan');
+      ocrMissingFields.push('Jatuh Tempo Pajak Tahunan');
+      coreMissingCount++;
       if (!firstMissingEl && pajakEl) firstMissingEl = pajakEl;
     }
 
@@ -13517,71 +13995,69 @@
     } else {
       _stnkSetFieldFlag(cfg.tglStnkId, cfg.flagStnkId, isTbpkpOnly ? null : 'miss');
       if (!isTbpkpOnly) {
-        missingFields.push('Jatuh Tempo STNK 5 Tahunan');
+        ocrMissingFields.push('Jatuh Tempo STNK 5 Tahunan');
+        coreMissingCount++;
         if (!firstMissingEl && stnkEl) firstMissingEl = stnkEl;
       }
     }
 
-    // Isi merek/tipe jika field form kendaraan masih kosong
-    if (cfg.merekId && (parsed.merk || parsed.tipe)) {
-      var mrkEl = document.getElementById(cfg.merekId);
-      if (mrkEl && !mrkEl.value.trim()) {
-        mrkEl.value = [parsed.merk, parsed.tipe].filter(Boolean).join(' ');
-      }
+    // Isi identitas kendaraan dari OCR (hanya menimpa bila kosong atau hasil isian OCR sebelumnya)
+    var merekTipeVal = [parsed.merk, parsed.tipe].filter(Boolean).join(' ');
+    if (cfg.merekId && merekTipeVal) {
+      _fillOcrField(cfg.merekId, merekTipeVal);
     }
     if (cfg.namaId) {
-      var nmEl = document.getElementById(cfg.namaId);
       var autoNm = [parsed.jenis || parsed.model, parsed.merk, parsed.tipe].filter(Boolean).join(' ');
-      if (nmEl && !nmEl.value.trim() && autoNm) {
-        nmEl.value = autoNm;
-      }
+      if (autoNm) _fillOcrField(cfg.namaId, autoNm);
     }
     if (cfg.rangkaId) {
-      var rkEl = document.getElementById(cfg.rangkaId);
-      if (rkEl && !rkEl.value.trim()) {
-        if (parsed.noRangka) rkEl.value = parsed.noRangka;
-        else missingFields.push('Nomor Rangka (VIN)');
-      }
+      if (parsed.noRangka) _fillOcrField(cfg.rangkaId, parsed.noRangka);
+      else if (!String((document.getElementById(cfg.rangkaId) || {}).value || '').trim()) ocrMissingFields.push('Nomor Rangka (VIN)');
     }
     if (cfg.mesinId) {
-      var msnEl = document.getElementById(cfg.mesinId);
-      if (msnEl && !msnEl.value.trim()) {
-        if (parsed.noMesin) msnEl.value = parsed.noMesin;
-        else missingFields.push('Nomor Mesin');
-      }
+      if (parsed.noMesin) _fillOcrField(cfg.mesinId, parsed.noMesin);
+      else if (!String((document.getElementById(cfg.mesinId) || {}).value || '').trim()) ocrMissingFields.push('Nomor Mesin');
     }
     if (cfg.tahunId && parsed.tahunPembuatan) {
-      var thEl = document.getElementById(cfg.tahunId);
-      if (thEl && !thEl.value.trim()) thEl.value = parsed.tahunPembuatan;
+      _fillOcrField(cfg.tahunId, parsed.tahunPembuatan);
     }
     if (cfg.warnaId) {
-      var wrEl = document.getElementById(cfg.warnaId);
       var wrStr = [parsed.warna, parsed.isiSilinder, parsed.bahanBakar].filter(Boolean).join(' · ');
-      if (wrEl && !wrEl.value.trim() && wrStr) wrEl.value = wrStr;
+      if (wrStr) _fillOcrField(cfg.warnaId, wrStr);
+    }
+    if (cfg.bpkbId && parsed.noBpkb) {
+      _fillOcrField(cfg.bpkbId, parsed.noBpkb);
     }
     if (cfg.detectWheel && typeof _simanpoaSetFormWheel === 'function') {
-      var detTxt = [parsed.jenis, parsed.model, parsed.merk, parsed.tipe, parsed.rawText].filter(Boolean).join(' ').toUpperCase();
-      if (/SEPEDA\s*MOTOR|\bMOTOR\b|MATIC|SCOOTER|VARIO|NMAX|BEAT|PCX|SCOOPY|KLX|CRF|CBR|VIXION|SUPRA|REVO|MIO/.test(detTxt)) {
-        _simanpoaSetFormWheel('RODA_2', false);
-      } else if (/MINIBUS|MICROBUS|PICK\s*UP|\bJEEP\b|SEDAN|STATION|TRUCK|TRUK|INNOVA|AVANZA|FORTUNER|PAJERO|HILUX|HIACE/.test(detTxt)) {
-        _simanpoaSetFormWheel('RODA_4', false);
+      var jenisModelTxt = [parsed.jenis, parsed.model].filter(Boolean).join(' ').toUpperCase();
+      var modelInfoTxt = [parsed.merk, parsed.tipe].filter(Boolean).join(' ').toUpperCase();
+      var cleanRawWheel = String(parsed.rawText || '')
+        .toUpperCase()
+        .replace(/KENDARAAN\s*BERMOTOR/g, ' ')
+        .replace(/MOTOR\s*PENGGERAK/g, ' ');
+      var detTxt = [jenisModelTxt, modelInfoTxt, cleanRawWheel].filter(Boolean).join(' ');
+      if (/SEPEDA\s*MOTOR|SPD\.?\s*MOTOR|\bSOLO\b|MATIC|SCOOTER|SKUTER|VARIO|STYLO|NMAX|BEAT|PCX|SCOOPY|AEROX|LEXI|FAZZIO|FILANO|GENIO|KLX|CRF|CBR|VIXION|SUPRA|REVO|MIO|ADV\s*1[56]0|SONIC|SATRIA|VESPA/.test(detTxt)) {
+        _simanpoaSetFormWheel('RODA_2', true);
+      } else if (/MOBIL\s*(?:PENUMPANG|BARANG|BUS)|MINIBUS|MICROBUS|PICK\s*UP|\bJEEP\b|SEDAN|STATION\s*WAGON|TRUCK|TRUK|DOUBLE\s*CABIN|INNOVA|AVANZA|FORTUNER|PAJERO|HILUX|HIACE|XENIA|RUSH|TERIOS|ERTIGA|XPANDER|BRIO|MOBILIO|CRV|HRV|BRV|YARIS|COROLLA|CAMRY|ALPHARD|IONIQ/.test(detTxt)) {
+        _simanpoaSetFormWheel('RODA_4', true);
       }
     }
     if (ctx === 'kendaraan') {
-      if (!String((document.getElementById('knd-f-pemegang-nama') || {}).value || '').trim()) missingFields.push('Nama Pemegang Kendaraan');
-      if (!(document.getElementById('knd-f-np') || {}).value) missingFields.push('Nilai Perolehan (Rp)');
+      if (!String((document.getElementById('knd-f-pemegang-nama') || {}).value || '').trim()) manualMissingFields.push('Nama Pemegang Kendaraan');
+      if (!(document.getElementById('knd-f-np') || {}).value) manualMissingFields.push('Nilai Perolehan (Rp)');
     }
 
     // Confidence & Alert banner bagian tidak terbaca
+    var totalReq = isTbpkpOnly ? 2 : 3;
     if (badgeEl) {
       badgeEl.style.display = 'inline-flex';
-      if (missingFields.length === 0) {
+      if (coreMissingCount === 0 && ocrMissingFields.length === 0) {
         badgeEl.className = 'stnk-ocr-confidence-badge is-high';
         badgeEl.textContent = isTbpkpOnly ? 'Terbaca Lembar TBPKP' : ('Terbaca Lengkap (' + (parsed.score || 100) + '%)');
         if (checkEl) checkEl.checked = true;
-      } else if (missingFields.length < (isTbpkpOnly ? 2 : 3)) {
+      } else if (coreMissingCount < totalReq) {
         badgeEl.className = 'stnk-ocr-confidence-badge is-blur';
-        badgeEl.textContent = 'Sebagian Terbaca — Lengkapi ' + missingFields.length + ' Bagian';
+        badgeEl.textContent = 'Sebagian Terbaca — Lengkapi ' + ocrMissingFields.length + ' Bagian';
         if (checkEl) checkEl.checked = false;
       } else {
         badgeEl.className = 'stnk-ocr-confidence-badge is-fail';
@@ -13590,12 +14066,26 @@
       }
     }
 
-    if (missingFields.length > 0 && missingBox) {
+    if ((ocrMissingFields.length > 0 || manualMissingFields.length > 0) && missingBox) {
       missingBox.classList.remove('n-hidden');
-      var listHtml = missingFields.map(function (f) { return '<li>' + _esc(f) + '</li>'; }).join('');
-      missingBox.innerHTML =
-        '<strong>Belum terbaca — isi manual:</strong>' +
-        '<ul style="margin:4px 0 0 18px; padding:0;">' + listHtml + '</ul>';
+      var partsHtml = [];
+      if (ocrMissingFields.length > 0) {
+        partsHtml.push(
+          '<strong>Belum terbaca dari STNK — isi manual:</strong>' +
+          '<ul style="margin:4px 0 0 18px; padding:0;">' +
+          ocrMissingFields.map(function (f) { return '<li>' + _esc(f) + '</li>'; }).join('') +
+          '</ul>'
+        );
+      }
+      if (manualMissingFields.length > 0) {
+        partsHtml.push(
+          '<strong>Lengkapi isian administrasi kendaraan:</strong>' +
+          '<ul style="margin:4px 0 0 18px; padding:0;">' +
+          manualMissingFields.map(function (f) { return '<li>' + _esc(f) + '</li>'; }).join('') +
+          '</ul>'
+        );
+      }
+      missingBox.innerHTML = partsHtml.join('<div style="margin-top:6px;"></div>');
     } else if (missingBox) {
       missingBox.classList.add('n-hidden');
       missingBox.innerHTML = '';
@@ -13603,13 +14093,12 @@
 
     if (statusEl) {
       var engineLabel = parsed.ocrEngine ? (' (' + parsed.ocrEngine + ')') : '';
-      if (missingFields.length === 0) {
+      if (coreMissingCount === 0 && ocrMissingFields.length === 0) {
         statusEl.textContent = isTbpkpOnly
-          ? ('OCR selesai' + engineLabel + ': lembar TBPKP terbaca.')
-          : ('OCR selesai' + engineLabel + ': data utama STNK terbaca.');
+          ? ('OCR selesai' + engineLabel + ': lembar TBPKP terbaca (' + (parsed.detailCount || 0) + ' atribut detail).')
+          : ('OCR selesai' + engineLabel + ': seluruh data utama STNK terbaca (' + (parsed.detailCount || 0) + ' atribut detail).');
       } else {
-        var totalReq = isTbpkpOnly ? 2 : 3;
-        statusEl.textContent = 'OCR selesai' + engineLabel + ': ' + (totalReq - missingFields.length) + ' dari ' + totalReq + ' data terbaca.';
+        statusEl.textContent = 'OCR selesai' + engineLabel + ': ' + (totalReq - coreMissingCount) + ' dari ' + totalReq + ' data kunci terbaca.';
       }
     }
 
@@ -13626,6 +14115,7 @@
         ['Warna / TNKB', [parsed.warna, parsed.warnaTnkb ? ('TNKB ' + parsed.warnaTnkb) : ''].filter(Boolean).join(' · ')],
         ['Nomor Rangka (VIN)', parsed.noRangka],
         ['Nomor Mesin', parsed.noMesin],
+        ['Nomor BPKB', parsed.noBpkb],
         ['Nama Pemilik', parsed.namaPemilik],
         ['Total PKB Terdeteksi', parsed.totalPajakRp]
       ].filter(function (pair) { return !!pair[1]; });
@@ -14097,6 +14587,30 @@
     }
   }
 
+  function _simanpoaCanWriteKendaraan() {
+    return !!(APP.user && (
+      APP.user.role === 'SUPERADMIN' ||
+      ((APP.user.role === 'KADIV' || APP.user.role === 'STAF') && APP.user.divisiId === 'DIV-TU')
+    ));
+  }
+
+  function _simanpoaCanDeleteKendaraan() {
+    return !!(APP.user && (
+      APP.user.role === 'SUPERADMIN' ||
+      APP.user.role === 'DIREKTUR' ||
+      ((APP.user.role === 'KADIV' || APP.user.role === 'STAF') && APP.user.divisiId === 'DIV-TU')
+    ));
+  }
+
+  function _simanpoaFindKendaraan(asetId) {
+    var items = (_SIMANPOA.workspaceData && _SIMANPOA.workspaceData.kendaraan && _SIMANPOA.workspaceData.kendaraan.items) || [];
+    var target = items.find(function (x) { return String(x.asetId) === String(asetId); });
+    if (!target && _BMN && _BMN.listData && Array.isArray(_BMN.listData.items)) {
+      target = _BMN.listData.items.find(function (x) { return String(x.asetId) === String(asetId); });
+    }
+    return target || null;
+  }
+
   function _simanpoaFilterKendaraan() {
     if (_SIMANPOA.workspaceData && _SIMANPOA.workspaceData.kendaraan) {
       _simanpoaRenderKendaraan(_SIMANPOA.workspaceData.kendaraan);
@@ -14104,8 +14618,7 @@
   }
 
   function _simanpoaOpenKendaraanDetail(asetId) {
-    var items = (_SIMANPOA.workspaceData && _SIMANPOA.workspaceData.kendaraan && _SIMANPOA.workspaceData.kendaraan.items) || [];
-    var v = items.find(function (x) { return String(x.asetId) === String(asetId); });
+    var v = _simanpoaFindKendaraan(asetId);
     if (!v) return;
     var st = v.stnkStatus || {};
     var statusText = 'Aman (> 30 hari)';
@@ -14122,12 +14635,24 @@
     var pemegangDisp = v.pemegangNama
       ? (_esc(v.pemegangNama) + (v.pemegangJabatan ? (' · ' + _esc(v.pemegangJabatan)) : '') + (v.pemegangNoHp ? (' (' + _esc(v.pemegangNoHp) + ')') : ''))
       : 'Belum ditetapkan';
+    var canWrite = _simanpoaCanWriteKendaraan();
+    var canDelete = _simanpoaCanDeleteKendaraan();
+    var actHtml = '<button type="button" class="btn-outline" onclick="_hdClose(); _ndOpenFromBmnAset(\'' + asetEsc + '\', \'BAST_BMN\')">Buat BAST Pemegang</button>' +
+      '<button type="button" class="btn-outline" onclick="_hdClose(); _ndOpenFromBmnAset(\'' + asetEsc + '\', \'NODIN_STNK\')">Nodin Pajak</button>';
+    if (canWrite) {
+      actHtml += '<button type="button" class="btn-outline" onclick="_hdClose(); _simanpoaOpenKendaraanModal(\'' + asetEsc + '\')">Edit Kendaraan</button>' +
+        '<button type="button" class="btn-primary" onclick="_hdClose(); _simanpoaOpenQuickStnk(\'' + asetEsc + '\')">Perbarui STNK</button>';
+    }
+    if (canDelete) {
+      actHtml = '<button type="button" class="btn-danger" onclick="_hdClose(); _simanpoaOpenDeleteKendaraanModal(\'' + asetEsc + '\')">Hapus Kendaraan</button>' + actHtml;
+    }
     _hdShowRich({
       title: v.namaBarang || 'Detail Kendaraan Dinas',
       subtitle: (v.noPolisi ? ('No. Polisi ' + v.noPolisi) : 'Tanpa Plat Tercatat') + ' · ' + wheelLabel + ' · NUP ' + (v.nup || '—'),
       badgesHtml: '<span class="status-badge ' + tone + '">' + _esc(statusText) + '</span>' +
         '<span class="badge">' + _esc(v.jenisKendaraan === 'RODA_2' ? 'Roda 2' : 'Roda 4') + '</span>' +
-        (v.noPolisi ? '<span class="simanpoa-nopol-badge">' + _esc(v.noPolisi) + '</span>' : ''),
+        (v.noPolisi ? '<span class="simanpoa-nopol-badge">' + _esc(v.noPolisi) + '</span>' : '') +
+        (v.statusAset === 'DALAM_PENGHAPUSAN' ? '<span class="badge" style="background:rgba(124,58,237,0.12);color:#6D28D9;">Dalam Usulan Hapus</span>' : ''),
       extraHtml: '<div class="hd-extra-card hd-metrics-2">' +
         '<div><div style="font-size:.7rem;color:var(--n-text-muted);text-transform:uppercase;">Jatuh Tempo Pajak Tahunan</div><div class="tnum" style="font-size:.95rem;font-weight:700;">' + _esc(v.tglPajakTahunan || '—') + '</div></div>' +
         '<div><div style="font-size:.7rem;color:var(--n-text-muted);text-transform:uppercase;">Jatuh Tempo STNK 5 Tahunan</div><div class="tnum" style="font-size:.95rem;font-weight:700;">' + _esc(v.tglStnkLimaTahunan || '—') + '</div></div>' +
@@ -14148,10 +14673,7 @@
         ['Status Berkas STNK', v.fotoStnkEvidenceId ? 'Tersimpan (Drive)' : 'Belum Dilampirkan'],
         ['Nilai Perolehan / Buku', '<span class="tnum">' + _rupiah(v.nilaiPerolehan || 0) + ' / ' + _rupiah(v.nilaiBuku || 0) + '</span>']
       ],
-      actionsHtml: '<button type="button" class="btn-outline" onclick="_hdClose(); _ndOpenFromBmnAset(\'' + asetEsc + '\', \'BAST_BMN\')">Buat BAST Pemegang</button>' +
-        '<button type="button" class="btn-outline" onclick="_hdClose(); _ndOpenFromBmnAset(\'' + asetEsc + '\', \'NODIN_STNK\')">Nodin Pajak</button>' +
-        '<button type="button" class="btn-outline" onclick="_hdClose(); _simanpoaOpenKendaraanModal(\'' + asetEsc + '\')">Edit Kendaraan</button>' +
-        '<button type="button" class="btn-primary" onclick="_hdClose(); _simanpoaOpenQuickStnk(\'' + asetEsc + '\')">Perbarui STNK</button>'
+      actionsHtml: actHtml
     });
   }
 
@@ -14181,7 +14703,7 @@
 
     if (!kendaraan || !kendaraan.items || kendaraan.items.length === 0) {
       tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:32px; color:var(--n-text-muted);">' +
-        'Belum ada armada kendaraan dinas yang terdaftar. Gunakan tombol <strong>"+ Roda 4"</strong> atau <strong>"+ Roda 2"</strong> di atas untuk menambahkan.' +
+        'Belum ada armada kendaraan dinas yang terdaftar. Gunakan tombol <strong>"Tambah"</strong> di atas untuk menambahkan Roda 4 atau Roda 2.' +
         '</td></tr>';
       if (kTotal) kTotal.textContent = '0 unit';
       if (kSegera) kSegera.textContent = '0 unit';
@@ -14267,13 +14789,19 @@
 
       var pemegangCell = v.pemegangNama
         ? '<div style="font-weight:600; color:var(--n-text-primary);">' + _esc(v.pemegangNama) + '</div>' +
-          '<div style="font-size:0.74rem; color:var(--n-text-muted);">' + _esc([v.pemegangJabatan, v.pemegangNoHp].filter(Boolean).join(' · ') || '—') + '</div>'
+        '<div style="font-size:0.74rem; color:var(--n-text-muted);">' + _esc([v.pemegangJabatan, v.pemegangNoHp].filter(Boolean).join(' · ') || '—') + '</div>'
         : '<span style="color:var(--n-text-muted); font-size:0.75rem;">Belum dicatat</span>';
 
       var subSpec = [v.merekTipe || '—', v.tahunPembuatan ? ('Th. ' + v.tahunPembuatan) : '', 'NUP ' + (v.nup || '-')].filter(Boolean).join(' · ');
       var rangkaSub = v.nomorRangka ? ('<div style="font-size:0.7rem; color:var(--n-text-muted);" class="tnum">Rangka: ' + _esc(v.nomorRangka) + '</div>') : '';
+      var statusCellHtml = '<span class="badge" style="' + badgeStyle + '">' + badgeText + '</span>';
+      if (v.statusAset === 'DALAM_PENGHAPUSAN') {
+        statusCellHtml += '<div style="margin-top:4px;"><span class="badge" style="background:rgba(124,58,237,0.12);color:#6D28D9;font-size:0.68rem;">Dalam Usulan Hapus</span></div>';
+      }
 
-      var asetEsc = _esc(v.asetId).replace(/'/g, "\'");
+      var asetEsc = _esc(v.asetId).replace(/'/g, "\\'");
+      var canWrite = _simanpoaCanWriteKendaraan();
+      var canDelete = _simanpoaCanDeleteKendaraan();
       html += '<tr class="n-row-clickable" tabindex="0" onclick="_rowSafeClick(event, function(){ _simanpoaOpenKendaraanDetail(\'' + asetEsc + '\'); })">' +
         '<td><div>' + noPolDisplay + '</div><div>' + wheelBadge + '</div></td>' +
         '<td>' +
@@ -14288,13 +14816,14 @@
         '</td>' +
         '<td class="tnum">' + (v.tglPajakTahunan ? _esc(v.tglPajakTahunan) : '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
         '<td class="tnum">' + (v.tglStnkLimaTahunan || '<span style="color:var(--n-text-muted);">—</span>') + '</td>' +
-        '<td><span class="badge" style="' + badgeStyle + '">' + badgeText + '</span></td>' +
+        '<td>' + statusCellHtml + '</td>' +
         '<td>' + stnkDocLink + '</td>' +
         '<td style="text-align:right;">' +
-        '<div class="ctl-row" style="justify-content:flex-end;">' +
+        '<div class="ctl-row ctl-sm ctl-nowrap" style="justify-content:flex-end;">' +
         '<button type="button" class="btn-outline ctl-sm" onclick="_ndOpenFromBmnAset(\'' + asetEsc + '\', \'BAST_BMN\')">BST</button>' +
-        '<button type="button" class="btn-primary ctl-sm" onclick="_simanpoaOpenQuickStnk(\'' + asetEsc + '\')">STNK</button>' +
-        '<button type="button" class="btn-outline ctl-sm" onclick="_simanpoaOpenKendaraanModal(\'' + asetEsc + '\')">Edit</button>' +
+        (canWrite ? '<button type="button" class="btn-primary ctl-sm" onclick="_simanpoaOpenQuickStnk(\'' + asetEsc + '\')">STNK</button>' : '') +
+        (canWrite ? '<button type="button" class="btn-outline ctl-sm" onclick="_simanpoaOpenKendaraanModal(\'' + asetEsc + '\')">Edit</button>' : '') +
+        (canDelete ? '<button type="button" class="btn-danger ctl-sm" title="Hapus Kendaraan Dinas" onclick="_simanpoaOpenDeleteKendaraanModal(\'' + asetEsc + '\')">Hapus</button>' : '') +
         '</div>' +
         '</td>' +
         '</tr>';
@@ -14536,8 +15065,8 @@
     var namaEl = document.getElementById('knd-f-nama');
     var merekEl = document.getElementById('knd-f-merek');
     var kodeEl = document.getElementById('knd-f-kode');
-    if (namaEl) namaEl.placeholder = w === 'RODA_2' ? 'Mis. Sepeda Motor Operasional' : 'Mis. Mobil Dinas Operasional / Patroli';
-    if (merekEl) merekEl.placeholder = w === 'RODA_2' ? 'Mis. Honda Vario 160 / Yamaha NMAX' : 'Mis. Toyota Innova Zenix / Hilux 4x4';
+    if (namaEl) namaEl.placeholder = w === 'RODA_2' ? 'Mis. Vario 160 / NMAX / Beat' : 'Mis. Innova Zenix / Hilux 4x4 / Avanza';
+    if (merekEl) merekEl.placeholder = w === 'RODA_2' ? 'Mis. Honda / Yamaha / Suzuki' : 'Mis. Toyota / Mitsubishi / Suzuki';
     if (kodeEl) {
       kodeEl.placeholder = w === 'RODA_2' ? '3020104001' : '3020102003';
       if (updateKode && (!kodeEl.value.trim() || kodeEl.value === '3020102003' || kodeEl.value === '3020104001')) {
@@ -14592,6 +15121,45 @@
     (document.getElementById('knd-f-pemegang-id') || {}).value = found.pegawaiId || '';
     (document.getElementById('knd-f-pemegang-nama') || {}).value = found.nama || '';
     (document.getElementById('knd-f-pemegang-jab') || {}).value = [found.jabatanLengkap || found.kelompokJabatan, found.unitKerja].filter(Boolean).join(' — ');
+  }
+
+  function _simanpoaCloseAddKendaraanMenu() {
+    var wrap = document.getElementById('simanpoa-add-knd-dropdown');
+    var menu = document.getElementById('simanpoa-add-knd-menu');
+    var btn = document.getElementById('simanpoa-btn-add-knd');
+    if (wrap) wrap.classList.remove('is-open');
+    if (menu) menu.classList.add('n-hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function _simanpoaToggleAddKendaraanMenu(e) {
+    if (e) e.stopPropagation();
+    var wrap = document.getElementById('simanpoa-add-knd-dropdown');
+    var menu = document.getElementById('simanpoa-add-knd-menu');
+    var btn = document.getElementById('simanpoa-btn-add-knd');
+    if (!menu) return;
+    var opening = menu.classList.contains('n-hidden');
+    menu.classList.toggle('n-hidden', !opening);
+    if (wrap) wrap.classList.toggle('is-open', opening);
+    if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  }
+
+  function _simanpoaPickAddKendaraan(wheel) {
+    _simanpoaCloseAddKendaraanMenu();
+    _simanpoaOpenKendaraanModal(null, wheel);
+  }
+
+  if (!window._simanpoaAddKndMenuBound) {
+    window._simanpoaAddKndMenuBound = true;
+    document.addEventListener('click', function (ev) {
+      var wrap = document.getElementById('simanpoa-add-knd-dropdown');
+      if (wrap && !wrap.contains(ev.target)) {
+        _simanpoaCloseAddKendaraanMenu();
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') _simanpoaCloseAddKendaraanMenu();
+    });
   }
 
   function _simanpoaOpenKendaraanModal(asetId, defaultWheel) {
@@ -14656,6 +15224,9 @@
       sv('knd-f-nup', '1');
       (document.getElementById('knd-f-stnk-verified') || {}).checked = true;
     }
+
+    var btnDel = document.getElementById('knd-btn-delete');
+    if (btnDel) btnDel.classList.toggle('n-hidden', !(target && _simanpoaCanDeleteKendaraan()));
 
     openModal('modal-simanpoa-kendaraan-form');
   }
@@ -14745,6 +15316,123 @@
         _msg('knd-form-msg', 'error', 'Terjadi kesalahan sistem saat menyimpan kendaraan.');
       })
       .bmn_submitKendaraan(APP.token, payload);
+  }
+
+  function _simanpoaOpenDeleteFromEdit() {
+    var asetId = (document.getElementById('knd-f-aset-id') || {}).value || '';
+    if (!asetId) return;
+    closeModal('modal-simanpoa-kendaraan-form');
+    _simanpoaOpenDeleteKendaraanModal(asetId);
+  }
+
+  function _simanpoaOpenDeleteKendaraanModal(asetId) {
+    if (!_simanpoaCanDeleteKendaraan()) {
+      _msg('simanpoa-knd-msg', 'error', 'Anda tidak memiliki izin untuk menghapus kendaraan dinas.');
+      return;
+    }
+    var v = _simanpoaFindKendaraan(asetId);
+    if (!v) {
+      _msg('simanpoa-knd-msg', 'error', 'Data kendaraan tidak ditemukan. Muat ulang daftar terlebih dahulu.');
+      return;
+    }
+
+    (document.getElementById('knd-del-aset-id') || {}).value = v.asetId || '';
+    (document.getElementById('knd-del-row-id') || {}).value = v.rowId || '';
+
+    var wheelLabel = v.jenisKendaraan === 'RODA_2' ? 'Roda 2 (Sepeda Motor)' : 'Roda 4 (Mobil Dinas)';
+    var subEl = document.getElementById('knd-del-sub');
+    if (subEl) {
+      subEl.textContent = (v.noPolisi ? ('No. Polisi ' + v.noPolisi) : 'Tanpa Plat Tercatat') + ' · ' + wheelLabel;
+    }
+
+    var sumEl = document.getElementById('knd-del-summary');
+    if (sumEl) {
+      sumEl.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">' +
+        '<div>' +
+        '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">' +
+        (v.noPolisi ? ('<span class="simanpoa-nopol-badge">' + _esc(v.noPolisi) + '</span>') : '<span class="badge">Tanpa Plat</span>') +
+        '<span class="badge">' + _esc(v.jenisKendaraan === 'RODA_2' ? 'Roda 2' : 'Roda 4') + '</span>' +
+        '</div>' +
+        '<div style="font-weight:700; color:var(--n-text-primary); font-size:0.9rem;">' + _esc(v.namaBarang || 'Kendaraan Dinas') + '</div>' +
+        '<div style="font-size:0.78rem; color:var(--n-text-secondary);">' + _esc([v.merekTipe || '—', v.tahunPembuatan ? ('Th. ' + v.tahunPembuatan) : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '</div>' +
+        '<div style="text-align:right; font-size:0.76rem; color:var(--n-text-muted);" class="tnum">' +
+        '<div>Kode: <strong>' + _esc(v.kodeBarang || '—') + '</strong> · NUP ' + _esc(v.nup || '—') + '</div>' +
+        '<div>' + _esc(v.pemegangNama ? ('Pemegang: ' + v.pemegangNama) : (v.lokasiId || '—')) + '</div>' +
+        '</div>' +
+        '</div>';
+    }
+
+    var reasonEl = document.getElementById('knd-del-reason');
+    var btnConfirm = document.getElementById('knd-del-btn-confirm');
+    var quarEl = document.getElementById('knd-del-quarantine');
+    if (reasonEl) reasonEl.value = '';
+    _msg('knd-del-msg', null);
+
+    var stAset = String(v.statusAset || 'AKTIF').toUpperCase();
+    var isLocked = (stAset === 'DALAM_PENGHAPUSAN' || stAset === 'DIHAPUS');
+    if (quarEl) {
+      if (stAset === 'DALAM_PENGHAPUSAN') {
+        quarEl.textContent = 'Kendaraan sedang dikarantina dalam berkas usulan penghapusan' + (v.penghapusanId ? (' ' + v.penghapusanId) : '') + '. Batalkan usulan penghapusan terlebih dahulu sebelum menghapus kendaraan ini.';
+        quarEl.classList.remove('n-hidden');
+        quarEl.style.display = 'block';
+      } else if (stAset === 'DIHAPUS') {
+        quarEl.textContent = 'Kendaraan ini sudah berstatus DIHAPUS melalui proses penghapusan resmi BMN dan terkunci untuk audit.';
+        quarEl.classList.remove('n-hidden');
+        quarEl.style.display = 'block';
+      } else {
+        quarEl.textContent = '';
+        quarEl.classList.add('n-hidden');
+        quarEl.style.display = 'none';
+      }
+    }
+    if (reasonEl) reasonEl.disabled = isLocked;
+    if (btnConfirm) btnConfirm.disabled = isLocked;
+
+    openModal('modal-simanpoa-kendaraan-delete');
+    if (!isLocked && reasonEl) {
+      setTimeout(function () { try { reasonEl.focus(); } catch (_) {} }, 60);
+    }
+  }
+
+  function _simanpoaConfirmDeleteKendaraan() {
+    var asetId = (document.getElementById('knd-del-aset-id') || {}).value || '';
+    var rowId = (document.getElementById('knd-del-row-id') || {}).value || '';
+    var reason = ((document.getElementById('knd-del-reason') || {}).value || '').trim();
+    var btn = document.getElementById('knd-del-btn-confirm');
+
+    _msg('knd-del-msg', null);
+    if (!asetId && !rowId) {
+      _msg('knd-del-msg', 'error', 'Identitas kendaraan tidak valid.');
+      return;
+    }
+    if (!reason || reason.length < 3) {
+      _msg('knd-del-msg', 'error', 'Alasan penghapusan kendaraan wajib diisi minimal 3 karakter.');
+      return;
+    }
+
+    _setLoading(btn, true);
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('knd-del-msg', 'error', (res && res.error) || 'Gagal menghapus kendaraan dinas.');
+          return;
+        }
+        closeModal('modal-simanpoa-kendaraan-delete');
+        _msg('simanpoa-knd-msg', 'success', res.message || 'Kendaraan dinas berhasil dihapus.');
+        _tuLoadBMN(true);
+      })
+      .withFailureHandler(function () {
+        _setLoading(btn, false);
+        _msg('knd-del-msg', 'error', 'Terjadi kesalahan sistem saat menghapus kendaraan.');
+      })
+      .bmn_deleteKendaraan(APP.token, {
+        asetId: asetId,
+        rowId: rowId,
+        alasan: reason
+      });
   }
 
   // ── SINKRONISASI LAPORAN PDF SAKTI KEMENKEU ────────────────

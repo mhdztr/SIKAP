@@ -42,6 +42,10 @@ function _bmnAssertVoid(session) {
   throw new Error('UNAUTHORIZED: Anda tidak memiliki wewenang untuk menganulir aset BMN.');
 }
 
+function _bmnAssertDeleteKendaraan(session) {
+  assertScope(session, [ROLE.SUPERADMIN, ROLE.DIREKTUR, ROLE.KADIV, ROLE.STAF], _BMN_DIVISI_ID);
+}
+
 // ── HAVERSINE & GEOLOCATION HELPERS ───────────────────────
 
 /**
@@ -438,7 +442,7 @@ function bmn_getAsetList(token, params) {
         pemegangPegawaiId:   String(r['PemegangPegawaiID'] || ''),
         pemegangNama:        String(r['PemegangNama'] || ''),
         pemegangJabatan:     String(r['PemegangJabatan'] || ''),
-        pemegangNoHp:        String(r['PemegangNoHP'] || ''),
+        pemegangNoHp:        _bmnNormPhoneStr(r['PemegangNoHP']),
         nomorRangka:         String(r['NomorRangka'] || ''),
         nomorMesin:          String(r['NomorMesin'] || ''),
         tahunPembuatan:      r['TahunPembuatan'] ? String(r['TahunPembuatan']) : '',
@@ -925,7 +929,7 @@ function bmn_submitAset(token, params) {
         keepPrev('pemegangPegawaiId', 'PemegangPegawaiID', false),
         keepPrev('pemegangNama', 'PemegangNama', false),
         keepPrev('pemegangJabatan', 'PemegangJabatan', false),
-        keepPrev('pemegangNoHp', 'PemegangNoHP', false),
+        _bmnNormPhoneStr(keepPrev('pemegangNoHp', 'PemegangNoHP', false)),
         keepPrev('nomorRangka', 'NomorRangka', true),
         keepPrev('nomorMesin', 'NomorMesin', true),
         keepPrev('tahunPembuatan', 'TahunPembuatan', false),
@@ -934,6 +938,11 @@ function bmn_submitAset(token, params) {
       ];
 
       var lastRow = sheet.getLastRow();
+      var allHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var colPemHpNew = allHeaders.indexOf('PemegangNoHP') + 1;
+      if (colPemHpNew > 0) {
+        sheet.getRange(lastRow + 1, colPemHpNew).setNumberFormat('@');
+      }
       sheet.getRange(lastRow + 1, 1, 1, newRow.length).setValues([newRow]);
 
       logAudit(session.userId, params.asetId ? 'REVISI_BMN' : 'CREATE_BMN', 'TX_BMN_Aset', newRowId, {
@@ -2227,6 +2236,8 @@ function bmn_getSaktiWorkspace(token, params) {
       var kBrg = String(ar['KodeBarang'] || '');
       var kat  = String(ar['KodeKategori'] || '');
       var nm   = String(ar['NamaBarang'] || '');
+      var stAsetVeh = String(ar['StatusAset'] || 'AKTIF').toUpperCase().trim();
+      if (stAsetVeh === 'DIHAPUS') continue;
       if (_bmnIsVehicleAsset(kBrg, kat, nm)) {
         var noPol = String(ar['NoPolisi'] || '');
         var tPjk  = fmtPeriodeVal(ar['TglPajakTahunan']);
@@ -2247,7 +2258,7 @@ function bmn_getSaktiWorkspace(token, params) {
           pemegangPegawaiId: String(ar['PemegangPegawaiID'] || ''),
           pemegangNama: String(ar['PemegangNama'] || ''),
           pemegangJabatan: String(ar['PemegangJabatan'] || ''),
-          pemegangNoHp: String(ar['PemegangNoHP'] || ''),
+          pemegangNoHp: _bmnNormPhoneStr(ar['PemegangNoHP']),
           nomorRangka: String(ar['NomorRangka'] || ''),
           nomorMesin: String(ar['NomorMesin'] || ''),
           tahunPembuatan: ar['TahunPembuatan'] ? String(ar['TahunPembuatan']) : '',
@@ -2260,7 +2271,8 @@ function bmn_getSaktiWorkspace(token, params) {
           nilaiBuku: parseFloat(ar['NilaiBuku']) || 0,
           kondisi: String(ar['Kondisi'] || 'BAIK'),
           keterangan: String(ar['Keterangan'] || ''),
-          statusAset: String(ar['StatusAset'] || 'AKTIF'),
+          statusAset: stAsetVeh,
+          penghapusanId: String(ar['PenghapusanID'] || ''),
           tglPajakTahunan: (stnkInfo && stnkInfo.tglPajak) ? stnkInfo.tglPajak : tPjk,
           tglPajakAsli: tPjk,
           pajakDerivedFromStnk: !!(stnkInfo && stnkInfo.pajakDerivedFromStnk),
@@ -3092,6 +3104,16 @@ function bmn_executeDocumentDisposal(token, payload) {
 /**
  * Input / revisi khusus Kendaraan Dinas (Roda 4 & Roda 2) dari sub-modul STNK & Kendaraan.
  */
+function _bmnNormPhoneStr(val) {
+  if (val === null || val === undefined || val === '') return '';
+  var s = String(val).trim();
+  // Pulihkan angka 0 di depan jika Google Sheets terlanjur menyimpan nomor HP Indonesia sebagai angka
+  if (/^8\d{7,12}$/.test(s)) {
+    s = '0' + s;
+  }
+  return s;
+}
+
 function bmn_submitKendaraan(token, payload) {
   try {
     var session = _bmnRequireSession(token);
@@ -3253,7 +3275,11 @@ function bmn_updateStnkKendaraan(token, payload) {
       if (colVerif > 0) sheet.getRange(targetRowIdx, colVerif).setValue('YA');
       if (colPemNm > 0 && payload.pemegangNama !== undefined) sheet.getRange(targetRowIdx, colPemNm).setValue(String(payload.pemegangNama || '').trim());
       if (colPemJb > 0 && payload.pemegangJabatan !== undefined) sheet.getRange(targetRowIdx, colPemJb).setValue(String(payload.pemegangJabatan || '').trim());
-      if (colPemHp > 0 && payload.pemegangNoHp !== undefined) sheet.getRange(targetRowIdx, colPemHp).setValue(String(payload.pemegangNoHp || '').trim());
+      if (colPemHp > 0 && payload.pemegangNoHp !== undefined) {
+        var hpCell = sheet.getRange(targetRowIdx, colPemHp);
+        hpCell.setNumberFormat('@');
+        hpCell.setValue(_bmnNormPhoneStr(payload.pemegangNoHp));
+      }
       if (colJenisK > 0 && (payload.jenisKendaraan === 'RODA_4' || payload.jenisKendaraan === 'RODA_2')) {
         sheet.getRange(targetRowIdx, colJenisK).setValue(payload.jenisKendaraan);
       }
@@ -3284,6 +3310,126 @@ function bmn_updateStnkKendaraan(token, payload) {
     }
   } catch (e) {
     Logger.log('[bmn_updateStnkKendaraan] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Menghapus (menonaktifkan secara non-destruktif / VOID) data Kendaraan Dinas
+ * dari daftar armada aktif dan register BMN, dengan proteksi aset karantina penghapusan.
+ *
+ * @param {string} token
+ * @param {{ asetId?: string, rowId?: string, alasan: string }} params
+ */
+function bmn_deleteKendaraan(token, params) {
+  try {
+    var session = _bmnRequireSession(token);
+    _bmnAssertDeleteKendaraan(session);
+    params = params || {};
+
+    var asetId = String(params.asetId || '').trim();
+    var rowId  = String(params.rowId || '').trim();
+    var alasan = String(params.alasan || '').trim();
+
+    if (!asetId && !rowId) {
+      throw new Error('Identitas kendaraan (AsetID atau RowID) wajib diisi.');
+    }
+    if (!alasan || alasan.length < 3) {
+      throw new Error('Alasan penghapusan kendaraan wajib diisi minimal 3 karakter.');
+    }
+
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+
+    try {
+      var sheet = openTuSheet(SHEET_TU.BMN_ASET);
+      _ensureBmnAsetColumns(sheet);
+      var rows = sheetToObjects(sheet);
+      var matchedIndices = [];
+      var matchedRows = [];
+
+      for (var i = 0; i < rows.length; i++) {
+        if (String(rows[i]['Status']) !== ROW_STATUS.ACTIVE) continue;
+        var matchByAset = asetId && String(rows[i]['AsetID'] || '').trim() === asetId;
+        var matchByRow  = rowId && String(rows[i]['RowID'] || '').trim() === rowId;
+        if (matchByAset || matchByRow) {
+          matchedIndices.push(i + 2);
+          matchedRows.push(rows[i]);
+        }
+      }
+
+      if (matchedIndices.length === 0) {
+        throw new Error('Data kendaraan dinas tidak ditemukan atau sudah dihapus.');
+      }
+
+      var primaryRow = matchedRows[0];
+      var kBrg = String(primaryRow['KodeBarang'] || '');
+      var katCode = String(primaryRow['KodeKategori'] || '');
+      var nmBrg = String(primaryRow['NamaBarang'] || '');
+      var isVeh = _bmnIsVehicleAsset(kBrg, katCode, nmBrg) ||
+                  !!String(primaryRow['NoPolisi'] || '').trim() ||
+                  !!String(primaryRow['JenisKendaraan'] || '').trim();
+      if (!isVeh) {
+        throw new Error('Aset yang dipilih bukan termasuk data kendaraan dinas.');
+      }
+
+      for (var m = 0; m < matchedRows.length; m++) {
+        var stAset = String(matchedRows[m]['StatusAset'] || 'AKTIF').toUpperCase().trim();
+        if (stAset === 'DALAM_PENGHAPUSAN') {
+          var hpsId = String(matchedRows[m]['PenghapusanID'] || '').trim();
+          throw new Error('Kendaraan sedang dikarantina dalam berkas usulan penghapusan' + (hpsId ? (' ' + hpsId) : '') + '. Batalkan usulan penghapusan terlebih dahulu.');
+        }
+        if (stAset === 'DIHAPUS') {
+          throw new Error('Kendaraan ini sudah berstatus DIHAPUS melalui proses penghapusan resmi BMN dan terkunci untuk audit.');
+        }
+      }
+
+      var headers   = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var colStatus = headers.indexOf('Status') + 1;
+      var colReason = headers.indexOf('VoidReason') + 1;
+      var colBy     = headers.indexOf('VoidedBy') + 1;
+      var colAt     = headers.indexOf('VoidedAt') + 1;
+      if (colStatus < 1 || colReason < 1 || colBy < 1 || colAt < 1) {
+        throw new Error('Struktur kolom audit pada sheet TX_BMN_Aset tidak lengkap.');
+      }
+
+      var now = new Date();
+      for (var idx = 0; idx < matchedIndices.length; idx++) {
+        var rIdx = matchedIndices[idx];
+        sheet.getRange(rIdx, colStatus).setValue(ROW_STATUS.VOID);
+        sheet.getRange(rIdx, colReason).setValue(alasan);
+        sheet.getRange(rIdx, colBy).setValue(session.userId);
+        sheet.getRange(rIdx, colAt).setValue(now);
+      }
+
+      var targetAsetId = String(primaryRow['AsetID'] || asetId || '');
+      var targetRowId  = String(primaryRow['RowID'] || rowId || '');
+      var noPolisi     = String(primaryRow['NoPolisi'] || '').trim();
+      var jenisKnd     = _bmnInferJenisKendaraan(kBrg, nmBrg, primaryRow['JenisKendaraan']);
+
+      logAudit(session.userId, 'HAPUS_KENDARAAN', 'TX_BMN_Aset', targetRowId, {
+        asetId: targetAsetId,
+        noPolisi: noPolisi,
+        namaBarang: nmBrg,
+        jenisKendaraan: jenisKnd,
+        alasan: alasan
+      });
+
+      var label = noPolisi ? (nmBrg + ' (' + noPolisi + ')') : (nmBrg || targetAsetId);
+      return {
+        success: true,
+        data: {
+          asetId: targetAsetId,
+          rowId: targetRowId,
+          noPolisi: noPolisi
+        },
+        message: 'Kendaraan dinas ' + label + ' berhasil dihapus dari daftar armada.'
+      };
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (e) {
+    Logger.log('[bmn_deleteKendaraan] ' + e.message);
     return { success: false, error: e.message };
   }
 }
@@ -3491,7 +3637,7 @@ function _bmnCollectDueStnkVehicles(leadPajak, leadStnk) {
       lokasi: String(r['LokasiDetailRuangan'] || r['LokasiID'] || '-'),
       pemegangNama: String(r['PemegangNama'] || ''),
       pemegangJabatan: String(r['PemegangJabatan'] || ''),
-      pemegangNoHp: String(r['PemegangNoHP'] || ''),
+      pemegangNoHp: _bmnNormPhoneStr(r['PemegangNoHP']),
       tglPajakTahunan: (stnkInfo && stnkInfo.tglPajak) ? stnkInfo.tglPajak : (tglPjk || '-'),
       tglStnkLimaTahunan: tglStnk || '-',
       daysToPajak: stnkInfo.daysToPajak,
@@ -3772,12 +3918,16 @@ function _bmnOcrViaGemini(rawB64, mimeType, apiKey) {
     'Ekstrak data dari gambar dokumen ini seakurat mungkin dalam format JSON murni.',
     'Perhatikan konteks dokumen:',
     '- Jika dokumen adalah TBPKP / SKPD (judul "TANDA BUKTI PELUNASAN KEWAJIBAN PEMBAYARAN" atau "SURAT KETETAPAN PAJAK DAERAH" tanpa lembar "SURAT TANDA NOMOR KENDARAAN"), maka tanggal "BERLAKU SAMPAI" adalah jatuh tempo PAJAK TAHUNAN (tglPajakTahunan), bukan STNK 5 tahunan.',
-    '- Jika dokumen menampilkan lembar STNK 5 tahunan ("SURAT TANDA NOMOR KENDARAAN BERMOTOR"), tanggal "BERLAKU SAMPAI" di kolom bawah tengah/kanan adalah tglStnkLimaTahunan.',
+    '- Jika dokumen menampilkan lembar STNK 5 tahunan ("SURAT TANDA NOMOR KENDARAAN BERMOTOR"), tanggal "BERLAKU SAMPAI" di kolom bawah kanan adalah tglStnkLimaTahunan (bukan tanggal cetak di kanan atas seperti "JAKARTA, 04 NOP 2026").',
     '- Jika foto menampilkan kedua lembar (STNK di atas & TBPKP di bawah), ekstrak keduanya: tglStnkLimaTahunan dari STNK dan tglPajakTahunan dari TBPKP.',
     '- Semua tanggal output wajib format ISO YYYY-MM-DD (kosongkan "" jika tidak tertulis).',
     '- Nomor polisi normalisasi huruf kapital dengan spasi wajar, mis. "B 5594 TJC". Abaikan angka kode model kendaraan seperti "V1J02Q32L1 AT" atau "F601RV".',
+    '- Jangan pernah memasukkan sub-label bahasa Inggris/Indonesia cetakan formulir (seperti BRAND, TYPE, CATEGORY, MODEL, COLOR, NAME OF OWNER, & TIPE DAGANG, DAYA LISTRIK) sebagai nilai field.',
+    '- Nomor Rangka (VIN) 17 karakter mengikuti standar ISO 3779 (tidak ada huruf I, O, Q; gunakan angka 1 atau 0, mis. "MH1KF7117MK152918", bukan "MHIKF...").',
+    '- Bahan bakar hanya diambil dari nilai di sebelah "BAHAN BAKAR/SUMBER ENERGI" (mis. BENSIN, SOLAR, LISTRIK) — jangan mengambil kata LISTRIK dari label "ISI SILINDER/DAYA LISTRIK".',
+    '- Ekstrak Nomor BPKB (mis. "R02399390" atau "P-01234567") ke field noBpkb bila terlihat.',
     'Kembalikan JSON dengan key persis:',
-    '{"docContext":"STNK|TBPKP|DUAL","noPolisi":"","tglPajakTahunan":"","tglStnkLimaTahunan":"","merk":"","tipe":"","jenis":"","model":"","tahunPembuatan":"","isiSilinder":"","warna":"","bahanBakar":"","warnaTnkb":"","noRangka":"","noMesin":"","namaPemilik":"","totalPajakRp":"","rawText":""}'
+    '{"docContext":"STNK|TBPKP|DUAL","noPolisi":"","tglPajakTahunan":"","tglStnkLimaTahunan":"","merk":"","tipe":"","jenis":"","model":"","tahunPembuatan":"","isiSilinder":"","warna":"","bahanBakar":"","warnaTnkb":"","noRangka":"","noMesin":"","noBpkb":"","namaPemilik":"","totalPajakRp":"","rawText":""}'
   ].join('\n');
 
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);

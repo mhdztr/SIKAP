@@ -2869,14 +2869,11 @@
             </div>
           </div>
 
-          <div class="n-card" style="padding:0; overflow:hidden;">
+          <div class="n-card" style="padding:0; overflow:visible;">
             <div
               style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-              <div>
-                <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Kendaraan Dinas
-                  &amp; Pajak STNK</h3>
-                <div style="font-size:0.75rem; color:var(--n-text-muted); margin-top:2px;">Kelola armada Roda 4 &amp; Roda 2, pemegang kendaraan, serta jatuh tempo STNK.</div>
-              </div>
+              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Kendaraan Dinas
+                &amp; Pajak STNK</h3>
               <div class="ctl-row" style="flex-wrap:wrap;">
                 <div class="n-seg" id="simanpoa-knd-wheel-seg">
                   <button type="button" class="simanpoa-knd-wheel-btn active" data-wheel="ALL"
@@ -2901,14 +2898,50 @@
                   <option value="SEGERA_JATUH_TEMPO">Jatuh Tempo &le; 30 Hari</option>
                   <option value="AMAN">Aman (&gt; 30 Hari)</option>
                 </select>
-                <button type="button" class="btn-primary ctl-md" id="simanpoa-btn-add-r4"
-                  onclick="_simanpoaOpenKendaraanModal(null, 'RODA_4')">+ Roda 4</button>
-                <button type="button" class="btn-outline ctl-md" id="simanpoa-btn-add-r2"
-                  onclick="_simanpoaOpenKendaraanModal(null, 'RODA_2')">+ Roda 2</button>
+                <div class="ctl-add-dropdown" id="simanpoa-add-knd-dropdown">
+                  <button type="button" class="btn-primary ctl-md" id="simanpoa-btn-add-knd"
+                    aria-haspopup="true" aria-expanded="false"
+                    onclick="_simanpoaToggleAddKendaraanMenu(event)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Tambah</span>
+                    <svg class="ctl-add-caret" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+                  <div class="ctl-add-menu n-hidden" id="simanpoa-add-knd-menu" role="menu">
+                    <button type="button" class="ctl-add-item" role="menuitem"
+                      onclick="_simanpoaPickAddKendaraan('RODA_4')">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 17h14v-5l-2-5H7l-2 5v5z"></path>
+                        <circle cx="7.5" cy="17" r="2"></circle>
+                        <circle cx="16.5" cy="17" r="2"></circle>
+                      </svg>
+                      <span>Roda 4 (Mobil Dinas)</span>
+                    </button>
+                    <button type="button" class="ctl-add-item" role="menuitem"
+                      onclick="_simanpoaPickAddKendaraan('RODA_2')">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="5.5" cy="17.5" r="3"></circle>
+                        <circle cx="18.5" cy="17.5" r="3"></circle>
+                        <path d="M15 6h2l2 5h-5l-3-4H7"></path>
+                        <path d="M5.5 17.5L9 11h5"></path>
+                      </svg>
+                      <span>Roda 2 (Sepeda Motor)</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div style="overflow-x:auto;">
+            <div id="simanpoa-knd-msg" class="n-msg" style="margin:12px 20px 0 20px;"></div>
+            <div style="overflow-x:auto; border-bottom-left-radius:var(--n-radius-md); border-bottom-right-radius:var(--n-radius-md);">
               <table class="n-table n-table-full" id="simanpoa-table-kendaraan" style="font-size:0.8125rem;">
                 <thead>
                   <tr>
@@ -5171,11 +5204,11 @@
               </div>
               <div class="form-grp">
                 <label for="knd-f-nama">Nama Kendaraan <span style="color:var(--n-crit)">*</span></label>
-                <input type="text" id="knd-f-nama" required placeholder="Mis. Mobil Dinas Operasional / Sepeda Motor">
+                <input type="text" id="knd-f-nama" required placeholder="Mis. Innova Zenix / Hilux 4x4 / Vario 160">
               </div>
               <div class="form-grp">
-                <label for="knd-f-merek">Merek / Tipe</label>
-                <input type="text" id="knd-f-merek" placeholder="Mis. Toyota Innova / Honda Vario 160">
+                <label for="knd-f-merek">Merek / Brand</label>
+                <input type="text" id="knd-f-merek" placeholder="Mis. Toyota / Mitsubishi / Honda">
               </div>
 
               <div class="form-grp">
@@ -5294,10 +5327,94 @@
           </div>
 
           <div class="modal-foot-bar ctl-lg" style="margin-top:16px;">
+            <button type="button" class="btn-danger n-hidden" id="knd-btn-delete" style="margin-right:auto;"
+              onclick="_simanpoaOpenDeleteFromEdit()">Hapus Kendaraan</button>
             <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-kendaraan-form')">Batal</button>
             <button type="submit" class="btn-primary" id="knd-btn-submit">Simpan Kendaraan Dinas</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL KONFIRMASI HAPUS KENDARAAN DINAS                   -->
+  <!-- ======================================================== -->
+  <div class="n-overlay n-hidden" id="modal-simanpoa-kendaraan-delete">
+    <div class="n-modal n-modal-form n-modal-md">
+      <div class="modal-hd-bar">
+        <div>
+          <h2 style="color:var(--n-crit); display:flex; align-items:center; gap:8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+            <span>Hapus Kendaraan Dinas</span>
+          </h2>
+          <div class="modal-hd-sub" id="knd-del-sub">Penghapusan data kendaraan dari daftar armada aktif.</div>
+        </div>
+        <button type="button" class="btn-icon-close" onclick="closeModal('modal-simanpoa-kendaraan-delete')" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="n-modal-form-scroll">
+        <div class="pagu-mode-banner is-revisi" style="margin-bottom:14px;">
+          <div class="pagu-mode-banner-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div>
+            <strong>Peringatan Penghapusan Kendaraan Dinas</strong><br>
+            Kendaraan yang dihapus akan dikeluarkan dari daftar armada aktif, register BMN, dan pengingat STNK
+            (status data ditandai <strong>VOID</strong>), serta dicatat permanen di Audit Log.
+          </div>
+        </div>
+
+        <div id="knd-del-summary" class="form-section-card" style="background:var(--n-surface-1); margin-bottom:14px;"></div>
+
+        <div id="knd-del-quarantine" class="n-msg error n-hidden" style="margin-bottom:14px;"></div>
+        <div id="knd-del-msg" class="n-msg"></div>
+
+        <input type="hidden" id="knd-del-aset-id" value="">
+        <input type="hidden" id="knd-del-row-id" value="">
+
+        <div class="form-section-card" style="margin-bottom:0;">
+          <div class="form-section-hd">
+            <span class="form-section-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Alasan Penghapusan Kendaraan</span>
+            </span>
+            <span class="form-section-badge" style="background:rgba(225,29,72,0.1);color:var(--n-crit);">Wajib Diisi</span>
+          </div>
+          <div class="form-grp" style="margin-bottom:0;">
+            <label for="knd-del-reason">Alasan / Keterangan Penghapusan <span style="color:var(--n-crit)">*</span></label>
+            <input type="text" id="knd-del-reason"
+              placeholder="Mis. Salah input data, data ganda, atau kendaraan dimutasi keluar..."
+              onkeydown="if(event.key==='Enter'){event.preventDefault();_simanpoaConfirmDeleteKendaraan();}">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot-bar ctl-lg">
+        <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-kendaraan-delete')">Batal</button>
+        <button type="button" class="btn-danger-solid" id="knd-del-btn-confirm" onclick="_simanpoaConfirmDeleteKendaraan()">
+          Konfirmasi Hapus Kendaraan
+        </button>
       </div>
     </div>
   </div>
