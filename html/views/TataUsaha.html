@@ -303,7 +303,8 @@
           <div>
             <h2>Input Realisasi Anggaran (Format Sheet POA)</h2>
             <div class="modal-hd-sub">
-              Isi Pagu Anggaran, Realisasi SP2D (kumulatif), dan Realisasi Akrual (kumulatif) per Output / Komponen seperti lembar kerja Excel Direktorat POA.
+              Isi Pagu Anggaran, Realisasi SP2D (kumulatif), dan Realisasi Akrual (kumulatif) per Output / Komponen
+              seperti lembar kerja Excel Direktorat POA.
             </div>
           </div>
           <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-tu-form')"
@@ -373,11 +374,14 @@
           </div>
 
           <!-- Seksi 3: Tabel Sheet Editable POA (2350, 2352, 2355) -->
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+          <div
+            style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
             <span style="font-size:0.78rem; color:var(--n-text-secondary); font-weight:600;">
-              Baris induk (2350.QHD.001, 2350.RCG.001, 2350.BHD.001), Sub Jumlah, dan TOTAL diturunkan dari sub-komponen.
+              Baris induk (2350.QHD.001, 2350.RCG.001, 2350.BHD.001), Sub Jumlah, dan TOTAL diturunkan dari
+              sub-komponen.
             </span>
-            <button type="button" class="btn-outline ctl-sm" onclick="_tuAddRoFormRow()">Tambah Baris RO / Komponen</button>
+            <button type="button" class="btn-outline ctl-sm" onclick="_tuAddRoFormRow()">Tambah Baris RO /
+              Komponen</button>
           </div>
           <div class="tu-sheet-scroll" id="tu-ro-form-table-wrap"></div>
 
@@ -399,15 +403,21 @@
       <div class="content-section-hd hd-row" style="gap:12px; flex-wrap:wrap;">
         <div>
           <span>Rincian Realisasi Anggaran per Kegiatan, Output &amp; Komponen</span>
-          <span id="tu-ro-cutoff-badge" class="badge" style="margin-left:8px; background:var(--n-primary-light); color:var(--n-primary); font-size:0.75rem; font-weight:600; display:none;"></span>
+          <span id="tu-ro-cutoff-badge" class="badge"
+            style="margin-left:8px; background:var(--n-primary-light); color:var(--n-primary); font-size:0.75rem; font-weight:600; display:none;"></span>
         </div>
         <div class="ctl-row" style="flex-wrap:wrap; gap:8px;">
           <div class="tu-ro-chips" id="tu-ro-chips">
-            <button type="button" class="tu-ro-chip active" data-ro-filter="ALL" onclick="_tuFilterAnggaranRO('ALL')">Semua</button>
-            <button type="button" class="tu-ro-chip" data-ro-filter="2350" onclick="_tuFilterAnggaranRO('2350')">2350</button>
-            <button type="button" class="tu-ro-chip" data-ro-filter="2352" onclick="_tuFilterAnggaranRO('2352')">2352</button>
-            <button type="button" class="tu-ro-chip" data-ro-filter="2355" onclick="_tuFilterAnggaranRO('2355')">2355</button>
-            <button type="button" class="tu-ro-chip" data-ro-filter="ABT" onclick="_tuFilterAnggaranRO('ABT')">ABT</button>
+            <button type="button" class="tu-ro-chip active" data-ro-filter="ALL"
+              onclick="_tuFilterAnggaranRO('ALL')">Semua</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="2350"
+              onclick="_tuFilterAnggaranRO('2350')">2350</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="2352"
+              onclick="_tuFilterAnggaranRO('2352')">2352</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="2355"
+              onclick="_tuFilterAnggaranRO('2355')">2355</button>
+            <button type="button" class="tu-ro-chip" data-ro-filter="ABT"
+              onclick="_tuFilterAnggaranRO('ABT')">ABT</button>
           </div>
           <select id="tu-ro-month-select" class="ctl-select" onchange="_tuChangeRoMonth(this.value)">
             <option value="">Bulan Terbaru</option>
@@ -421,22 +431,46 @@
           <table class="table-skeleton n-table n-table-full">
             <thead>
               <tr>
-                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
-                <th><div class="sk-bar sk-bar-xs sk-w-100"></div></th>
-                <th><div class="sk-bar sk-bar-xs sk-w-50"></div></th>
-                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
-                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
-                <th><div class="sk-bar sk-bar-xs sk-w-70"></div></th>
+                <th>
+                  <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                </th>
+                <th>
+                  <div class="sk-bar sk-bar-xs sk-w-100"></div>
+                </th>
+                <th>
+                  <div class="sk-bar sk-bar-xs sk-w-50"></div>
+                </th>
+                <th>
+                  <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                </th>
+                <th>
+                  <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                </th>
+                <th>
+                  <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
-                <td><div class="sk-bar sk-bar-sm sk-w-100"></div></td>
-                <td><div class="sk-bar sk-bar-sm sk-w-50"></div></td>
-                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
-                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
-                <td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>
+                <td>
+                  <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                </td>
+                <td>
+                  <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                </td>
+                <td>
+                  <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                </td>
+                <td>
+                  <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                </td>
+                <td>
+                  <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                </td>
+                <td>
+                  <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -450,11 +484,13 @@
         <div>Riwayat Laporan Anggaran</div>
         <div class="ctl-row">
           <div class="ctl-search">
-            <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="tu-history-search" placeholder="Cari periode, catatan, status..." oninput="_tuFilterHistory()">
+            <input type="text" id="tu-history-search" placeholder="Cari periode, catatan, status..."
+              oninput="_tuFilterHistory()">
           </div>
         </div>
       </div>
@@ -728,9 +764,11 @@
         <div class="modal-hd-bar">
           <div>
             <h2>Impor Realisasi Anggaran Bulanan (.xlsx)</h2>
-            <div class="modal-hd-sub">Perbarui rincian RO/Komponen dan ikhtisar bulanan dari rekap Realisasi Anggaran Direktorat POA.</div>
+            <div class="modal-hd-sub">Perbarui rincian RO/Komponen dan ikhtisar bulanan dari rekap Realisasi Anggaran
+              Direktorat POA.</div>
           </div>
-          <button type="button" class="btn-ghost" style="padding:4px;" onclick="tuCloseImportRealisasiModal()" aria-label="Tutup">
+          <button type="button" class="btn-ghost" style="padding:4px;" onclick="tuCloseImportRealisasiModal()"
+            aria-label="Tutup">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -744,20 +782,25 @@
           <div class="form-section-card">
             <div class="form-grp" style="margin-bottom:0;">
               <label for="tu-ro-import-file">Pilih Berkas Excel Realisasi Anggaran (.xlsx)</label>
-              <input type="file" id="tu-ro-import-file" accept=".xlsx,.xls" onchange="_tuHandleRealisasiImportFile(event)">
-              <span class="n-form-hint">Mendukung format rekap bulanan 2026 maupun format hierarkis KODE OUTPUT / SUB OUTPUT / KOMPONEN.</span>
+              <input type="file" id="tu-ro-import-file" accept=".xlsx,.xls"
+                onchange="_tuHandleRealisasiImportFile(event)">
+              <span class="n-form-hint">Mendukung format rekap bulanan 2026 maupun format hierarkis KODE OUTPUT / SUB
+                OUTPUT / KOMPONEN.</span>
             </div>
           </div>
 
           <div id="tu-ro-import-summary" style="font-size:0.8125rem; color:var(--n-text-secondary); margin:10px 0;">
             Pilih file Excel Realisasi Anggaran untuk menampilkan pratinjau snapshot per bulan sebelum disimpan.
           </div>
-          <div id="tu-ro-import-preview" style="overflow-x:auto; max-height:300px; border:1px solid var(--n-border-hairline); border-radius:8px;"></div>
+          <div id="tu-ro-import-preview"
+            style="overflow-x:auto; max-height:300px; border:1px solid var(--n-border-hairline); border-radius:8px;">
+          </div>
         </div>
 
         <div class="modal-foot-bar ctl-lg">
           <button type="button" class="btn-outline" onclick="tuCloseImportRealisasiModal()">Batal</button>
-          <button type="button" class="btn-primary" id="tu-ro-import-btn-submit" onclick="tuSubmitImportRealisasi()" disabled>
+          <button type="button" class="btn-primary" id="tu-ro-import-btn-submit" onclick="tuSubmitImportRealisasi()"
+            disabled>
             Simpan ke Database PATRA
           </button>
         </div>
@@ -1304,7 +1347,8 @@
         <div class="modal-hd-bar">
           <div>
             <h2>Impor Data Kontrak &amp; BAST dari Excel</h2>
-            <div class="modal-hd-sub">Unggah rekap kontrak (.xlsx, .xls, .csv) untuk memperbarui monitoring paket hingga BAST</div>
+            <div class="modal-hd-sub">Unggah rekap kontrak (.xlsx, .xls, .csv) untuk memperbarui monitoring paket hingga
+              BAST</div>
           </div>
           <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-tu-paket-import')"
             aria-label="Tutup">
@@ -1322,7 +1366,8 @@
             <div class="form-split-grid">
               <div class="form-grp" style="margin-bottom:0;">
                 <label for="tu-pkt-import-file">Pilih File Excel / CSV</label>
-                <input type="file" id="tu-pkt-import-file" accept=".xlsx,.xls,.csv" onchange="_tuHandlePaketImportFile(event)">
+                <input type="file" id="tu-pkt-import-file" accept=".xlsx,.xls,.csv"
+                  onchange="_tuHandlePaketImportFile(event)">
               </div>
               <div class="form-grp" style="margin-bottom:0;">
                 <label for="tu-pkt-import-mode">Mode Pembaruan Data</label>
@@ -1334,13 +1379,17 @@
             </div>
           </div>
 
-          <div id="tu-pkt-import-summary" style="font-size:.8125rem; color:var(--n-text-secondary); margin-bottom:10px;"></div>
-          <div id="tu-pkt-import-preview" style="overflow-x:auto; max-height:280px; border:1px solid var(--n-border-hairline); border-radius:8px;"></div>
+          <div id="tu-pkt-import-summary"
+            style="font-size:.8125rem; color:var(--n-text-secondary); margin-bottom:10px;"></div>
+          <div id="tu-pkt-import-preview"
+            style="overflow-x:auto; max-height:280px; border:1px solid var(--n-border-hairline); border-radius:8px;">
+          </div>
 
           <div class="modal-foot-bar ctl-lg" style="margin-top:14px;">
             <button type="button" class="btn-outline" onclick="_tuDownloadPaketTemplate()">Unduh Template XLSX</button>
             <button type="button" class="btn-outline" onclick="closeModal('modal-tu-paket-import')">Tutup</button>
-            <button type="button" class="btn-primary" id="tu-pkt-import-btn-submit" onclick="_tuExecutePaketImport()" disabled>
+            <button type="button" class="btn-primary" id="tu-pkt-import-btn-submit" onclick="_tuExecutePaketImport()"
+              disabled>
               Proses &amp; Simpan ke Database
             </button>
           </div>
@@ -1494,14 +1543,15 @@
               Disparitas Data Kiriman Aplikasi NAKHODA Perlu Dilengkapi TU
             </div>
             <div style="font-size:.8125rem; color:#78350F; margin-top:3px;" id="tu-disparity-desc">
-              Terdapat pembaruan personel atau penempatan kapal dari Pengawakan yang belum dilengkapi nomenklatur formal TU.
+              Terdapat pembaruan personel atau penempatan kapal dari Pengawakan yang belum dilengkapi nomenklatur formal
+              TU.
             </div>
             <div id="tu-disparity-summary-list" style="margin-top:6px; font-size:.75rem; color:#78350F;"></div>
           </div>
         </div>
         <div class="ctl-row">
-          <button type="button" class="btn-outline ctl-md" style="border-color:#D97706; color:#92400E; background:#FFFFFF;"
-            onclick="_tuFilterDisparitasNakhoda()">
+          <button type="button" class="btn-outline ctl-md"
+            style="border-color:#D97706; color:#92400E; background:#FFFFFF;" onclick="_tuFilterDisparitasNakhoda()">
             Tampilkan Perlu Dilengkapi
           </button>
         </div>
@@ -1571,7 +1621,8 @@
               <input type="text" id="tu-peg-search-input" placeholder="Cari nama, NIP, kapal..."
                 oninput="_tuDebouncedPegawaiSearch()">
             </div>
-            <select id="tu-komp-filter-periode" class="ctl-select" onchange="_tuKompPeriodeChange()" aria-label="Filter periode TW atau kalender">
+            <select id="tu-komp-filter-periode" class="ctl-select" onchange="_tuKompPeriodeChange()"
+              aria-label="Filter periode TW atau kalender">
               <option value="ALL">Semua Periode</option>
               <option value="TW1">TW I (Jan - Mar)</option>
               <option value="TW2">TW II (Apr - Jun)</option>
@@ -1581,15 +1632,20 @@
               <option value="SEM2">Semester II (Jul - Des)</option>
               <option value="CUSTOM">Rentang Kalender...</option>
             </select>
-            <select id="tu-komp-filter-tahun" class="ctl-select n-hidden" onchange="_tuKompPeriodeChange()" aria-label="Tahun filter periode">
+            <select id="tu-komp-filter-tahun" class="ctl-select n-hidden" onchange="_tuKompPeriodeChange()"
+              aria-label="Tahun filter periode">
               <option value="2025">2025</option>
               <option value="2026" selected>2026</option>
               <option value="2027">2027</option>
             </select>
             <div id="tu-komp-range-wrap" class="n-hidden" style="display:flex; align-items:center; gap:6px;">
-              <input type="date" id="tu-komp-date-start" class="ctl-md tnum" onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}" onchange="_tuKompPeriodeChange()" aria-label="Tanggal mulai filter kalender">
+              <input type="date" id="tu-komp-date-start" class="ctl-md tnum" onkeydown="return false"
+                onpaste="return false" onclick="try{this.showPicker()}catch(e){}" onchange="_tuKompPeriodeChange()"
+                aria-label="Tanggal mulai filter kalender">
               <span style="font-size:.75rem; color:var(--n-text-muted);">s.d.</span>
-              <input type="date" id="tu-komp-date-end" class="ctl-md tnum" onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}" onchange="_tuKompPeriodeChange()" aria-label="Tanggal selesai filter kalender">
+              <input type="date" id="tu-komp-date-end" class="ctl-md tnum" onkeydown="return false"
+                onpaste="return false" onclick="try{this.showPicker()}catch(e){}" onchange="_tuKompPeriodeChange()"
+                aria-label="Tanggal selesai filter kalender">
             </div>
             <select id="tu-filter-status-pegawai" class="ctl-select" onchange="_tuFilterChange()">
               <option value="">Semua Status SDM</option>
@@ -1793,16 +1849,17 @@
         </div>
 
         <div class="modal-foot-bar ctl-lg">
-        <div class="modal-foot-bar ctl-lg" style="justify-content:space-between; flex-wrap:wrap;">
-          <button type="button" class="btn-outline" onclick="_ndOpenFromPegawaiModal()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-            </svg>
-            <span>Buat Surat Tugas</span>
-          </button>
-          <button type="button" class="btn-outline" onclick="closeModal('modal-tu-pegawai-detail')">Tutup</button>
-        </div>
+          <div class="modal-foot-bar ctl-lg" style="justify-content:space-between; flex-wrap:wrap;">
+            <button type="button" class="btn-outline" onclick="_ndOpenFromPegawaiModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>Buat Surat Tugas</span>
+            </button>
+            <button type="button" class="btn-outline" onclick="closeModal('modal-tu-pegawai-detail')">Tutup</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2024,17 +2081,21 @@
 
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
-                  <label for="tu-m-nama">Nama Lengkap (HURUF BESAR, Tanpa Gelar &amp; Simbol) <span style="color:var(--n-crit)">*</span></label>
+                  <label for="tu-m-nama">Nama Lengkap (HURUF BESAR, Tanpa Gelar &amp; Simbol) <span
+                      style="color:var(--n-crit)">*</span></label>
                   <input type="text" id="tu-m-nama" class="ctl-md" style="width:100%; text-transform:uppercase;"
                     placeholder="Contoh: BUDI SANTOSO atau MARUF"
-                    oninput="this.value=this.value.toUpperCase().replace(/[^A-Z\s]/g,'').replace(/\s{2,}/g,' ')" required>
+                    oninput="this.value=this.value.toUpperCase().replace(/[^A-Z\s]/g,'').replace(/\s{2,}/g,' ')"
+                    required>
                 </div>
                 <div class="form-grp" style="margin-bottom:0;" id="tu-m-nip-wrap">
-                  <label for="tu-m-nip" id="tu-m-nip-label">NIP (Wajib 18 Digit Angka) <span id="tu-m-nip-req" style="color:var(--n-crit)">*</span></label>
+                  <label for="tu-m-nip" id="tu-m-nip-label">NIP (Wajib 18 Digit Angka) <span id="tu-m-nip-req"
+                      style="color:var(--n-crit)">*</span></label>
                   <input type="text" id="tu-m-nip" class="ctl-md tnum" style="width:100%;"
                     placeholder="18 digit NIP (PNS / P3K / P3K Paruh Waktu)" maxlength="18"
                     oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,18)">
-                  <div id="tu-m-nip-hint" style="font-size:.7rem; color:var(--n-text-muted); margin-top:2px;">Wajib 18 digit untuk PNS, P3K, dan P3K Paruh Waktu.</div>
+                  <div id="tu-m-nip-hint" style="font-size:.7rem; color:var(--n-text-muted); margin-top:2px;">Wajib 18
+                    digit untuk PNS, P3K, dan P3K Paruh Waktu.</div>
                 </div>
               </div>
 
@@ -2073,7 +2134,8 @@
                   </svg>
                   <span>Data Perjanjian Kerja P3K Penuh Waktu</span>
                 </span>
-                <span class="form-section-badge" style="background:#FDF2F8; color:#9D174D;">P3K (NIP di Kolom Atas)</span>
+                <span class="form-section-badge" style="background:#FDF2F8; color:#9D174D;">P3K (NIP di Kolom
+                  Atas)</span>
               </div>
               <div class="form-grp" style="margin-bottom:0;">
                 <label>Dokumen SK Penempatan / Pengangkatan P3K (Opsional)</label>
@@ -2091,7 +2153,8 @@
                     </svg>
                   </div>
                   <div class="n-file-picker-txt">
-                    <div class="n-file-picker-main" id="tu-p3k-picker-lbl">Pilih Berkas SK Penempatan / P3K (Opsional)</div>
+                    <div class="n-file-picker-main" id="tu-p3k-picker-lbl">Pilih Berkas SK Penempatan / P3K (Opsional)
+                    </div>
                     <div class="n-file-picker-sub" id="tu-p3k-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
@@ -2101,13 +2164,13 @@
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-mulai-p3k">Mulai Kontrak / TMT</label>
-                  <input type="date" id="tu-m-mulai-p3k" class="ctl-md" style="width:100%;"
-                    onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
+                  <input type="date" id="tu-m-mulai-p3k" class="ctl-md" style="width:100%;" onkeydown="return false"
+                    onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-selesai-p3k">Berakhir Kontrak / TMT</label>
-                  <input type="date" id="tu-m-selesai-p3k" class="ctl-md" style="width:100%;"
-                    onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
+                  <input type="date" id="tu-m-selesai-p3k" class="ctl-md" style="width:100%;" onkeydown="return false"
+                    onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
               </div>
             </div>
@@ -2153,7 +2216,8 @@
                     </svg>
                   </div>
                   <div class="n-file-picker-txt">
-                    <div class="n-file-picker-main" id="tu-p3kpw-picker-lbl">Pilih Berkas Keputusan P3K PW (Opsional)</div>
+                    <div class="n-file-picker-main" id="tu-p3kpw-picker-lbl">Pilih Berkas Keputusan P3K PW (Opsional)
+                    </div>
                     <div class="n-file-picker-sub" id="tu-p3kpw-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
@@ -2163,8 +2227,8 @@
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-mulai-p3k-pw">Mulai Kontrak</label>
-                  <input type="date" id="tu-m-mulai-p3k-pw" class="ctl-md" style="width:100%;"
-                    onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
+                  <input type="date" id="tu-m-mulai-p3k-pw" class="ctl-md" style="width:100%;" onkeydown="return false"
+                    onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-selesai-p3k-pw">Selesai Kontrak</label>
@@ -2198,7 +2262,8 @@
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-bidang-pjlp">Bidang Tugas PJLP</label>
                   <select id="tu-m-bidang-pjlp" class="ctl-md" style="width:100%;">
-                    <option value="Awak Kapal Non-ASN (ABK Kontrak)">Awak Kapal Non-ASN (Juru Masak / Oiler / Kelasi)</option>
+                    <option value="Awak Kapal Non-ASN (ABK Kontrak)">Awak Kapal Non-ASN (Juru Masak / Oiler / Kelasi)
+                    </option>
                     <option value="Tenaga Administrasi Perkantoran">Tenaga Administrasi Perkantoran</option>
                     <option value="Tenaga Pengemudi (Driver)">Tenaga Pengemudi (Driver)</option>
                     <option value="Tenaga Keamanan (Satpam)">Tenaga Keamanan (Satpam)</option>
@@ -2224,7 +2289,8 @@
                     </svg>
                   </div>
                   <div class="n-file-picker-txt">
-                    <div class="n-file-picker-main" id="tu-pjlp-picker-lbl">Pilih Berkas SPK / Surat Tugas (Opsional)</div>
+                    <div class="n-file-picker-main" id="tu-pjlp-picker-lbl">Pilih Berkas SPK / Surat Tugas (Opsional)
+                    </div>
                     <div class="n-file-picker-sub" id="tu-pjlp-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
@@ -2234,13 +2300,13 @@
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-mulai-pjlp">Mulai SPK</label>
-                  <input type="date" id="tu-m-mulai-pjlp" class="ctl-md" style="width:100%;"
-                    onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
+                  <input type="date" id="tu-m-mulai-pjlp" class="ctl-md" style="width:100%;" onkeydown="return false"
+                    onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-selesai-pjlp">Selesai SPK</label>
-                  <input type="date" id="tu-m-selesai-pjlp" class="ctl-md" style="width:100%;"
-                    onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
+                  <input type="date" id="tu-m-selesai-pjlp" class="ctl-md" style="width:100%;" onkeydown="return false"
+                    onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
               </div>
             </div>
@@ -2302,7 +2368,8 @@
                     </svg>
                   </div>
                   <div class="n-file-picker-txt">
-                    <div class="n-file-picker-main" id="tu-magang-picker-lbl">Pilih Surat Tugas / Pengantar (Opsional)</div>
+                    <div class="n-file-picker-main" id="tu-magang-picker-lbl">Pilih Surat Tugas / Pengantar (Opsional)
+                    </div>
                     <div class="n-file-picker-sub" id="tu-magang-picker-sub">Dibaca saat diunggah</div>
                   </div>
                 </div>
@@ -2318,8 +2385,8 @@
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-mulai-magang">Tanggal Mulai Magang <span style="color:var(--n-crit)">*</span></label>
-                  <input type="date" id="tu-m-mulai-magang" class="ctl-md" style="width:100%;"
-                    onkeydown="return false" onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
+                  <input type="date" id="tu-m-mulai-magang" class="ctl-md" style="width:100%;" onkeydown="return false"
+                    onpaste="return false" onclick="try{this.showPicker()}catch(e){}">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="tu-m-selesai-magang">Tanggal Selesai Magang <span
@@ -2496,12 +2563,14 @@
     <div class="simanpoa-command-bar">
       <div class="simanpoa-command-top">
         <div class="simanpoa-pillar-grid">
-          <div class="simanpoa-pillar-card active" id="simanpoa-pillar-penatausahaan" onclick="_simanpoaSwitchPillar('penatausahaan')" role="button" tabindex="0">
+          <div class="simanpoa-pillar-card active" id="simanpoa-pillar-penatausahaan"
+            onclick="_simanpoaSwitchPillar('penatausahaan')" role="button" tabindex="0">
             <div class="simanpoa-pillar-left">
               <div class="simanpoa-pillar-title">Penatausahaan BMN</div>
             </div>
           </div>
-          <div class="simanpoa-pillar-card" id="simanpoa-pillar-pengelolaan" onclick="_simanpoaSwitchPillar('pengelolaan')" role="button" tabindex="0">
+          <div class="simanpoa-pillar-card" id="simanpoa-pillar-pengelolaan"
+            onclick="_simanpoaSwitchPillar('pengelolaan')" role="button" tabindex="0">
             <div class="simanpoa-pillar-left">
               <div class="simanpoa-pillar-title">Pengelolaan &amp; Penghapusan</div>
             </div>
@@ -2509,32 +2578,42 @@
         </div>
 
         <div class="simanpoa-command-actions">
-          <button type="button" class="btn-outline ctl-md" id="simanpoa-stnk-alert-btn" onclick="_simanpoaOpenStnkAlertModal()" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.25);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="btn-outline ctl-md" id="simanpoa-stnk-alert-btn"
+            onclick="_simanpoaOpenStnkAlertModal()"
+            style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.25);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
             <span>Peringatan STNK</span>
-            <span class="badge" id="simanpoa-stnk-alert-badge" style="background:#EF4444;color:#FFFFFF;display:none;font-size:0.7rem;padding:2px 6px;">0</span>
+            <span class="badge" id="simanpoa-stnk-alert-badge"
+              style="background:#EF4444;color:#FFFFFF;display:none;font-size:0.7rem;padding:2px 6px;">0</span>
           </button>
-          <button type="button" class="btn-outline ctl-md" onclick="_simanpoaOpenSaktiSyncModal()" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.25);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="btn-outline ctl-md" onclick="_simanpoaOpenSaktiSyncModal()"
+            style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.25);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="17 8 12 3 7 8"></polyline>
               <line x1="12" y1="3" x2="12" y2="15"></line>
             </svg>
             <span>Sinkronisasi SAKTI</span>
           </button>
-          <button type="button" class="btn-outline ctl-md" onclick="_simanpoaExportExcel()" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.25);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="btn-outline ctl-md" onclick="_simanpoaExportExcel()"
+            style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.25);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
             <span>Ekspor (.xlsx)</span>
           </button>
-          <button type="button" class="btn-primary ctl-md" onclick="_bmnSwitchView('form')" style="background:#34D399;color:#064E3B;border-color:#34D399;font-weight:700;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="btn-primary ctl-md" onclick="_bmnSwitchView('form')"
+            style="background:#34D399;color:#064E3B;border-color:#34D399;font-weight:700;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
@@ -2558,31 +2637,39 @@
       <!-- Sub-Workspace Bar Penatausahaan -->
       <div class="simanpoa-subworkspace-bar">
         <div class="simanpoa-subtab-group">
-          <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-neraca" onclick="_simanpoaSelectPenatausahaanSub('neraca')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-neraca"
+            onclick="_simanpoaSelectPenatausahaanSub('neraca')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
               <line x1="8" y1="21" x2="16" y2="21"></line>
               <line x1="12" y1="17" x2="12" y2="21"></line>
             </svg>
             <span>Neraca SAKTI</span>
           </button>
-          <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-sakti11" onclick="_simanpoaSelectPenatausahaanSub('sakti11')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-sakti11"
+            onclick="_simanpoaSelectPenatausahaanSub('sakti11')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 3h18v18H3z"></path>
               <path d="M3 9h18"></path>
               <path d="M9 21V9"></path>
             </svg>
             <span>Rincian Barang (11 Kolom)</span>
           </button>
-          <button type="button" class="simanpoa-subtab-btn active" id="simanpoa-subtab-register" onclick="_simanpoaSelectPenatausahaanSub('register')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="simanpoa-subtab-btn active" id="simanpoa-subtab-register"
+            onclick="_simanpoaSelectPenatausahaanSub('register')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
               <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
             </svg>
             <span>Register Unit Fisik</span>
           </button>
-          <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-kendaraan" onclick="_simanpoaSelectPenatausahaanSub('kendaraan')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-kendaraan"
+            onclick="_simanpoaSelectPenatausahaanSub('kendaraan')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <rect x="1" y="3" width="15" height="13"></rect>
               <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
               <circle cx="5.5" cy="18.5" r="2.5"></circle>
@@ -2619,18 +2706,24 @@
 
         <div class="content-section">
           <div class="n-card" style="padding:0; overflow:hidden;">
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Posisi BMN di Neraca</h3>
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
+              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Posisi BMN di
+                Neraca</h3>
               <div class="ctl-row">
                 <div class="ctl-search">
-                  <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input type="text" id="simanpoa-nrc-search" placeholder="Cari kode akun / uraian neraca..." oninput="_simanpoaFilterNeraca()">
+                  <input type="text" id="simanpoa-nrc-search" placeholder="Cari kode akun / uraian neraca..."
+                    oninput="_simanpoaFilterNeraca()">
                 </div>
-                <button type="button" class="btn-outline ctl-md" onclick="_simanpoaLoadWorkspace(true)">Muat Ulang</button>
-                <button type="button" class="btn-primary ctl-md" onclick="_simanpoaOpenSaktiSyncModal('NERACA')">Unggah Neraca</button>
+                <button type="button" class="btn-outline ctl-md" onclick="_simanpoaLoadWorkspace(true)">Muat
+                  Ulang</button>
+                <button type="button" class="btn-primary ctl-md" onclick="_simanpoaOpenSaktiSyncModal('NERACA')">Unggah
+                  Neraca</button>
               </div>
             </div>
             <div style="overflow-x:auto;">
@@ -2644,7 +2737,10 @@
                   </tr>
                 </thead>
                 <tbody id="simanpoa-tbody-neraca">
-                  <tr><td colspan="4" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat posisi akun neraca BMN...</td></tr>
+                  <tr>
+                    <td colspan="4" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat posisi
+                      akun neraca BMN...</td>
+                  </tr>
                 </tbody>
                 <tfoot id="simanpoa-tfoot-neraca" style="background:var(--n-surface-1); font-weight:700;">
                   <tr>
@@ -2662,41 +2758,51 @@
       <div id="simanpoa-pane-sakti11" class="n-hidden">
         <div class="content-section">
           <div class="n-card" style="padding:0; overflow:hidden;">
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Rincian Daftar Barang (11 Kolom SAKTI)</h3>
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
+              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Rincian Daftar
+                Barang (11 Kolom SAKTI)</h3>
               <div class="ctl-row">
-                <button type="button" class="btn-outline ctl-sm" onclick="_simanpoaLoadWorkspace(true)">Muat Ulang</button>
-                <button type="button" class="btn-primary ctl-sm" onclick="_simanpoaOpenSaktiSyncModal('RINCIAN_BARANG')">Unggah Rincian</button>
+                <button type="button" class="btn-outline ctl-sm" onclick="_simanpoaLoadWorkspace(true)">Muat
+                  Ulang</button>
+                <button type="button" class="btn-primary ctl-sm"
+                  onclick="_simanpoaOpenSaktiSyncModal('RINCIAN_BARANG')">Unggah Rincian</button>
               </div>
             </div>
 
             <div class="table-toolbar">
               <div class="table-toolbar-left">
                 <div class="n-seg">
-                  <button type="button" class="simanpoa-11col-seg-btn active" data-mode="INTRA" onclick="_simanpoaSet11ColMode('INTRA')">
+                  <button type="button" class="simanpoa-11col-seg-btn active" data-mode="INTRA"
+                    onclick="_simanpoaSet11ColMode('INTRA')">
                     Intrakomptabel (&ge; Rp 2.000.000)
                   </button>
-                  <button type="button" class="simanpoa-11col-seg-btn" data-mode="EKSTRA" onclick="_simanpoaSet11ColMode('EKSTRA')">
+                  <button type="button" class="simanpoa-11col-seg-btn" data-mode="EKSTRA"
+                    onclick="_simanpoaSet11ColMode('EKSTRA')">
                     Ekstrakomptabel (&lt; Rp 2.000.000)
                   </button>
-                  <button type="button" class="simanpoa-11col-seg-btn" data-mode="GABUNGAN" onclick="_simanpoaSet11ColMode('GABUNGAN')">
+                  <button type="button" class="simanpoa-11col-seg-btn" data-mode="GABUNGAN"
+                    onclick="_simanpoaSet11ColMode('GABUNGAN')">
                     Gabungan (Intra + Ekstra)
                   </button>
                 </div>
               </div>
               <div class="table-toolbar-right">
                 <div class="ctl-search">
-                  <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input type="text" id="simanpoa-11col-search" placeholder="Cari kode/nama barang..." oninput="_simanpoaFilter11ColTable()">
+                  <input type="text" id="simanpoa-11col-search" placeholder="Cari kode/nama barang..."
+                    oninput="_simanpoaFilter11ColTable()">
                 </div>
               </div>
             </div>
 
             <div style="overflow-x:auto;">
-              <table class="n-table n-table-full sakti-11col-table" id="simanpoa-table-11col" style="font-size:0.75rem;">
+              <table class="n-table n-table-full sakti-11col-table" id="simanpoa-table-11col"
+                style="font-size:0.75rem;">
                 <thead>
                   <tr>
                     <th rowspan="2" style="width:80px;">Kode Akun</th>
@@ -2704,9 +2810,12 @@
                     <th rowspan="2" style="min-width:180px;">Uraian Barang</th>
                     <th rowspan="2" style="width:55px;">Sat</th>
                     <th colspan="2" style="text-align:center; background:rgba(0,0,0,0.02);">Saldo Awal</th>
-                    <th colspan="2" style="text-align:center; background:rgba(16,185,129,0.06); color:#065F46;">Mutasi Bertambah</th>
-                    <th colspan="2" style="text-align:center; background:rgba(239,68,68,0.06); color:#991B1B;">Mutasi Berkurang</th>
-                    <th colspan="2" style="text-align:center; background:rgba(59,130,246,0.06); color:#1E40AF;">Saldo Akhir</th>
+                    <th colspan="2" style="text-align:center; background:rgba(16,185,129,0.06); color:#065F46;">Mutasi
+                      Bertambah</th>
+                    <th colspan="2" style="text-align:center; background:rgba(239,68,68,0.06); color:#991B1B;">Mutasi
+                      Berkurang</th>
+                    <th colspan="2" style="text-align:center; background:rgba(59,130,246,0.06); color:#1E40AF;">Saldo
+                      Akhir</th>
                   </tr>
                   <tr>
                     <th style="text-align:right; width:55px;">Qty</th>
@@ -2720,7 +2829,10 @@
                   </tr>
                 </thead>
                 <tbody id="simanpoa-tbody-11col">
-                  <tr><td colspan="12" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat rincian 11 kolom SAKTI...</td></tr>
+                  <tr>
+                    <td colspan="12" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat rincian
+                      11 kolom SAKTI...</td>
+                  </tr>
                 </tbody>
                 <tfoot id="simanpoa-tfoot-11col" style="background:var(--n-surface-1); font-weight:700;">
                   <!-- Dynamically populated total row -->
@@ -2735,7 +2847,8 @@
       <div id="simanpoa-pane-kendaraan" class="n-hidden">
         <div class="content-section">
           <!-- Peringatan Jatuh Tempo Alert Banner bila ada kendaraan due -->
-          <div id="simanpoa-kendaraan-alert-banner" class="simanpoa-stnk-banner" style="display:none; margin-bottom:14px;"></div>
+          <div id="simanpoa-kendaraan-alert-banner" class="simanpoa-stnk-banner"
+            style="display:none; margin-bottom:14px;"></div>
 
           <div class="ov-kpi-row" style="margin-bottom:14px;">
             <div class="n-card kpi-card">
@@ -2757,15 +2870,19 @@
           </div>
 
           <div class="n-card" style="padding:0; overflow:hidden;">
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Kendaraan Dinas &amp; Pajak STNK</h3>
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
+              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Kendaraan Dinas
+                &amp; Pajak STNK</h3>
               <div class="ctl-row">
                 <div class="ctl-search">
-                  <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input type="text" id="simanpoa-knd-search" placeholder="Cari plat nomor, merek, UPT..." oninput="_simanpoaFilterKendaraan()">
+                  <input type="text" id="simanpoa-knd-search" placeholder="Cari plat nomor, merek, UPT..."
+                    oninput="_simanpoaFilterKendaraan()">
                 </div>
                 <select id="simanpoa-knd-filter-status" class="ctl-select" onchange="_simanpoaFilterKendaraan()">
                   <option value="ALL">Semua Status STNK</option>
@@ -2791,7 +2908,10 @@
                   </tr>
                 </thead>
                 <tbody id="simanpoa-tbody-kendaraan">
-                  <tr><td colspan="8" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat data armada kendaraan dinas...</td></tr>
+                  <tr>
+                    <td colspan="8" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat data
+                      armada kendaraan dinas...</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -2802,540 +2922,563 @@
       <!-- ── SUBPANE 3: REGISTER ASET FISIK & GEOTAGGING (WRAPPER) ── -->
       <div id="simanpoa-pane-register">
 
-    <!-- SUB-VIEW 1: DAFTAR / DASHBOARD INVENTARIS BMN -->
-    <div id="bmn-subview-aset">
-      <!-- 4 KPI Cards BMN -->
-      <div class="content-section">
-        <div class="ov-kpi-row" id="bmn-kpi-strip">
-          <div class="n-card kpi-card">
-            <div class="kpi-label">Total Nilai Perolehan</div>
-            <div class="kpi-value tnum" id="bmn-kpi-gross">Rp —</div>
-            <div class="kpi-sub" id="bmn-kpi-gross-sub"></div>
-          </div>
-          <div class="n-card kpi-card">
-            <div class="kpi-label">Nilai Buku Terkini</div>
-            <div class="kpi-value tnum" id="bmn-kpi-net">Rp —</div>
-            <div class="kpi-sub" id="bmn-kpi-net-sub"></div>
-          </div>
-          <div class="n-card kpi-card">
-            <div class="kpi-label">% Kelaikan Fisik</div>
-            <div class="kpi-value tnum" id="bmn-kpi-laik">—%</div>
-            <div class="kpi-sub" id="bmn-kpi-laik-sub"></div>
-          </div>
-          <div class="n-card kpi-card">
-            <div class="kpi-label">Antrean Usulan Hapus</div>
-            <div class="kpi-value tnum" id="bmn-kpi-hapus">— unit</div>
-            <div class="kpi-sub" id="bmn-kpi-hapus-sub"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Strip Filter Kondisi Fisik BMN & Aksi Usulan Penghapusan -->
-      <div class="content-section" style="margin-bottom:14px;" id="bmn-summary-banner-wrap">
-        <div class="bmn-rekap-grid">
-          <div class="bmn-rekap-chips">
-            <div class="bmn-rekap-card is-active" id="bmn-sum-card-ALL" data-kondisi="ALL" role="button" tabindex="0" onclick="_bmnFilterByKondisi('ALL')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-              <span class="bmn-rekap-title">Semua Kondisi</span>
-            </div>
-
-            <div class="bmn-rekap-card is-baik" id="bmn-sum-card-BAIK" data-kondisi="BAIK" role="button" tabindex="0" onclick="_bmnFilterByKondisi('BAIK')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-              <span class="bmn-rekap-title">Baik</span>
-              <span class="bmn-rekap-count" id="bmn-sum-count-baik">0 unit</span>
-              <span class="bmn-rekap-badge badge-baik" id="bmn-sum-badge-baik">0%</span>
-            </div>
-
-            <div class="bmn-rekap-card is-rr" id="bmn-sum-card-RUSAK_RINGAN" data-kondisi="RUSAK_RINGAN" role="button" tabindex="0" onclick="_bmnFilterByKondisi('RUSAK_RINGAN')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-              <span class="bmn-rekap-title">Rusak Ringan</span>
-              <span class="bmn-rekap-count" id="bmn-sum-count-rr">0 unit</span>
-              <span class="bmn-rekap-badge badge-rr" id="bmn-sum-badge-rr">0%</span>
-            </div>
-
-            <div class="bmn-rekap-card is-rb" id="bmn-sum-card-RUSAK_BERAT" data-kondisi="RUSAK_BERAT" role="button" tabindex="0" onclick="_bmnFilterByKondisi('RUSAK_BERAT')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-              <span class="bmn-rekap-title">Rusak Berat</span>
-              <span class="bmn-rekap-count" id="bmn-sum-count-rb">0 unit</span>
-              <span class="bmn-rekap-badge badge-rb" id="bmn-sum-badge-rb">0%</span>
-            </div>
-          </div>
-
-          <div class="bmn-rekap-action" id="bmn-sum-actions">
-            <button type="button" class="btn-outline ctl-md" onclick="_bmnSelectSubTab('penghapusan'); _bmnOpenCreateHapusModal();">Usulan Penghapusan</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Unified Master Table Container Card -->
-      <div class="content-section">
-        <div class="n-card"
-          style="padding:0; overflow:hidden; border-radius:var(--n-radius-md); box-shadow:var(--n-shadow-1);">
-
-          <div
-            style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Daftar Inventaris BMN</h3>
-              <span class="badge" id="bmn-badge-total-unit"
-                style="background:var(--n-primary-light); color:var(--n-primary); font-size:.75rem; font-weight:600;">Memuat…</span>
-            </div>
-          </div>
-
-          <!-- Baris 2: Toolbar Filter & Pencarian Cepat -->
-          <div class="table-toolbar">
-            <div class="table-toolbar-left">
-              <!-- Segmented Klasifikasi (Buku vs Reguler) -->
-              <div class="n-seg">
-                <button type="button" class="bmn-seg-btn active" data-bmn-pencatatan="ALL"
-                  onclick="_bmnSetPencatatan('ALL')">Semua Aset</button>
-                <button type="button" class="bmn-seg-btn" data-bmn-pencatatan="BUKU"
-                  onclick="_bmnSetPencatatan('BUKU')">Buku (<span id="bmn-seg-count-buku">0</span>)</button>
-                <button type="button" class="bmn-seg-btn" data-bmn-pencatatan="REGULER"
-                  onclick="_bmnSetPencatatan('REGULER')">Reguler (<span id="bmn-seg-count-reg">0</span>)</button>
+        <!-- SUB-VIEW 1: DAFTAR / DASHBOARD INVENTARIS BMN -->
+        <div id="bmn-subview-aset">
+          <!-- 4 KPI Cards BMN -->
+          <div class="content-section">
+            <div class="ov-kpi-row" id="bmn-kpi-strip">
+              <div class="n-card kpi-card">
+                <div class="kpi-label">Total Nilai Perolehan</div>
+                <div class="kpi-value tnum" id="bmn-kpi-gross">Rp —</div>
+                <div class="kpi-sub" id="bmn-kpi-gross-sub"></div>
+              </div>
+              <div class="n-card kpi-card">
+                <div class="kpi-label">Nilai Buku Terkini</div>
+                <div class="kpi-value tnum" id="bmn-kpi-net">Rp —</div>
+                <div class="kpi-sub" id="bmn-kpi-net-sub"></div>
+              </div>
+              <div class="n-card kpi-card">
+                <div class="kpi-label">% Kelaikan Fisik</div>
+                <div class="kpi-value tnum" id="bmn-kpi-laik">—%</div>
+                <div class="kpi-sub" id="bmn-kpi-laik-sub"></div>
+              </div>
+              <div class="n-card kpi-card">
+                <div class="kpi-label">Antrean Usulan Hapus</div>
+                <div class="kpi-value tnum" id="bmn-kpi-hapus">— unit</div>
+                <div class="kpi-sub" id="bmn-kpi-hapus-sub"></div>
               </div>
             </div>
-
-            <!-- Filter Dropdowns & Live Search -->
-            <div class="table-toolbar-right">
-              <input type="hidden" id="bmn-filter-kondisi" value="ALL">
-              <div class="ctl-search">
-                <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input type="text" id="bmn-search-input" placeholder="Cari kode, NUP, nama..."
-                  oninput="_bmnDebouncedSearch()">
-              </div>
-
-              <select id="bmn-filter-upt" class="ctl-select" onchange="_bmnFilterChange()" style="max-width:180px;">
-                <option value="ALL">Semua Lokasi UPT</option>
-              </select>
-            </div>
           </div>
 
-          <!-- Wadah Isi Tabel Register -->
-          <div id="bmn-table-msg" class="n-msg" style="margin:8px 20px 0 20px;"></div>
-          <div style="overflow-x:auto;" id="bmn-table-wrap">
-            <div class="n-table-wrap">
-              <table class="table-skeleton n-table n-table-full">
-                <thead>
-                  <tr>
-                    <th>
-                      <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                    </th>
-                    <th>
-                      <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                    </th>
-                    <th>
-                      <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                    </th>
-                    <th>
-                      <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                    </th>
-                    <th>
-                      <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                    </th>
-                    <th>
-                      <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                    </th>
-                    <th>
-                      <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-xs sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-xs sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-xs sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-xs sk-w-50"></div>
-                    </td>
-                    <td>
-                      <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <!-- Strip Filter Kondisi Fisik BMN & Aksi Usulan Penghapusan -->
+          <div class="content-section" style="margin-bottom:14px;" id="bmn-summary-banner-wrap">
+            <div class="bmn-rekap-grid">
+              <div class="bmn-rekap-chips">
+                <div class="bmn-rekap-card is-active" id="bmn-sum-card-ALL" data-kondisi="ALL" role="button"
+                  tabindex="0" onclick="_bmnFilterByKondisi('ALL')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+                  <span class="bmn-rekap-title">Semua Kondisi</span>
+                </div>
 
-          <!-- Pagination Footer -->
-          <div id="bmn-pagination-bar"
-            style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 20px; border-top:1px solid var(--n-border-hairline); background:var(--n-surface-1); font-size:.8125rem; color:var(--n-text-secondary);">
-            <div id="bmn-page-info">Menampilkan 0 aset</div>
-            <div class="ctl-row ctl-sm">
-              <button type="button" id="bmn-btn-prev" class="btn-outline" onclick="_bmnChangePage(-1)"
-                disabled>Sebelumnya</button>
-              <span id="bmn-page-num" style="padding:2px 6px; font-weight:600; font-size:.78rem;">Halaman 1</span>
-              <button type="button" id="bmn-btn-next" class="btn-outline" onclick="_bmnChangePage(1)"
-                disabled>Berikutnya</button>
-            </div>
-          </div>
+                <div class="bmn-rekap-card is-baik" id="bmn-sum-card-BAIK" data-kondisi="BAIK" role="button"
+                  tabindex="0" onclick="_bmnFilterByKondisi('BAIK')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+                  <span class="bmn-rekap-title">Baik</span>
+                  <span class="bmn-rekap-count" id="bmn-sum-count-baik">0 unit</span>
+                  <span class="bmn-rekap-badge badge-baik" id="bmn-sum-badge-baik">0%</span>
+                </div>
 
-        </div>
-      </div>
-    </div><!-- /bmn-subview-aset -->
-    </div><!-- /simanpoa-pane-register -->
-  </div><!-- /simanpoa-workspace-penatausahaan -->
+                <div class="bmn-rekap-card is-rr" id="bmn-sum-card-RUSAK_RINGAN" data-kondisi="RUSAK_RINGAN"
+                  role="button" tabindex="0" onclick="_bmnFilterByKondisi('RUSAK_RINGAN')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+                  <span class="bmn-rekap-title">Rusak Ringan</span>
+                  <span class="bmn-rekap-count" id="bmn-sum-count-rr">0 unit</span>
+                  <span class="bmn-rekap-badge badge-rr" id="bmn-sum-badge-rr">0%</span>
+                </div>
 
-  <!-- ══════════════════════════════════════════════════════════ -->
-  <!-- WADAH PILAR 2: PENGELOLAAN BMN                              -->
-  <!-- ══════════════════════════════════════════════════════════ -->
-  <div id="simanpoa-workspace-pengelolaan" class="n-hidden">
-
-    <!-- Sub-Workspace Bar Pengelolaan -->
-    <div class="simanpoa-subworkspace-bar">
-      <div class="simanpoa-subtab-group">
-        <button type="button" class="simanpoa-subtab-btn active" id="simanpoa-subtab-docdisposal" onclick="_simanpoaSelectPengelolaanSub('docdisposal')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-            <polyline points="10 9 9 9 8 9"></polyline>
-          </svg>
-          <span>Dokumen SK / BAST</span>
-        </button>
-        <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-usulan" onclick="_simanpoaSelectPengelolaanSub('usulan')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 11 12 14 22 4"></polyline>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-          </svg>
-          <span>Usulan Penghapusan</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- ── SUBPANE 1 PENGELOLAAN: EKSEKUSI BERBASIS DOKUMEN SK / BAST ── -->
-    <div id="simanpoa-pane-docdisposal">
-      <!-- Riwayat Berkas Dokumen Pengelolaan yang Telah Dieksekusi -->
-      <div class="content-section">
-        <div class="n-card" style="padding:0; overflow:hidden;">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-            <div>
-              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Eksekusi Dokumen SK Penghapusan / BAST</h3>
-            </div>
-            <div class="ctl-row">
-              <div class="ctl-search">
-                <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input type="text" id="simanpoa-docdisposal-search" placeholder="Cari no. berkas, SK, keterangan..." oninput="_simanpoaFilterDocDisposal()">
-              </div>
-              <button type="button" class="btn-outline ctl-md" onclick="_bmnLoadPenghapusanList(true)">Muat Ulang</button>
-              <button type="button" class="btn-primary ctl-md" onclick="_simanpoaOpenDocDisposalModal()" style="background:#D97706; border-color:#D97706; color:#FFFFFF;">Unggah SK / BAST</button>
-            </div>
-          </div>
-          <div style="overflow-x:auto;">
-            <table class="n-table n-table-full" id="simanpoa-table-docdisposal-hist" style="font-size:0.8125rem;">
-              <thead>
-                <tr>
-                  <th>No. Berkas / Dokumen</th>
-                  <th>Jenis Pengelolaan</th>
-                  <th>Tanggal Dokumen</th>
-                  <th>Perihal / Keterangan</th>
-                  <th>Jumlah Unit</th>
-                  <th>Akumulasi Nilai Buku</th>
-                  <th>Status Eksekusi</th>
-                </tr>
-              </thead>
-              <tbody id="simanpoa-tbody-docdisposal-hist">
-                <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat riwayat eksekusi dokumen pengelolaan...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── SUBPANE 2 PENGELOLAAN: ALUR USULAN PENGHAPUSAN DJKN (WRAPPER) ── -->
-    <div id="simanpoa-pane-usulan" class="n-hidden">
-      <!-- SUB-VIEW 2: USULAN PENGHAPUSAN BMN (TERPADU DI BMN) -->
-      <div id="bmn-subview-penghapusan">
-      <div id="bmn-view-penghapusan">
-        <!-- 4 KPI Cards Penghapusan -->
-        <div class="content-section">
-          <div class="ov-kpi-row" id="bmn-hps-kpi-strip">
-            <div class="n-card kpi-card">
-              <div class="kpi-label">Total Berkas Usulan</div>
-              <div class="kpi-value tnum" id="bmn-hps-kpi-total">0 berkas</div>
-              <div class="kpi-sub" id="bmn-hps-kpi-total-sub">Seluruh berkas terdaftar</div>
-            </div>
-            <div class="n-card kpi-card">
-              <div class="kpi-label">Dalam Proses Persetujuan</div>
-              <div class="kpi-value tnum" id="bmn-hps-kpi-proses">0 berkas</div>
-              <div class="kpi-sub" id="bmn-hps-kpi-proses-sub">Tahap Usulan &amp; Izin DJKN</div>
-            </div>
-            <div class="n-card kpi-card">
-              <div class="kpi-label">Menunggu SK &amp; BAST</div>
-              <div class="kpi-value tnum" id="bmn-hps-kpi-sk">0 berkas</div>
-              <div class="kpi-sub" id="bmn-hps-kpi-sk-sub">Tahap SK KKP / Eksekusi</div>
-            </div>
-            <div class="n-card kpi-card">
-              <div class="kpi-label">Selesai Dihapus (BAST)</div>
-              <div class="kpi-value tnum" id="bmn-hps-kpi-selesai">0 unit</div>
-              <div class="kpi-sub" id="bmn-hps-kpi-selesai-sub">Rp 0 (Nilai Buku)</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Master Card Berkas Usulan Penghapusan -->
-        <div class="content-section">
-          <div class="n-card"
-            style="padding:0; overflow:hidden; border-radius:var(--n-radius-md); box-shadow:var(--n-shadow-1);">
-            <!-- Baris 1: Header Tabel & Aksi -->
-            <div
-              style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-              <div style="display:flex; align-items:center; gap:10px;">
-                <h3 style="margin:0; font-size:1rem; font-weight:700; color:var(--n-text-primary);">
-                  Berkas Usulan Penghapusan BMN
-                </h3>
-                <span class="badge" id="bmn-hps-badge-total"
-                  style="background:var(--n-primary-light); color:var(--n-primary); font-size:.75rem; font-weight:600;">
-                  0 berkas
-                </span>
-              </div>
-              <div class="ctl-row">
-                <button type="button" class="btn-outline" onclick="_bmnLoadPenghapusanList(true)">
-                  Muat Ulang
-                </button>
-                <button type="button" class="btn-primary" onclick="_bmnOpenCreateHapusModal()">
-                  + Buat Usulan Penghapusan
-                </button>
-              </div>
-            </div>
-
-            <!-- Baris 2: Sub-Toolbar Filter Tahap & Pencarian -->
-            <div class="table-toolbar">
-              <div class="table-toolbar-left">
-                <div class="n-seg">
-                  <button type="button" class="bmn-hps-seg-btn active" data-hps-tahap="ALL"
-                    onclick="_bmnSetHpsTahap('ALL')">Semua Berkas</button>
-                  <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="DRAFT_USULAN"
-                    onclick="_bmnSetHpsTahap('DRAFT_USULAN')">Draft</button>
-                  <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="SURAT_USULAN"
-                    onclick="_bmnSetHpsTahap('SURAT_USULAN')">Surat Usulan</button>
-                  <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="PERSETUJUAN_KEMENKEU"
-                    onclick="_bmnSetHpsTahap('PERSETUJUAN_KEMENKEU')">Persetujuan DJKN</button>
-                  <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="SK_PENGHAPUSAN"
-                    onclick="_bmnSetHpsTahap('SK_PENGHAPUSAN')">SK Penghapusan</button>
-                  <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="BAST_SELESAI"
-                    onclick="_bmnSetHpsTahap('BAST_SELESAI')">Selesai (BAST)</button>
-                  <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="DITOLAK"
-                    onclick="_bmnSetHpsTahap('DITOLAK')">Ditolak</button>
+                <div class="bmn-rekap-card is-rb" id="bmn-sum-card-RUSAK_BERAT" data-kondisi="RUSAK_BERAT" role="button"
+                  tabindex="0" onclick="_bmnFilterByKondisi('RUSAK_BERAT')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+                  <span class="bmn-rekap-title">Rusak Berat</span>
+                  <span class="bmn-rekap-count" id="bmn-sum-count-rb">0 unit</span>
+                  <span class="bmn-rekap-badge badge-rb" id="bmn-sum-badge-rb">0%</span>
                 </div>
               </div>
-              <div class="table-toolbar-right">
+
+              <div class="bmn-rekap-action" id="bmn-sum-actions">
+                <button type="button" class="btn-outline ctl-md"
+                  onclick="_bmnSelectSubTab('penghapusan'); _bmnOpenCreateHapusModal();">Usulan Penghapusan</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Unified Master Table Container Card -->
+          <div class="content-section">
+            <div class="n-card"
+              style="padding:0; overflow:hidden; border-radius:var(--n-radius-md); box-shadow:var(--n-shadow-1);">
+
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Daftar
+                    Inventaris BMN</h3>
+                  <span class="badge" id="bmn-badge-total-unit"
+                    style="background:var(--n-primary-light); color:var(--n-primary); font-size:.75rem; font-weight:600;">Memuat…</span>
+                </div>
+              </div>
+
+              <!-- Baris 2: Toolbar Filter & Pencarian Cepat -->
+              <div class="table-toolbar">
+                <div class="table-toolbar-left">
+                  <!-- Segmented Klasifikasi (Buku vs Reguler) -->
+                  <div class="n-seg">
+                    <button type="button" class="bmn-seg-btn active" data-bmn-pencatatan="ALL"
+                      onclick="_bmnSetPencatatan('ALL')">Semua Aset</button>
+                    <button type="button" class="bmn-seg-btn" data-bmn-pencatatan="BUKU"
+                      onclick="_bmnSetPencatatan('BUKU')">Buku (<span id="bmn-seg-count-buku">0</span>)</button>
+                    <button type="button" class="bmn-seg-btn" data-bmn-pencatatan="REGULER"
+                      onclick="_bmnSetPencatatan('REGULER')">Reguler (<span id="bmn-seg-count-reg">0</span>)</button>
+                  </div>
+                </div>
+
+                <!-- Filter Dropdowns & Live Search -->
+                <div class="table-toolbar-right">
+                  <input type="hidden" id="bmn-filter-kondisi" value="ALL">
+                  <div class="ctl-search">
+                    <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="bmn-search-input" placeholder="Cari kode, NUP, nama..."
+                      oninput="_bmnDebouncedSearch()">
+                  </div>
+
+                  <select id="bmn-filter-upt" class="ctl-select" onchange="_bmnFilterChange()" style="max-width:180px;">
+                    <option value="ALL">Semua Lokasi UPT</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Wadah Isi Tabel Register -->
+              <div id="bmn-table-msg" class="n-msg" style="margin:8px 20px 0 20px;"></div>
+              <div style="overflow-x:auto;" id="bmn-table-wrap">
+                <div class="n-table-wrap">
+                  <table class="table-skeleton n-table n-table-full">
+                    <thead>
+                      <tr>
+                        <th>
+                          <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                        </th>
+                        <th>
+                          <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                        </th>
+                        <th>
+                          <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                        </th>
+                        <th>
+                          <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                        </th>
+                        <th>
+                          <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                        </th>
+                        <th>
+                          <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                        </th>
+                        <th>
+                          <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-xs sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-xs sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-xs sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-xs sk-w-50"></div>
+                        </td>
+                        <td>
+                          <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Pagination Footer -->
+              <div id="bmn-pagination-bar"
+                style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 20px; border-top:1px solid var(--n-border-hairline); background:var(--n-surface-1); font-size:.8125rem; color:var(--n-text-secondary);">
+                <div id="bmn-page-info">Menampilkan 0 aset</div>
+                <div class="ctl-row ctl-sm">
+                  <button type="button" id="bmn-btn-prev" class="btn-outline" onclick="_bmnChangePage(-1)"
+                    disabled>Sebelumnya</button>
+                  <span id="bmn-page-num" style="padding:2px 6px; font-weight:600; font-size:.78rem;">Halaman 1</span>
+                  <button type="button" id="bmn-btn-next" class="btn-outline" onclick="_bmnChangePage(1)"
+                    disabled>Berikutnya</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div><!-- /bmn-subview-aset -->
+      </div><!-- /simanpoa-pane-register -->
+    </div><!-- /simanpoa-workspace-penatausahaan -->
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- WADAH PILAR 2: PENGELOLAAN BMN                              -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div id="simanpoa-workspace-pengelolaan" class="n-hidden">
+
+      <!-- Sub-Workspace Bar Pengelolaan -->
+      <div class="simanpoa-subworkspace-bar">
+        <div class="simanpoa-subtab-group">
+          <button type="button" class="simanpoa-subtab-btn active" id="simanpoa-subtab-docdisposal"
+            onclick="_simanpoaSelectPengelolaanSub('docdisposal')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span>Dokumen SK / BAST</span>
+          </button>
+          <button type="button" class="simanpoa-subtab-btn" id="simanpoa-subtab-usulan"
+            onclick="_simanpoaSelectPengelolaanSub('usulan')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span>Usulan Penghapusan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── SUBPANE 1 PENGELOLAAN: EKSEKUSI BERBASIS DOKUMEN SK / BAST ── -->
+      <div id="simanpoa-pane-docdisposal">
+        <!-- Riwayat Berkas Dokumen Pengelolaan yang Telah Dieksekusi -->
+        <div class="content-section">
+          <div class="n-card" style="padding:0; overflow:hidden;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
+              <div>
+                <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Eksekusi Dokumen
+                  SK Penghapusan / BAST</h3>
+              </div>
+              <div class="ctl-row">
                 <div class="ctl-search">
                   <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input type="text" id="bmn-hps-search-input" placeholder="Cari ID usulan, no. surat..."
-                    oninput="_bmnDebouncedHpsSearch()">
+                  <input type="text" id="simanpoa-docdisposal-search" placeholder="Cari no. berkas, SK, keterangan..."
+                    oninput="_simanpoaFilterDocDisposal()">
                 </div>
+                <button type="button" class="btn-outline ctl-md" onclick="_bmnLoadPenghapusanList(true)">Muat
+                  Ulang</button>
+                <button type="button" class="btn-primary ctl-md" onclick="_simanpoaOpenDocDisposalModal()"
+                  style="background:#D97706; border-color:#D97706; color:#FFFFFF;">Unggah SK / BAST</button>
               </div>
             </div>
-
-            <!-- Wadah Isi Tabel Berkas Usulan -->
-            <div id="bmn-hps-table-msg" class="n-msg" style="margin:8px 20px 0 20px;"></div>
-            <div style="overflow-x:auto;" id="bmn-hps-table-wrap">
-              <div class="n-table-wrap">
-                <table class="table-skeleton n-table n-table-full">
-                  <thead>
-                    <tr>
-                      <th>
-                        <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                      </th>
-                      <th>
-                        <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                      </th>
-                      <th>
-                        <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                      </th>
-                      <th>
-                        <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                      </th>
-                      <th>
-                        <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                      </th>
-                      <th>
-                        <div class="sk-bar sk-bar-xs sk-w-70"></div>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-85"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-100"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-70"></div>
-                      </td>
-                      <td>
-                        <div class="sk-bar sk-bar-sm sk-w-50"></div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+            <div style="overflow-x:auto;">
+              <table class="n-table n-table-full" id="simanpoa-table-docdisposal-hist" style="font-size:0.8125rem;">
+                <thead>
+                  <tr>
+                    <th>No. Berkas / Dokumen</th>
+                    <th>Jenis Pengelolaan</th>
+                    <th>Tanggal Dokumen</th>
+                    <th>Perihal / Keterangan</th>
+                    <th>Jumlah Unit</th>
+                    <th>Akumulasi Nilai Buku</th>
+                    <th>Status Eksekusi</th>
+                  </tr>
+                </thead>
+                <tbody id="simanpoa-tbody-docdisposal-hist">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat riwayat
+                      eksekusi dokumen pengelolaan...</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
       </div>
-    </div><!-- /bmn-subview-penghapusan -->
-    </div><!-- /simanpoa-pane-usulan -->
-  </div><!-- /simanpoa-workspace-pengelolaan -->
+
+      <!-- ── SUBPANE 2 PENGELOLAAN: ALUR USULAN PENGHAPUSAN DJKN (WRAPPER) ── -->
+      <div id="simanpoa-pane-usulan" class="n-hidden">
+        <!-- SUB-VIEW 2: USULAN PENGHAPUSAN BMN (TERPADU DI BMN) -->
+        <div id="bmn-subview-penghapusan">
+          <div id="bmn-view-penghapusan">
+            <!-- 4 KPI Cards Penghapusan -->
+            <div class="content-section">
+              <div class="ov-kpi-row" id="bmn-hps-kpi-strip">
+                <div class="n-card kpi-card">
+                  <div class="kpi-label">Total Berkas Usulan</div>
+                  <div class="kpi-value tnum" id="bmn-hps-kpi-total">0 berkas</div>
+                  <div class="kpi-sub" id="bmn-hps-kpi-total-sub">Seluruh berkas terdaftar</div>
+                </div>
+                <div class="n-card kpi-card">
+                  <div class="kpi-label">Dalam Proses Persetujuan</div>
+                  <div class="kpi-value tnum" id="bmn-hps-kpi-proses">0 berkas</div>
+                  <div class="kpi-sub" id="bmn-hps-kpi-proses-sub">Tahap Usulan &amp; Izin DJKN</div>
+                </div>
+                <div class="n-card kpi-card">
+                  <div class="kpi-label">Menunggu SK &amp; BAST</div>
+                  <div class="kpi-value tnum" id="bmn-hps-kpi-sk">0 berkas</div>
+                  <div class="kpi-sub" id="bmn-hps-kpi-sk-sub">Tahap SK KKP / Eksekusi</div>
+                </div>
+                <div class="n-card kpi-card">
+                  <div class="kpi-label">Selesai Dihapus (BAST)</div>
+                  <div class="kpi-value tnum" id="bmn-hps-kpi-selesai">0 unit</div>
+                  <div class="kpi-sub" id="bmn-hps-kpi-selesai-sub">Rp 0 (Nilai Buku)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Master Card Berkas Usulan Penghapusan -->
+            <div class="content-section">
+              <div class="n-card"
+                style="padding:0; overflow:hidden; border-radius:var(--n-radius-md); box-shadow:var(--n-shadow-1);">
+                <!-- Baris 1: Header Tabel & Aksi -->
+                <div
+                  style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <h3 style="margin:0; font-size:1rem; font-weight:700; color:var(--n-text-primary);">
+                      Berkas Usulan Penghapusan BMN
+                    </h3>
+                    <span class="badge" id="bmn-hps-badge-total"
+                      style="background:var(--n-primary-light); color:var(--n-primary); font-size:.75rem; font-weight:600;">
+                      0 berkas
+                    </span>
+                  </div>
+                  <div class="ctl-row">
+                    <button type="button" class="btn-outline" onclick="_bmnLoadPenghapusanList(true)">
+                      Muat Ulang
+                    </button>
+                    <button type="button" class="btn-primary" onclick="_bmnOpenCreateHapusModal()">
+                      + Buat Usulan Penghapusan
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Baris 2: Sub-Toolbar Filter Tahap & Pencarian -->
+                <div class="table-toolbar">
+                  <div class="table-toolbar-left">
+                    <div class="n-seg">
+                      <button type="button" class="bmn-hps-seg-btn active" data-hps-tahap="ALL"
+                        onclick="_bmnSetHpsTahap('ALL')">Semua Berkas</button>
+                      <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="DRAFT_USULAN"
+                        onclick="_bmnSetHpsTahap('DRAFT_USULAN')">Draft</button>
+                      <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="SURAT_USULAN"
+                        onclick="_bmnSetHpsTahap('SURAT_USULAN')">Surat Usulan</button>
+                      <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="PERSETUJUAN_KEMENKEU"
+                        onclick="_bmnSetHpsTahap('PERSETUJUAN_KEMENKEU')">Persetujuan DJKN</button>
+                      <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="SK_PENGHAPUSAN"
+                        onclick="_bmnSetHpsTahap('SK_PENGHAPUSAN')">SK Penghapusan</button>
+                      <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="BAST_SELESAI"
+                        onclick="_bmnSetHpsTahap('BAST_SELESAI')">Selesai (BAST)</button>
+                      <button type="button" class="bmn-hps-seg-btn" data-hps-tahap="DITOLAK"
+                        onclick="_bmnSetHpsTahap('DITOLAK')">Ditolak</button>
+                    </div>
+                  </div>
+                  <div class="table-toolbar-right">
+                    <div class="ctl-search">
+                      <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                      </svg>
+                      <input type="text" id="bmn-hps-search-input" placeholder="Cari ID usulan, no. surat..."
+                        oninput="_bmnDebouncedHpsSearch()">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Wadah Isi Tabel Berkas Usulan -->
+                <div id="bmn-hps-table-msg" class="n-msg" style="margin:8px 20px 0 20px;"></div>
+                <div style="overflow-x:auto;" id="bmn-hps-table-wrap">
+                  <div class="n-table-wrap">
+                    <table class="table-skeleton n-table n-table-full">
+                      <thead>
+                        <tr>
+                          <th>
+                            <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                          </th>
+                          <th>
+                            <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                          </th>
+                          <th>
+                            <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                          </th>
+                          <th>
+                            <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                          </th>
+                          <th>
+                            <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                          </th>
+                          <th>
+                            <div class="sk-bar sk-bar-xs sk-w-70"></div>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-85"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-100"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-70"></div>
+                          </td>
+                          <td>
+                            <div class="sk-bar sk-bar-sm sk-w-50"></div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div><!-- /bmn-subview-penghapusan -->
+      </div><!-- /simanpoa-pane-usulan -->
+    </div><!-- /simanpoa-workspace-pengelolaan -->
   </div><!-- /tu-pane-bmn -->
 
   <!-- Wadah Kompatibilitas Linter & Legacy Handler -->
@@ -3346,20 +3489,26 @@
   <!-- ======================================================== -->
   <div id="tu-pane-naskah" class="tu-pane n-hidden">
     <div class="n-card" style="margin-bottom:16px;">
-      <div class="n-card-hd" style="display:flex; flex-direction:row; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div class="n-card-hd"
+        style="display:flex; flex-direction:row; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <div>
-          <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--n-text-primary);">Persuratan, Naskah Dinas &amp; SPJ</h2>
+          <h2 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--n-text-primary);">Persuratan, Naskah
+            Dinas &amp; SPJ</h2>
         </div>
         <div class="ctl-row ctl-md" style="flex-wrap:wrap;">
           <button type="button" class="btn-outline" id="nd-btn-open-config" onclick="_ndOpenConfigModal()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+              </path>
             </svg>
             <span>Kop &amp; Penandatangan</span>
           </button>
           <button type="button" class="btn-primary" id="nd-btn-new-quick" onclick="_ndOpenComposer('NOTA_DINAS')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
@@ -3399,16 +3548,25 @@
       <div class="nd-catalog-grid">
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('NOTA_DINAS')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg></span>
             <span class="nd-tpl-code">TU.210</span>
           </div>
           <div class="nd-tpl-title">Nota Dinas (Nodin)</div>
-          <div class="nd-tpl-desc">Komunikasi internal antar pejabat, laporan mingguan, revisi, atau usulan kegiatan.</div>
+          <div class="nd-tpl-desc">Komunikasi internal antar pejabat, laporan mingguan, revisi, atau usulan kegiatan.
+          </div>
         </button>
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('SURAT_DINAS')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg></span>
             <span class="nd-tpl-code">TU.210</span>
           </div>
           <div class="nd-tpl-title">Surat Dinas Keluar</div>
@@ -3417,7 +3575,13 @@
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('UNDANGAN')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg></span>
             <span class="nd-tpl-code">TU.330</span>
           </div>
           <div class="nd-tpl-title">Surat Undangan Rapat</div>
@@ -3426,34 +3590,56 @@
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('SURAT_TUGAS')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <polyline points="17 11 19 13 23 9"></polyline>
+              </svg></span>
             <span class="nd-tpl-code">KP.210</span>
           </div>
           <div class="nd-tpl-title">Surat Tugas (ST)</div>
-          <div class="nd-tpl-desc">Penugasan personel/awak kapal dengan multi-pilih NIP &amp; jabatan dari master pegawai.</div>
+          <div class="nd-tpl-desc">Penugasan personel/awak kapal dengan multi-pilih NIP &amp; jabatan dari master
+            pegawai.</div>
         </button>
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('BAST_PAKET')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg></span>
             <span class="nd-tpl-code">PL.110</span>
           </div>
           <div class="nd-tpl-title">BAST Paket Pengadaan</div>
-          <div class="nd-tpl-desc">Berita Acara Serah Terima pekerjaan lengkap nomor kontrak, nilai, &amp; terbilang.</div>
+          <div class="nd-tpl-desc">Berita Acara Serah Terima pekerjaan lengkap nomor kontrak, nilai, &amp; terbilang.
+          </div>
         </button>
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('BAST_BMN')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+              </svg></span>
             <span class="nd-tpl-code">PL.310</span>
           </div>
           <div class="nd-tpl-title">BAST Penempatan BMN</div>
-          <div class="nd-tpl-desc">Serah terima/pinjam pakai aset fisik individual (Kode Barang, NUP, Kondisi, Lokasi).</div>
+          <div class="nd-tpl-desc">Serah terima/pinjam pakai aset fisik individual (Kode Barang, NUP, Kondisi, Lokasi).
+          </div>
         </button>
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('NODIN_STNK')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+              </svg></span>
             <span class="nd-tpl-code">PL.210</span>
           </div>
           <div class="nd-tpl-title">Nodin Pajak / STNK</div>
@@ -3462,7 +3648,11 @@
 
         <button type="button" class="nd-tpl-card" onclick="_ndOpenComposer('SPJ_BUNDLE')">
           <div class="nd-tpl-head">
-            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></span>
+            <span class="nd-tpl-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              </svg></span>
             <span class="nd-tpl-code">KU.210</span>
           </div>
           <div class="nd-tpl-title">Bundel SPJ &amp; Kuitansi</div>
@@ -3473,18 +3663,21 @@
 
     <!-- Buku Agenda Naskah Dinas -->
     <div class="n-card">
-      <div class="n-card-hd" style="display:flex; flex-direction:row; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div class="n-card-hd"
+        style="display:flex; flex-direction:row; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <h3 style="margin:0; font-size:0.95rem; font-weight:700;">Buku Agenda Naskah Dinas Keluar</h3>
           <span class="badge badge-neutral" id="nd-list-count">0 naskah</span>
         </div>
         <div class="table-toolbar-right ctl-md" style="flex-wrap:wrap;">
           <div class="ctl-search">
-            <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="nd-search-input" placeholder="Cari nomor, perihal, tujuan..." oninput="_ndRenderAgendaTable()">
+            <input type="text" id="nd-search-input" placeholder="Cari nomor, perihal, tujuan..."
+              oninput="_ndRenderAgendaTable()">
           </div>
           <select id="nd-filter-jenis" class="ctl-select" onchange="_ndRenderAgendaTable()">
             <option value="">Semua Jenis Naskah</option>
@@ -3522,7 +3715,10 @@
             </tr>
           </thead>
           <tbody id="nd-agenda-tbody">
-            <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat buku agenda naskah dinas...</td></tr>
+            <tr>
+              <td colspan="6" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat buku agenda
+                naskah dinas...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -3680,7 +3876,8 @@
               <div class="form-grp" style="margin-bottom:0;">
                 <label for="bmn-form-np">Nilai Perolehan / Beli Kotor (Rp) <span
                     style="color:var(--n-crit)">*</span></label>
-                <input type="number" id="bmn-form-np" min="1" step="1" placeholder="0" class="tnum" required oninput="_bmnOnNilaiPerolehanInput()">
+                <input type="number" id="bmn-form-np" min="1" step="1" placeholder="0" class="tnum" required
+                  oninput="_bmnOnNilaiPerolehanInput()">
                 <div id="bmn-form-kapitalisasi-hint" style="margin-top:4px; font-size:0.75rem; font-weight:700;"></div>
               </div>
               <div class="form-grp" style="margin-bottom:0;">
@@ -3692,10 +3889,12 @@
           </div>
 
           <!-- Seksi Khusus: Kendaraan Dinas & STNK (Tampil Jika Kategori Kendaraan) -->
-          <div class="form-section-card" id="bmn-form-seksi-kendaraan" style="display:none; border-left:3px solid #059669;">
+          <div class="form-section-card" id="bmn-form-seksi-kendaraan"
+            style="display:none; border-left:3px solid #059669;">
             <div class="form-section-hd">
               <span class="form-section-title">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
                   <rect x="1" y="3" width="15" height="13"></rect>
                   <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
                   <circle cx="5.5" cy="18.5" r="2.5"></circle>
@@ -3703,23 +3902,29 @@
                 </svg>
                 <span>Kelengkapan Kendaraan Dinas &amp; Monitoring STNK</span>
               </span>
-              <span class="form-section-badge" style="background:#ECFDF5; color:#065F46;">Wajib 2 Dokumen (Fisik + STNK)</span>
+              <span class="form-section-badge" style="background:#ECFDF5; color:#065F46;">Wajib 2 Dokumen (Fisik +
+                STNK)</span>
             </div>
 
             <div style="display:grid; grid-template-columns: 220px 1fr; gap:16px; align-items:start;">
               <div>
-                <input type="file" id="bmn-form-foto-stnk" class="n-file-input-hidden" accept="image/*,application/pdf" onchange="_bmnHandleStnkFile(event)">
+                <input type="file" id="bmn-form-foto-stnk" class="n-file-input-hidden" accept="image/*,application/pdf"
+                  onchange="_bmnHandleStnkFile(event)">
                 <label for="bmn-form-foto-stnk" class="n-file-trigger-btn">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                     <circle cx="8.5" cy="8.5" r="1.5"></circle>
                     <polyline points="21 15 16 10 5 21"></polyline>
                   </svg>
                   <span>Unggah Foto / PDF STNK</span>
                 </label>
-                <div id="bmn-stnk-preview-wrap" class="stnk-preview-frame" style="position:relative; width:100%; height:118px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
-                  <img id="bmn-stnk-preview-img" src="" alt="Pratinjau STNK" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
-                  <div id="bmn-stnk-placeholder" style="font-size:0.75rem; color:var(--n-text-muted); text-align:center; padding:8px;">
+                <div id="bmn-stnk-preview-wrap" class="stnk-preview-frame"
+                  style="position:relative; width:100%; height:118px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
+                  <img id="bmn-stnk-preview-img" src="" alt="Pratinjau STNK"
+                    style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
+                  <div id="bmn-stnk-placeholder"
+                    style="font-size:0.75rem; color:var(--n-text-muted); text-align:center; padding:8px;">
                     Unggah foto/PDF STNK
                   </div>
                   <div class="stnk-scan-overlay" aria-hidden="true">
@@ -3731,8 +3936,10 @@
 
               <div>
                 <div class="stnk-scan-toolbar">
-                  <button type="button" class="btn-outline ctl-sm" id="bmn-btn-scan-stnk" onclick="_bmnTriggerStnkOcr()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <button type="button" class="btn-outline ctl-sm" id="bmn-btn-scan-stnk"
+                    onclick="_bmnTriggerStnkOcr()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
                       <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
                       <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
                       <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
@@ -3743,7 +3950,8 @@
                   </button>
                   <span id="bmn-stnk-conf-badge" class="stnk-ocr-confidence-badge" style="display:none;"></span>
                 </div>
-                <div id="bmn-stnk-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite"></div>
+                <div id="bmn-stnk-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite">
+                </div>
                 <div id="bmn-stnk-ocr-status" style="font-size:0.75rem; color:var(--n-text-muted); margin-top:6px;">
                   Setelah berkas diunggah, OCR membaca identitas dan masa berlaku STNK.
                 </div>
@@ -3755,23 +3963,30 @@
 
             <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:14px; margin-top:12px;">
               <div class="form-grp">
-                <label for="bmn-form-nopol">Nomor Polisi (Plat Nomor) <span style="color:var(--n-crit)">*</span><span id="bmn-stnk-flag-nopol"></span></label>
-                <input type="text" id="bmn-form-nopol" placeholder="Mis. B 1042 PQA" style="text-transform:uppercase;" oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-nopol')">
+                <label for="bmn-form-nopol">Nomor Polisi (Plat Nomor) <span style="color:var(--n-crit)">*</span><span
+                    id="bmn-stnk-flag-nopol"></span></label>
+                <input type="text" id="bmn-form-nopol" placeholder="Mis. B 1042 PQA" style="text-transform:uppercase;"
+                  oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-nopol')">
               </div>
               <div class="form-grp">
-                <label for="bmn-form-tgl-pajak">Jatuh Tempo Pajak Tahunan <span style="color:var(--n-crit)">*</span><span id="bmn-stnk-flag-pajak"></span></label>
-                <input type="date" id="bmn-form-tgl-pajak" oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-pajak')" onchange="_stnkClearFieldFlag(this, 'bmn-stnk-flag-pajak')">
+                <label for="bmn-form-tgl-pajak">Jatuh Tempo Pajak Tahunan <span
+                    style="color:var(--n-crit)">*</span><span id="bmn-stnk-flag-pajak"></span></label>
+                <input type="date" id="bmn-form-tgl-pajak" oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-pajak')"
+                  onchange="_stnkClearFieldFlag(this, 'bmn-stnk-flag-pajak')">
               </div>
               <div class="form-grp">
                 <label for="bmn-form-tgl-stnk">Jatuh Tempo STNK 5 Tahunan<span id="bmn-stnk-flag-stnk"></span></label>
-                <input type="date" id="bmn-form-tgl-stnk" oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk'); _stnkOnStnk5Change('form');" onchange="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk'); _stnkOnStnk5Change('form');">
+                <input type="date" id="bmn-form-tgl-stnk"
+                  oninput="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk'); _stnkOnStnk5Change('form');"
+                  onchange="_stnkClearFieldFlag(this, 'bmn-stnk-flag-stnk'); _stnkOnStnk5Change('form');">
               </div>
             </div>
 
             <div id="bmn-stnk-ocr-result-box" class="stnk-ocr-panel">
               <div style="display:flex; align-items:center; gap:8px;">
                 <input type="checkbox" id="bmn-form-stnk-verified" value="YA">
-                <label for="bmn-form-stnk-verified" style="font-weight:600; font-size:0.75rem; cursor:pointer; margin:0;">
+                <label for="bmn-form-stnk-verified"
+                  style="font-weight:600; font-size:0.75rem; cursor:pointer; margin:0;">
                   Saya menyatakan telah memeriksa fisik/scan STNK dan data jatuh tempo telah diverifikasi akurat.
                 </label>
               </div>
@@ -4049,7 +4264,8 @@
           </div>
 
           <div style="font-size:0.75rem; color:var(--n-text-muted); margin-bottom:12px;">
-            Hanya aset berstatus AKTIF (diprioritaskan kondisi Rusak Berat). Aset yang dipilih masuk status karantina (PENDING_HAPUS).
+            Hanya aset berstatus AKTIF (diprioritaskan kondisi Rusak Berat). Aset yang dipilih masuk status karantina
+            (PENDING_HAPUS).
           </div>
 
           <div class="ctl-row ctl-sm" style="margin-bottom:12px; gap:8px;">
@@ -4265,7 +4481,8 @@
         </button>
         <div class="ctl-row ctl-lg">
           <button type="button" class="btn-outline" id="btn-nd-from-hapus" onclick="_ndOpenFromPenghapusan()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
             </svg>
@@ -4356,8 +4573,10 @@
             Unggah berkas resmi cetakan SAKTI Kemenkeu (Neraca, Intrakomptabel, Ekstrakomptabel, atau Gabungan).
           </div>
         </div>
-        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-sakti-pdf')" aria-label="Tutup">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-sakti-pdf')"
+          aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -4368,10 +4587,13 @@
         <div id="simanpoa-sync-msg" class="n-msg"></div>
 
         <!-- Dropzone Unggah PDF / Excel SAKTI -->
-        <div class="bmn-dropzone" id="simanpoa-dropzone-sakti" role="button" tabindex="0" onclick="document.getElementById('simanpoa-file-sakti').click()">
-          <input type="file" id="simanpoa-file-sakti" accept=".pdf,.xlsx,.xls,.csv" style="display:none;" onchange="_simanpoaHandleSaktiFile(event)">
+        <div class="bmn-dropzone" id="simanpoa-dropzone-sakti" role="button" tabindex="0"
+          onclick="document.getElementById('simanpoa-file-sakti').click()">
+          <input type="file" id="simanpoa-file-sakti" accept=".pdf,.xlsx,.xls,.csv" style="display:none;"
+            onchange="_simanpoaHandleSaktiFile(event)">
           <div style="display:flex; justify-content:center; margin-bottom:8px; color:var(--n-primary);">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
               <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -4385,7 +4607,8 @@
           <div style="font-size:0.78rem; color:var(--n-text-muted); margin-top:4px;">
             Mendukung Laporan Neraca, Intrakomptabel, Ekstrakomptabel, dan Gabungan (.pdf, .xlsx, .xls, .csv)
           </div>
-          <button type="button" class="btn-outline ctl-md bmn-dropzone-cta" onclick="event.stopPropagation(); document.getElementById('simanpoa-file-sakti').click();">
+          <button type="button" class="btn-outline ctl-md bmn-dropzone-cta"
+            onclick="event.stopPropagation(); document.getElementById('simanpoa-file-sakti').click();">
             Pilih Berkas Laporan SAKTI
           </button>
         </div>
@@ -4394,9 +4617,12 @@
         <div class="form-section-card" style="margin-top:14px;">
           <div class="form-section-hd">
             <span class="form-section-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
               </svg>
               <span>Parameter &amp; Jenis Dokumen SAKTI</span>
             </span>
@@ -4435,7 +4661,8 @@
             <span id="simanpoa-sync-parse-pct" class="tnum font-bold">0%</span>
           </div>
           <div style="width:100%; height:7px; background:rgba(0,0,0,0.08); border-radius:4px; overflow:hidden;">
-            <div id="simanpoa-sync-parse-fill" style="width:0%; height:100%; background:var(--n-primary); transition:width 0.25s ease;"></div>
+            <div id="simanpoa-sync-parse-fill"
+              style="width:0%; height:100%; background:var(--n-primary); transition:width 0.25s ease;"></div>
           </div>
         </div>
 
@@ -4445,10 +4672,12 @@
             <div style="font-weight:700; font-size:0.875rem; color:var(--n-text-primary);">
               Hasil Pembacaan Dokumen: <span id="simanpoa-sync-count-lbl" class="tnum">0 baris</span>
             </div>
-            <span id="simanpoa-sync-status-badge" class="badge" style="background:#ECFDF5; color:#065F46;">Siap Diterapkan</span>
+            <span id="simanpoa-sync-status-badge" class="badge" style="background:#ECFDF5; color:#065F46;">Siap
+              Diterapkan</span>
           </div>
 
-          <div style="max-height:240px; overflow-y:auto; overflow-x:auto; border:1px solid var(--n-border); border-radius:8px;">
+          <div
+            style="max-height:240px; overflow-y:auto; overflow-x:auto; border:1px solid var(--n-border); border-radius:8px;">
             <table class="n-table" style="font-size:0.75rem; width:100%;" id="simanpoa-sync-preview-table">
               <thead id="simanpoa-sync-preview-thead">
                 <tr>
@@ -4468,7 +4697,8 @@
 
       <div class="modal-foot-bar ctl-lg">
         <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-sakti-pdf')">Batal</button>
-        <button type="button" class="btn-primary" id="simanpoa-btn-commit-sync" onclick="_simanpoaCommitSaktiSync()" disabled>
+        <button type="button" class="btn-primary" id="simanpoa-btn-commit-sync" onclick="_simanpoaCommitSaktiSync()"
+          disabled>
           Terapkan ke Basis Data SIMANPOA
         </button>
       </div>
@@ -4487,8 +4717,10 @@
             Cocokkan aset dalam dokumen PDF (SK Penghapusan / BAST) untuk dieksekusi.
           </div>
         </div>
-        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-doc-disposal')" aria-label="Tutup">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-doc-disposal')"
+          aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -4499,10 +4731,13 @@
         <div id="simanpoa-disposal-msg" class="n-msg"></div>
 
         <!-- Dropzone Dokumen SK / BAST -->
-        <div class="bmn-dropzone" id="simanpoa-dropzone-disposal" role="button" tabindex="0" onclick="document.getElementById('simanpoa-file-disposal').click()">
-          <input type="file" id="simanpoa-file-disposal" accept=".pdf,image/*" style="display:none;" onchange="_simanpoaHandleDisposalFile(event)">
+        <div class="bmn-dropzone" id="simanpoa-dropzone-disposal" role="button" tabindex="0"
+          onclick="document.getElementById('simanpoa-file-disposal').click()">
+          <input type="file" id="simanpoa-file-disposal" accept=".pdf,image/*" style="display:none;"
+            onchange="_simanpoaHandleDisposalFile(event)">
           <div style="display:flex; justify-content:center; margin-bottom:8px; color:#D97706;">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
               <line x1="12" y1="18" x2="12" y2="12"></line>
@@ -4515,7 +4750,8 @@
           <div style="font-size:0.78rem; color:var(--n-text-muted); margin-top:4px;">
             Baca nomor surat, tanggal, dan cocokkan aset terkait
           </div>
-          <button type="button" class="btn-outline ctl-md bmn-dropzone-cta" onclick="event.stopPropagation(); document.getElementById('simanpoa-file-disposal').click();">
+          <button type="button" class="btn-outline ctl-md bmn-dropzone-cta"
+            onclick="event.stopPropagation(); document.getElementById('simanpoa-file-disposal').click();">
             Pilih Berkas SK / BAST
           </button>
         </div>
@@ -4524,7 +4760,8 @@
         <div class="form-section-card" style="margin-top:14px;">
           <div class="form-section-hd">
             <span class="form-section-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                 <polyline points="14 2 14 8 20 8"></polyline>
               </svg>
@@ -4535,7 +4772,8 @@
 
           <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px;">
             <div class="form-grp">
-              <label for="simanpoa-disp-nomor">Nomor Dokumen / SK / BAST <span style="color:var(--n-crit)">*</span></label>
+              <label for="simanpoa-disp-nomor">Nomor Dokumen / SK / BAST <span
+                  style="color:var(--n-crit)">*</span></label>
               <input type="text" id="simanpoa-disp-nomor" placeholder="Contoh: KEP.112/MEN-KP/2026" required>
             </div>
             <div class="form-grp">
@@ -4543,7 +4781,8 @@
               <input type="date" id="simanpoa-disp-tgl" required>
             </div>
             <div class="form-grp">
-              <label for="simanpoa-disp-jenis">Jenis Tindakan Pengelolaan <span style="color:var(--n-crit)">*</span></label>
+              <label for="simanpoa-disp-jenis">Jenis Tindakan Pengelolaan <span
+                  style="color:var(--n-crit)">*</span></label>
               <select id="simanpoa-disp-jenis" required>
                 <option value="SK_PENGHAPUSAN">SK Penghapusan (Hapus Saldo Buku &amp; Fisik)</option>
                 <option value="TRANSFER_KELUAR">BAST Transfer Keluar (Mutasi ke Satker Lain)</option>
@@ -4552,8 +4791,10 @@
               </select>
             </div>
             <div class="form-grp" style="grid-column: span 2; margin-bottom:0;">
-              <label for="simanpoa-disp-ket">Keterangan / Perihal Dokumen <span style="color:var(--n-crit)">*</span></label>
-              <input type="text" id="simanpoa-disp-ket" placeholder="Contoh: Penghapusan inventaris peralatan mesin rusak berat Dit. POA">
+              <label for="simanpoa-disp-ket">Keterangan / Perihal Dokumen <span
+                  style="color:var(--n-crit)">*</span></label>
+              <input type="text" id="simanpoa-disp-ket"
+                placeholder="Contoh: Penghapusan inventaris peralatan mesin rusak berat Dit. POA">
             </div>
             <div class="form-grp" style="margin-bottom:0;">
               <label for="simanpoa-disp-instansi">Instansi Tujuan / Pihak Kedua</label>
@@ -4566,7 +4807,8 @@
         <div class="form-section-card is-white" style="margin-top:14px;">
           <div class="form-section-hd">
             <span class="form-section-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 11 12 14 22 4"></polyline>
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
               </svg>
@@ -4576,7 +4818,8 @@
           </div>
 
           <div style="font-size:0.75rem; color:var(--n-text-muted); margin-bottom:10px;">
-            Centang unit aset yang sesuai dengan lampiran SK / BAST. Aset yang dicentang dikurangi dari inventaris aktif.
+            Centang unit aset yang sesuai dengan lampiran SK / BAST. Aset yang dicentang dikurangi dari inventaris
+            aktif.
           </div>
 
           <div style="max-height:220px; overflow-y:auto; border:1px solid var(--n-border); border-radius:8px;">
@@ -4584,7 +4827,8 @@
               <thead>
                 <tr>
                   <th style="width:36px; text-align:center;">
-                    <input type="checkbox" id="simanpoa-disp-th-toggle" onchange="_simanpoaToggleAllDisposalAsets(this)">
+                    <input type="checkbox" id="simanpoa-disp-th-toggle"
+                      onchange="_simanpoaToggleAllDisposalAsets(this)">
                   </th>
                   <th>Kode Barang &amp; NUP</th>
                   <th>Nama Barang / No. Polisi</th>
@@ -4594,7 +4838,10 @@
                 </tr>
               </thead>
               <tbody id="simanpoa-disp-tbody-match">
-                <tr><td colspan="6" style="text-align:center; padding:18px; color:var(--n-text-muted);">Silakan unggah dokumen SK / BAST untuk mencocokkan aset...</td></tr>
+                <tr>
+                  <td colspan="6" style="text-align:center; padding:18px; color:var(--n-text-muted);">Silakan unggah
+                    dokumen SK / BAST untuk mencocokkan aset...</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -4603,7 +4850,8 @@
 
       <div class="modal-foot-bar ctl-lg">
         <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-doc-disposal')">Batal</button>
-        <button type="button" class="btn-primary" id="simanpoa-btn-execute-disposal" onclick="_simanpoaExecuteDocDisposal()" disabled style="background:#D97706; border-color:#D97706;">
+        <button type="button" class="btn-primary" id="simanpoa-btn-execute-disposal"
+          onclick="_simanpoaExecuteDocDisposal()" disabled style="background:#D97706; border-color:#D97706;">
           Konfirmasi &amp; Eksekusi Pengurangan Aset
         </button>
       </div>
@@ -4618,7 +4866,8 @@
       <div class="modal-hd-bar">
         <div>
           <h2 style="display:flex; align-items:center; gap:8px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
               <line x1="12" y1="9" x2="12" y2="13"></line>
               <line x1="12" y1="17" x2="12.01" y2="17"></line>
@@ -4629,8 +4878,10 @@
             Siklus Peringatan: H-30, H-7, H-1, Hari H, dan Peringatan Harian bila Lewat Tenggat
           </div>
         </div>
-        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-stnk-alert')" aria-label="Tutup">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-stnk-alert')"
+          aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -4659,10 +4910,13 @@
       <div class="modal-hd-bar">
         <div>
           <h2>Perbarui STNK &amp; Pajak Kendaraan</h2>
-          <div class="modal-hd-sub" id="simanpoa-quick-stnk-sub">Perpanjangan masa berlaku pajak tahunan / STNK baru</div>
+          <div class="modal-hd-sub" id="simanpoa-quick-stnk-sub">Perpanjangan masa berlaku pajak tahunan / STNK baru
+          </div>
         </div>
-        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-quick-stnk')" aria-label="Tutup">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeModal('modal-simanpoa-quick-stnk')"
+          aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -4679,18 +4933,23 @@
             <label>Unggah Foto / Scan PDF STNK (Auto-OCR)</label>
             <div style="display:grid; grid-template-columns: 160px 1fr; gap:12px; align-items:start;">
               <div>
-                <input type="file" id="simanpoa-qs-file-stnk" class="n-file-input-hidden" accept="image/*,application/pdf" onchange="_simanpoaHandleQuickStnkFile(event)">
+                <input type="file" id="simanpoa-qs-file-stnk" class="n-file-input-hidden"
+                  accept="image/*,application/pdf" onchange="_simanpoaHandleQuickStnkFile(event)">
                 <label for="simanpoa-qs-file-stnk" class="n-file-trigger-btn">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                     <circle cx="8.5" cy="8.5" r="1.5"></circle>
                     <polyline points="21 15 16 10 5 21"></polyline>
                   </svg>
                   <span>Pilih Berkas STNK</span>
                 </label>
-                <div id="simanpoa-qs-preview-wrap" class="stnk-preview-frame" style="width:100%; height:88px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
-                  <img id="simanpoa-qs-preview-img" src="" alt="Pratinjau STNK" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
-                  <div id="simanpoa-qs-placeholder" style="font-size:0.7rem; color:var(--n-text-muted); text-align:center; padding:6px;">
+                <div id="simanpoa-qs-preview-wrap" class="stnk-preview-frame"
+                  style="width:100%; height:88px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
+                  <img id="simanpoa-qs-preview-img" src="" alt="Pratinjau STNK"
+                    style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
+                  <div id="simanpoa-qs-placeholder"
+                    style="font-size:0.7rem; color:var(--n-text-muted); text-align:center; padding:6px;">
                     Foto / PDF STNK
                   </div>
                   <div class="stnk-scan-overlay" aria-hidden="true">
@@ -4702,8 +4961,10 @@
 
               <div>
                 <div class="stnk-scan-toolbar">
-                  <button type="button" class="btn-outline ctl-sm" id="simanpoa-qs-btn-rescan" onclick="_simanpoaTriggerQuickStnkOcr()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <button type="button" class="btn-outline ctl-sm" id="simanpoa-qs-btn-rescan"
+                    onclick="_simanpoaTriggerQuickStnkOcr()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
                       <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
                       <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
                       <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
@@ -4714,7 +4975,8 @@
                   </button>
                   <span id="simanpoa-qs-conf-badge" class="stnk-ocr-confidence-badge" style="display:none;"></span>
                 </div>
-                <div id="simanpoa-qs-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite"></div>
+                <div id="simanpoa-qs-scanning-box" class="stnk-scanning-banner n-hidden" role="status"
+                  aria-live="polite"></div>
                 <div id="simanpoa-qs-ocr-status" style="font-size:0.74rem; color:var(--n-text-muted); margin-top:6px;">
                   Unggah STNK atau Notice Pajak untuk membaca plat nomor, jatuh tempo, dan identitas kendaraan.
                 </div>
@@ -4725,23 +4987,32 @@
           </div>
 
           <div class="form-grp">
-            <label for="simanpoa-qs-nopol">Nomor Polisi (Plat Nomor) <span style="color:var(--n-crit)">*</span><span id="simanpoa-qs-flag-nopol"></span></label>
-            <input type="text" id="simanpoa-qs-nopol" required style="text-transform:uppercase;" oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-nopol')">
+            <label for="simanpoa-qs-nopol">Nomor Polisi (Plat Nomor) <span style="color:var(--n-crit)">*</span><span
+                id="simanpoa-qs-flag-nopol"></span></label>
+            <input type="text" id="simanpoa-qs-nopol" required style="text-transform:uppercase;"
+              oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-nopol')">
           </div>
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
             <div class="form-grp">
-              <label for="simanpoa-qs-tgl-pajak">Jatuh Tempo Pajak Tahunan <span style="color:var(--n-crit)">*</span><span id="simanpoa-qs-flag-pajak"></span></label>
-              <input type="date" id="simanpoa-qs-tgl-pajak" oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')" onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')">
+              <label for="simanpoa-qs-tgl-pajak">Jatuh Tempo Pajak Tahunan <span
+                  style="color:var(--n-crit)">*</span><span id="simanpoa-qs-flag-pajak"></span></label>
+              <input type="date" id="simanpoa-qs-tgl-pajak"
+                oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')"
+                onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')">
             </div>
             <div class="form-grp">
-              <label for="simanpoa-qs-tgl-stnk">Jatuh Tempo STNK 5 Tahunan<span id="simanpoa-qs-flag-stnk"></span></label>
-              <input type="date" id="simanpoa-qs-tgl-stnk" oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');" onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');">
+              <label for="simanpoa-qs-tgl-stnk">Jatuh Tempo STNK 5 Tahunan<span
+                  id="simanpoa-qs-flag-stnk"></span></label>
+              <input type="date" id="simanpoa-qs-tgl-stnk"
+                oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');"
+                onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');">
             </div>
           </div>
 
           <div class="modal-foot-bar ctl-lg" style="margin-top:16px; justify-content:space-between; flex-wrap:wrap;">
             <button type="button" class="btn-outline" id="simanpoa-qs-btn-nodin" onclick="_ndOpenFromQuickStnkModal()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                 <polyline points="14 2 14 8 20 8"></polyline>
               </svg>
@@ -4765,10 +5036,14 @@
       <div class="modal-hd-bar">
         <div>
           <h2 id="nd-comp-title">Buat Naskah Dinas</h2>
-          <div class="modal-hd-sub" id="nd-comp-subtitle">Format baku Permen KP No. 13 Tahun 2025 — pratinjau A4 diperbarui saat mengetik.</div>
+          <div class="modal-hd-sub" id="nd-comp-subtitle">Format baku Permen KP No. 13 Tahun 2025 — pratinjau A4
+            diperbarui saat mengetik.</div>
         </div>
         <button type="button" class="btn-icon-close" onclick="closeModal('modal-nd-composer')" aria-label="Tutup">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
         </button>
       </div>
 
@@ -4777,8 +5052,10 @@
 
         <!-- Tab Mobile: Form vs Pratinjau A4 -->
         <div class="nd-composer-tabs ctl-sm">
-          <button type="button" class="btn-primary" id="nd-tab-form-btn" onclick="_ndToggleMobilePreview(false)">Isi Form</button>
-          <button type="button" class="btn-outline" id="nd-tab-prev-btn" onclick="_ndToggleMobilePreview(true)">Pratinjau A4</button>
+          <button type="button" class="btn-primary" id="nd-tab-form-btn" onclick="_ndToggleMobilePreview(false)">Isi
+            Form</button>
+          <button type="button" class="btn-outline" id="nd-tab-prev-btn"
+            onclick="_ndToggleMobilePreview(true)">Pratinjau A4</button>
         </div>
 
         <div class="nd-composer-grid" id="nd-composer-grid">
@@ -4832,11 +5109,13 @@
               <div style="display:grid; grid-template-columns:1.35fr 0.65fr; gap:10px;">
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="nd-f-nomor">Nomor Naskah</label>
-                  <input type="text" id="nd-f-nomor" placeholder="B.001/DJPSDKP.3/TU.210/XII/2026" oninput="_ndRenderLivePreview()">
+                  <input type="text" id="nd-f-nomor" placeholder="B.001/DJPSDKP.3/TU.210/XII/2026"
+                    oninput="_ndRenderLivePreview()">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="nd-f-lampiran">Lampiran</label>
-                  <input type="text" id="nd-f-lampiran" value="-" placeholder="Satu Berkas" oninput="_ndRenderLivePreview()">
+                  <input type="text" id="nd-f-lampiran" value="-" placeholder="Satu Berkas"
+                    oninput="_ndRenderLivePreview()">
                 </div>
               </div>
             </div>
@@ -4846,21 +5125,25 @@
               <div class="nd-section-title"><span>2. Tujuan, Pengirim &amp; Perihal</span></div>
               <div class="form-grp">
                 <label for="nd-f-perihal">Hal / Judul Naskah <span style="color:var(--n-crit)">*</span></label>
-                <input type="text" id="nd-f-perihal" placeholder="Mis. Undangan Rapat Koordinasi Evaluasi Anggaran" oninput="_ndRenderLivePreview()">
+                <input type="text" id="nd-f-perihal" placeholder="Mis. Undangan Rapat Koordinasi Evaluasi Anggaran"
+                  oninput="_ndRenderLivePreview()">
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="form-grp">
                   <label for="nd-f-tujuan">Kepada / Yth.</label>
-                  <textarea id="nd-f-tujuan" rows="2" placeholder="Direktur Pengendalian Operasi Armada" oninput="_ndRenderLivePreview()"></textarea>
+                  <textarea id="nd-f-tujuan" rows="2" placeholder="Direktur Pengendalian Operasi Armada"
+                    oninput="_ndRenderLivePreview()"></textarea>
                 </div>
                 <div class="form-grp">
                   <label for="nd-f-dari">Dari / Unit Pengirim</label>
-                  <input type="text" id="nd-f-dari" placeholder="Kepala Subbagian Tata Usaha" oninput="_ndRenderLivePreview()">
+                  <input type="text" id="nd-f-dari" placeholder="Kepala Subbagian Tata Usaha"
+                    oninput="_ndRenderLivePreview()">
                 </div>
               </div>
               <div class="form-grp" id="nd-grp-alamat-tujuan" style="margin-bottom:0;">
                 <label for="nd-f-alamat-tujuan">Kota / Lokasi Tujuan (di ...)</label>
-                <input type="text" id="nd-f-alamat-tujuan" value="Tempat" placeholder="Jakarta / Tempat" oninput="_ndRenderLivePreview()">
+                <input type="text" id="nd-f-alamat-tujuan" value="Tempat" placeholder="Jakarta / Tempat"
+                  oninput="_ndRenderLivePreview()">
               </div>
             </div>
 
@@ -4879,11 +5162,13 @@
               </div>
               <div class="form-grp">
                 <label for="nd-u-tempat">Tempat / Tautan Rapat</label>
-                <input type="text" id="nd-u-tempat" value="Ruang Rapat Dit. POA, Gedung Mina Bahari IV Lt. 14" oninput="_ndRenderLivePreview()">
+                <input type="text" id="nd-u-tempat" value="Ruang Rapat Dit. POA, Gedung Mina Bahari IV Lt. 14"
+                  oninput="_ndRenderLivePreview()">
               </div>
               <div class="form-grp" style="margin-bottom:0;">
                 <label for="nd-u-agenda">Agenda Rapat</label>
-                <input type="text" id="nd-u-agenda" placeholder="Pembahasan realisasi anggaran dan progres paket" oninput="_ndRenderLivePreview()">
+                <input type="text" id="nd-u-agenda" placeholder="Pembahasan realisasi anggaran dan progres paket"
+                  oninput="_ndRenderLivePreview()">
               </div>
             </div>
 
@@ -4892,7 +5177,8 @@
               <div class="nd-section-title"><span>Detail Penugasan (Surat Tugas)</span></div>
               <div class="form-grp">
                 <label for="nd-st-dasar">Dasar Penugasan (1 baris = 1 poin)</label>
-                <textarea id="nd-st-dasar" rows="2" placeholder="DIPA Direktorat Jenderal PSDKP Tahun Anggaran berjalan" oninput="_ndRenderLivePreview()"></textarea>
+                <textarea id="nd-st-dasar" rows="2" placeholder="DIPA Direktorat Jenderal PSDKP Tahun Anggaran berjalan"
+                  oninput="_ndRenderLivePreview()"></textarea>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="form-grp">
@@ -4906,11 +5192,14 @@
               </div>
               <div class="form-grp">
                 <label for="nd-st-lokasi">Lokasi / UPT / Kapal Tujuan</label>
-                <input type="text" id="nd-st-lokasi" placeholder="Pangkalan PSDKP Batam / KP. Orca 01" oninput="_ndRenderLivePreview()">
+                <input type="text" id="nd-st-lokasi" placeholder="Pangkalan PSDKP Batam / KP. Orca 01"
+                  oninput="_ndRenderLivePreview()">
               </div>
               <div class="form-grp" style="margin-bottom:0;">
                 <label for="nd-st-maksud">Uraian Maksud Tugas</label>
-                <textarea id="nd-st-maksud" rows="2" placeholder="Melaksanakan verifikasi fisik BMN dan koordinasi operasional" oninput="_ndRenderLivePreview()"></textarea>
+                <textarea id="nd-st-maksud" rows="2"
+                  placeholder="Melaksanakan verifikasi fisik BMN dan koordinasi operasional"
+                  oninput="_ndRenderLivePreview()"></textarea>
               </div>
             </div>
 
@@ -4926,7 +5215,8 @@
                 </select>
                 <button type="button" class="btn-outline ctl-md" onclick="_ndAddSelectedPegawai()">Tambah</button>
               </div>
-              <div style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; margin-top:8px;">
+              <div
+                style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; margin-top:8px;">
                 <input type="text" id="nd-peserta-ext-nama" placeholder="Atau ketik nama peserta eksternal">
                 <input type="text" id="nd-peserta-ext-jab" placeholder="Jabatan / Instansi">
                 <button type="button" class="btn-outline ctl-md" onclick="_ndAddExternalPeserta()">+ Eksternal</button>
@@ -4936,7 +5226,27 @@
 
             <!-- BLOK KHUSUS: BAST PAKET / BMN -->
             <div class="nd-section-box n-hidden" id="nd-sec-bast">
-              <div class="nd-section-title"><span>Detail Berita Acara Serah Terima (BAST)</span></div>
+              <div class="nd-section-title">
+                <span>Detail Berita Acara Serah Terima (BAST / BST)</span>
+                <span class="badge badge-neutral" id="nd-bast-items-count">0 barang</span>
+              </div>
+              <div class="form-grp n-hidden" id="nd-bast-bmn-picker">
+                <label for="nd-bast-bmn-select">Pilih Barang BMN (Otomatis Isi Rincian BST)</label>
+                <div style="display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px;">
+                  <select id="nd-bast-bmn-select">
+                    <option value="">-- Pilih aset BMN dari daftar inventaris --</option>
+                  </select>
+                  <button type="button" class="btn-outline ctl-md" onclick="_ndAddSelectedBmnItem()">+ Tambah
+                    Barang</button>
+                </div>
+                <div class="nd-chip-list" id="nd-bast-items-list"></div>
+              </div>
+              <div class="form-grp n-hidden" id="nd-bast-paket-picker">
+                <label for="nd-bast-paket-select">Ambil Data dari Paket Pengadaan</label>
+                <select id="nd-bast-paket-select" onchange="_ndApplyPaketSource(this.value)">
+                  <option value="">-- Pilih paket pengadaan (opsional) --</option>
+                </select>
+              </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="form-grp">
                   <label for="nd-bast-p1-nama">Nama Pihak Pertama (Penyerah)</label>
@@ -4964,7 +5274,8 @@
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="nd-bast-nilai">Nilai Kontrak / Perolehan (Rp)</label>
-                  <input type="number" id="nd-bast-nilai" min="0" step="1" class="tnum" oninput="_ndRenderLivePreview()">
+                  <input type="number" id="nd-bast-nilai" min="0" step="1" class="tnum"
+                    oninput="_ndRenderLivePreview()">
                 </div>
               </div>
             </div>
@@ -4972,14 +5283,22 @@
             <!-- BLOK KHUSUS: NODIN PAJAK STNK -->
             <div class="nd-section-box n-hidden" id="nd-sec-stnk">
               <div class="nd-section-title"><span>Rincian Kendaraan &amp; Pajak STNK</span></div>
+              <div class="form-grp">
+                <label for="nd-stnk-aset-select">Pilih Kendaraan Dinas (Otomatis Isi Rincian)</label>
+                <select id="nd-stnk-aset-select" onchange="_ndApplyStnkSource(this.value)">
+                  <option value="">-- Pilih kendaraan dinas dari inventaris BMN --</option>
+                </select>
+              </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="form-grp">
                   <label for="nd-stnk-nopol">Nomor Polisi (Plat)</label>
-                  <input type="text" id="nd-stnk-nopol" style="text-transform:uppercase;" oninput="_ndRenderLivePreview()">
+                  <input type="text" id="nd-stnk-nopol" style="text-transform:uppercase;"
+                    oninput="_ndRenderLivePreview()">
                 </div>
                 <div class="form-grp">
                   <label for="nd-stnk-biaya">Estimasi Biaya PKB &amp; SWDKLLJ (Rp)</label>
-                  <input type="number" id="nd-stnk-biaya" min="0" step="1" class="tnum" oninput="_ndRenderLivePreview()">
+                  <input type="number" id="nd-stnk-biaya" min="0" step="1" class="tnum"
+                    oninput="_ndRenderLivePreview()">
                 </div>
               </div>
               <div class="form-grp">
@@ -5001,14 +5320,22 @@
             <!-- BLOK KHUSUS: BUNDEL SPJ & KRONOLOGI TANGGAL -->
             <div class="nd-section-box n-hidden" id="nd-sec-spj">
               <div class="nd-section-title"><span>Rincian Pembayaran SPJ &amp; Validasi Kronologi</span></div>
+              <div class="form-grp">
+                <label for="nd-spj-paket-select">Ambil Data dari Paket Pengadaan (Otomatis Isi SPJ)</label>
+                <select id="nd-spj-paket-select" onchange="_ndApplyPaketSource(this.value)">
+                  <option value="">-- Pilih paket pengadaan (opsional) --</option>
+                </select>
+              </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="form-grp">
                   <label for="nd-spj-jenis">Jenis Belanja</label>
                   <select id="nd-spj-jenis" onchange="_ndRenderLivePreview()">
                     <option value="Belanja Pengadaan Barang / Jasa">Belanja Pengadaan Barang / Jasa</option>
-                    <option value="Belanja Perjalanan Dinas Rapat / Supervisi">Belanja Perjalanan Dinas Rapat / Supervisi</option>
+                    <option value="Belanja Perjalanan Dinas Rapat / Supervisi">Belanja Perjalanan Dinas Rapat /
+                      Supervisi</option>
                     <option value="Belanja Penyelenggaraan Rapat / FGD">Belanja Penyelenggaraan Rapat / FGD</option>
-                    <option value="Belanja Pemeliharaan & Pajak Kendaraan Dinas">Belanja Pemeliharaan &amp; Pajak Kendaraan Dinas</option>
+                    <option value="Belanja Pemeliharaan & Pajak Kendaraan Dinas">Belanja Pemeliharaan &amp; Pajak
+                      Kendaraan Dinas</option>
                   </select>
                 </div>
                 <div class="form-grp">
@@ -5023,28 +5350,48 @@
                 </div>
                 <div class="form-grp">
                   <label for="nd-spj-nominal">Nominal Pembayaran (Rp)</label>
-                  <input type="number" id="nd-spj-nominal" min="0" step="1" class="tnum" oninput="_ndRenderLivePreview()">
+                  <input type="number" id="nd-spj-nominal" min="0" step="1" class="tnum"
+                    oninput="_ndRenderLivePreview()">
                 </div>
               </div>
               <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="nd-spj-tgl-nodin">Tanggal Nota Dinas</label>
-                  <input type="date" id="nd-spj-tgl-nodin" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                  <input type="date" id="nd-spj-tgl-nodin" onkeydown="return false"
+                    onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="nd-spj-tgl-st">Tanggal Surat Tugas / Kontrak</label>
-                  <input type="date" id="nd-spj-tgl-st" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                  <input type="date" id="nd-spj-tgl-st" onkeydown="return false"
+                    onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="nd-spj-tgl-bast">Tanggal BAST (Opsional)</label>
-                  <input type="date" id="nd-spj-tgl-bast" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                  <input type="date" id="nd-spj-tgl-bast" onkeydown="return false"
+                    onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
                 </div>
                 <div class="form-grp" style="margin-bottom:0;">
                   <label for="nd-spj-tgl-kuitansi">Tanggal Kuitansi</label>
-                  <input type="date" id="nd-spj-tgl-kuitansi" onkeydown="return false" onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
+                  <input type="date" id="nd-spj-tgl-kuitansi" onkeydown="return false"
+                    onchange="_ndValidateSpjUi(); _ndRenderLivePreview();">
                 </div>
               </div>
               <div id="nd-spj-chrono-box" class="nd-chrono-alert is-ok n-hidden"></div>
+            </div>
+
+            <!-- BLOK KHUSUS: USULAN PENGHAPUSAN BMN -->
+            <div class="nd-section-box n-hidden" id="nd-sec-hapus">
+              <div class="nd-section-title">
+                <span>Sumber Berkas Usulan Penghapusan BMN</span>
+                <span class="badge badge-neutral" id="nd-hapus-items-count">0 aset</span>
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="nd-hapus-select">Pilih Usulan Penghapusan (Otomatis Isi Daftar Aset)</label>
+                <select id="nd-hapus-select" onchange="_ndApplyHapusSource(this.value)">
+                  <option value="">-- Pilih berkas usulan penghapusan BMN --</option>
+                </select>
+                <div class="nd-chip-list" id="nd-hapus-items-list"></div>
+              </div>
             </div>
 
             <!-- SUBSTANSI ISI & TEMBUSAN -->
@@ -5052,11 +5399,14 @@
               <div class="nd-section-title"><span>3. Substansi Isi &amp; Tembusan</span></div>
               <div class="form-grp">
                 <label for="nd-f-isi">Isi / Narasi Pokok Naskah (pisahkan paragraf dengan 1 baris kosong)</label>
-                <textarea id="nd-f-isi" rows="4" placeholder="Tuliskan maksud, pokok permasalahan, atau arahan kedinasan..." oninput="_ndRenderLivePreview()"></textarea>
+                <textarea id="nd-f-isi" rows="4"
+                  placeholder="Tuliskan maksud, pokok permasalahan, atau arahan kedinasan..."
+                  oninput="_ndRenderLivePreview()"></textarea>
               </div>
               <div class="form-grp" style="margin-bottom:0;">
                 <label for="nd-f-tembusan">Tembusan (opsional, 1 baris per tujuan)</label>
-                <textarea id="nd-f-tembusan" rows="2" placeholder="Direktur Jenderal PSDKP (sebagai laporan)" oninput="_ndRenderLivePreview()"></textarea>
+                <textarea id="nd-f-tembusan" rows="2" placeholder="Direktur Jenderal PSDKP (sebagai laporan)"
+                  oninput="_ndRenderLivePreview()"></textarea>
               </div>
             </div>
 
@@ -5097,7 +5447,8 @@
           <!-- KOLOM KANAN: LIVE PREVIEW KERTAS A4 -->
           <div class="nd-preview-stage">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span style="font-size:0.72rem; font-weight:700; color:#334155;">Pratinjau Kertas A4 (Permen KP 13/2025 · Arial)</span>
+              <span style="font-size:0.72rem; font-weight:700; color:#334155;">Pratinjau Kertas A4 (Permen KP 13/2025 ·
+                Arial)</span>
               <span style="font-size:0.68rem; color:#475569;">Siap cetak PDF &amp; ekspor .docx SRIKANDI</span>
             </div>
             <div class="nd-paper-sheet" id="nd-live-preview"></div>
@@ -5109,14 +5460,23 @@
         <button type="button" class="btn-outline" onclick="closeModal('modal-nd-composer')">Tutup</button>
         <div class="ctl-row ctl-lg" style="flex-wrap:wrap;">
           <button type="button" class="btn-outline" id="nd-btn-print-now" onclick="_ndPrintFromComposer()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
             <span>Cetak / PDF</span>
           </button>
           <button type="button" class="btn-outline" id="nd-btn-export-doc" onclick="_ndSaveAndExportDoc()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
             <span>Simpan &amp; Ekspor Docs/.docx</span>
           </button>
-          <button type="button" class="btn-primary" id="nd-btn-save-agenda" onclick="_ndSaveComposer(false)">Simpan ke Agenda</button>
+          <button type="button" class="btn-primary" id="nd-btn-save-agenda" onclick="_ndSaveComposer(false)">Simpan ke
+            Agenda</button>
         </div>
       </div>
     </div>
@@ -5133,12 +5493,16 @@
           <div class="modal-hd-sub" id="nd-dtl-sub">-</div>
         </div>
         <button type="button" class="btn-icon-close" onclick="closeModal('modal-nd-detail')" aria-label="Tutup">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
         </button>
       </div>
       <div class="modal-body-pad">
         <div id="nd-dtl-msg" class="n-msg"></div>
-        <div id="nd-dtl-meta-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;"></div>
+        <div id="nd-dtl-meta-bar"
+          style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;"></div>
         <div class="nd-preview-stage" style="max-height:46vh; margin-bottom:14px;">
           <div class="nd-paper-sheet" id="nd-dtl-preview"></div>
         </div>
@@ -5153,16 +5517,19 @@
               <label for="nd-dtl-srikandi-nomor">Nomor Resmi SRIKANDI (Opsional)</label>
               <input type="text" id="nd-dtl-srikandi-nomor" placeholder="Biarkan kosong jika sama">
             </div>
-            <button type="button" class="btn-primary ctl-md" onclick="_ndSubmitSrikandiFinal()">Simpan Final TTE</button>
+            <button type="button" class="btn-primary ctl-md" onclick="_ndSubmitSrikandiFinal()">Simpan Final
+              TTE</button>
           </div>
         </div>
       </div>
       <div class="modal-foot-bar ctl-lg" style="justify-content:space-between; flex-wrap:wrap;">
-        <button type="button" class="btn-outline" style="color:var(--n-crit); border-color:#FCA5A5;" id="nd-dtl-btn-void" onclick="_ndPromptVoidCurrent()">Batalkan Naskah</button>
+        <button type="button" class="btn-outline" style="color:var(--n-crit); border-color:#FCA5A5;"
+          id="nd-dtl-btn-void" onclick="_ndPromptVoidCurrent()">Batalkan Naskah</button>
         <div class="ctl-row ctl-lg" style="flex-wrap:wrap;">
           <button type="button" class="btn-outline" onclick="_ndEditFromDetail()">Edit Draf</button>
           <button type="button" class="btn-outline" onclick="_ndPrintFromDetail()">Cetak / PDF</button>
-          <button type="button" class="btn-primary" id="nd-dtl-btn-doc" onclick="_ndExportFromDetail()">Ekspor Docs / .docx</button>
+          <button type="button" class="btn-primary" id="nd-dtl-btn-doc" onclick="_ndExportFromDetail()">Ekspor Docs /
+            .docx</button>
         </div>
       </div>
     </div>
@@ -5176,10 +5543,14 @@
       <div class="modal-hd-bar">
         <div>
           <h2>Pengaturan Kop &amp; Penandatangan Naskah Dinas</h2>
-          <div class="modal-hd-sub">Sesuaikan kode unit pengolah (mis. DJPSDKP.3 / PSDKP.2), kop surat, dan profil pejabat penandatangan.</div>
+          <div class="modal-hd-sub">Sesuaikan kode unit pengolah (mis. DJPSDKP.3 / PSDKP.2), kop surat, dan profil
+            pejabat penandatangan.</div>
         </div>
         <button type="button" class="btn-icon-close" onclick="closeModal('modal-nd-config')" aria-label="Tutup">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
         </button>
       </div>
       <div class="modal-body-pad">
@@ -5213,7 +5584,8 @@
       </div>
       <div class="modal-foot-bar ctl-lg">
         <button type="button" class="btn-outline" onclick="closeModal('modal-nd-config')">Batal</button>
-        <button type="button" class="btn-primary" id="nd-cfg-btn-save" onclick="_ndSaveConfigForm()">Simpan Pengaturan</button>
+        <button type="button" class="btn-primary" id="nd-cfg-btn-save" onclick="_ndSaveConfigForm()">Simpan
+          Pengaturan</button>
       </div>
     </div>
   </div>

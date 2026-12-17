@@ -209,7 +209,10 @@
         (p.isiTambahan ? ('<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">' + _nl2br(p.isiTambahan) + '</p>') : '') +
         '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">Mohon kiranya persetujuan pencairan biaya perpanjangan pajak/pengesahan STNK dimaksud guna kelancaran operasional kendaraan dinas. Demikian disampaikan, atas perhatian dan perkenan Bapak/Ibu kami ucapkan terima kasih.</p>';
     } else {
-      var paras = String(p.isiParagraf || 'Sehubungan dengan pelaksanaan kegiatan pada Subbagian Tata Usaha Direktorat Pengendalian Operasi Armada, bersama ini kami sampaikan hal tersebut di atas untuk mendapatkan arahan lebih lanjut.').split(/\r?\n\r?\n/);
+      var defaultParagraf = doc.perihal
+        ? ('Sehubungan dengan ' + doc.perihal + (doc.tujuanYth ? (' kepada ' + String(doc.tujuanYth).split('\n')[0]) : '') + ', bersama ini kami sampaikan hal tersebut di atas untuk menjadi periksa dan mendapatkan arahan lebih lanjut.')
+        : 'Sehubungan dengan pelaksanaan kegiatan pada Subbagian Tata Usaha Direktorat Pengendalian Operasi Armada, bersama ini kami sampaikan hal tersebut di atas untuk mendapatkan arahan lebih lanjut.';
+      var paras = String(p.isiParagraf || defaultParagraf).split(/\r?\n\r?\n/);
       isiHtml = paras.map(function (pr) {
         return '<p style="text-align:justify; text-indent:28px; margin:0 0 10px; line-height:1.5;">' + _nl2br(pr.trim()) + '</p>';
       }).join('');
@@ -407,28 +410,40 @@
 
     var detailTable = '';
     if (isBmn) {
+      var fallbackKode = p.kodeBarang || (p.nomorKontrak && String(p.nomorKontrak).split('/')[0].trim()) || '-';
+      var fallbackNup = p.nup || (p.nomorKontrak && /NUP\s*([^\s/]+)/i.test(p.nomorKontrak) ? RegExp.$1 : '-');
       var items = Array.isArray(p.items) && p.items.length > 0 ? p.items : [{
-        kodeBarang: p.kodeBarang || '-', nup: p.nup || '-', namaBarang: p.namaBarang || doc.perihal,
-        merekTipe: p.merekTipe || '-', kondisi: p.kondisi || 'BAIK', nilaiPerolehan: p.nilaiPerolehan || 0
+        kodeBarang: fallbackKode, nup: fallbackNup, namaBarang: p.namaBarang || doc.perihal || '-',
+        merekTipe: p.merekTipe || '', kondisi: p.kondisi || 'BAIK',
+        nilaiPerolehan: p.nilaiPerolehan || p.nilaiKontrak || 0,
+        lokasiId: p.lokasiId || '', lokasiDetail: p.lokasiDetail || ''
       }];
+      var totalBmnNilai = items.reduce(function (s, x) { return s + (Number(x.nilaiPerolehan) || 0); }, 0);
       detailTable =
         '<table style="width:100%; border-collapse:collapse; font-size:10pt; margin:10px 0 12px;">' +
           '<thead><tr style="background:#F1F5F9;">' +
-            '<th style="border:1px solid #334155; padding:6px; text-align:center;">No</th>' +
-            '<th style="border:1px solid #334155; padding:6px; text-align:left;">Kode Barang / NUP</th>' +
-            '<th style="border:1px solid #334155; padding:6px; text-align:left;">Nama Barang & Merek/Tipe</th>' +
-            '<th style="border:1px solid #334155; padding:6px; text-align:center;">Kondisi</th>' +
-            '<th style="border:1px solid #334155; padding:6px; text-align:right;">Nilai Perolehan</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:center; width:6%;">No</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:left; width:22%;">Kode Barang / NUP</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:left;">Nama Barang &amp; Spesifikasi</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:left; width:18%;">Penempatan</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:center; width:12%;">Kondisi</th>' +
+            '<th style="border:1px solid #334155; padding:6px; text-align:right; width:17%;">Nilai Perolehan</th>' +
           '</tr></thead><tbody>' +
           items.map(function (it, idx) {
+            var penempatan = [it.lokasiDetail, it.lokasiId].filter(Boolean).join(' — ') || (p.pihak2Jabatan || '-');
             return '<tr>' +
               '<td style="border:1px solid #334155; padding:6px; text-align:center;">' + (idx + 1) + '</td>' +
-              '<td style="border:1px solid #334155; padding:6px;">' + _esc(it.kodeBarang || '-') + ' / NUP ' + _esc(it.nup || '-') + '</td>' +
-              '<td style="border:1px solid #334155; padding:6px;"><strong>' + _esc(it.namaBarang || '-') + '</strong>' + (it.merekTipe ? ('<br>' + _esc(it.merekTipe)) : '') + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px;">' + _esc(it.kodeBarang || '-') + '<br><span style="font-size:9pt;">NUP ' + _esc(it.nup || '-') + '</span></td>' +
+              '<td style="border:1px solid #334155; padding:6px;"><strong>' + _esc(it.namaBarang || '-') + '</strong>' + (it.merekTipe ? ('<br>' + _esc(it.merekTipe)) : '') + (it.noPolisi ? ('<br>Nopol: ' + _esc(it.noPolisi)) : '') + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px;">' + _esc(penempatan) + '</td>' +
               '<td style="border:1px solid #334155; padding:6px; text-align:center;">' + _esc(humanizeKondisi(it.kondisi)) + '</td>' +
               '<td style="border:1px solid #334155; padding:6px; text-align:right;">' + _esc(formatRp(it.nilaiPerolehan || 0)) + '</td>' +
             '</tr>';
           }).join('') +
+          '<tr style="background:#F8FAFC; font-weight:700;">' +
+            '<td colspan="5" style="border:1px solid #334155; padding:6px 8px; text-align:right;">Total (' + items.length + ' Unit) &mdash; <em>' + _esc(terbilangRupiah(totalBmnNilai)) + '</em></td>' +
+            '<td style="border:1px solid #334155; padding:6px; text-align:right;">' + _esc(formatRp(totalBmnNilai)) + '</td>' +
+          '</tr>' +
         '</tbody></table>';
     } else {
       detailTable =
@@ -464,7 +479,12 @@
           : 'Berdasarkan pemeriksaan hasil pekerjaan, PIHAK PERTAMA telah menyerahkan hasil pekerjaan kepada PIHAK KEDUA dan PIHAK KEDUA menerima hasil pekerjaan dengan rincian sebagai berikut:') +
       '</p>' +
       detailTable +
-      '<p style="text-align:justify; font-size:11.5pt; line-height:1.5; margin:0 0 14px;">Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya dalam rangkap secukupnya untuk dipergunakan sebagaimana mestinya.</p>' +
+      (p.isiParagraf ? ('<p style="text-align:justify; font-size:11.5pt; line-height:1.5; margin:0 0 10px;">' + _nl2br(p.isiParagraf) + '</p>') : '') +
+      '<p style="text-align:justify; font-size:11.5pt; line-height:1.5; margin:0 0 14px;">' +
+        (isBmn
+          ? 'Sejak ditandatanganinya Berita Acara ini, pengelolaan, penggunaan, dan pemeliharaan Barang Milik Negara dimaksud menjadi tanggung jawab PIHAK KEDUA sesuai ketentuan penatausahaan BMN. Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya dalam rangkap secukupnya untuk dipergunakan sebagaimana mestinya.'
+          : 'Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya dalam rangkap secukupnya untuk dipergunakan sebagaimana mestinya.') +
+      '</p>' +
       '<table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:11pt; text-align:center; page-break-inside:avoid;">' +
         '<tr>' +
           '<td style="width:50%; vertical-align:top; padding:0 10px;">' +
@@ -532,7 +552,13 @@
           '<th style="border:1px solid #334155; padding:5px; text-align:center;">Kondisi</th>' +
           '<th style="border:1px solid #334155; padding:5px; text-align:right;">Nilai Perolehan</th>' +
           '<th style="border:1px solid #334155; padding:5px; text-align:right;">Nilai Buku</th>' +
-        '</tr></thead><tbody>' + tableRows + '</tbody>' +
+        '</tr></thead><tbody>' + tableRows +
+          '<tr style="background:#F8FAFC; font-weight:700;">' +
+            '<td colspan="4" style="border:1px solid #334155; padding:5px 8px; text-align:right;">Total (' + _esc(String(items.length || p.totalUnit || 0)) + ' Unit)</td>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:right;">' + _esc(formatRp(totalPerolehan)) + '</td>' +
+            '<td style="border:1px solid #334155; padding:5px; text-align:right;">' + _esc(formatRp(totalBuku)) + '</td>' +
+          '</tr>' +
+        '</tbody>' +
       '</table>' +
       '<p style="text-align:justify; text-indent:28px; font-size:11.5pt; line-height:1.5; margin:0 0 10px;">Demikian usulan ini kami sampaikan sebagai bahan pertimbangan untuk penerbitan persetujuan penghapusan sesuai ketentuan peraturan perundang-undangan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>' +
       _buildSignerBlock(doc, cfg, false) +

@@ -9845,6 +9845,7 @@
         '</td>' +
         '<td style="text-align:center;">' +
         '<div class="ctl-row ctl-sm ctl-nowrap" style="justify-content:center;">' +
+        '<button type="button" class="btn-outline" onclick="_ndOpenFromBmnAset(\'' + asetEsc + '\', \'BAST_BMN\')" title="Buat BAST Penempatan BMN">BST</button>' +
         '<button type="button" class="btn-outline" onclick="_bmnEditAset(\'' + _esc(a.asetId) + '\')">Edit</button>' +
         (isAuthorizedAnulir
           ? '<button type="button" class="btn-danger" onclick="_bmnOpenAnulirModal(\'' + _esc(a.rowId) + '\', \'' + _esc(a.kodeBarang) + '\', \'' + _esc(a.nup) + '\', \'' + _esc(a.namaBarang) + '\')">Anulir</button>'
@@ -11581,9 +11582,6 @@
       var skRows = '';
       for (var r = 0; r < 4; r++) {
         skRows += '<tr>' +
-          '<td><div class="sk-bar sk-bar-xs sk-w-50"></div></td>' +
-          '<td><div class="sk-bar sk-bar-sm sk-w-85"></div></td>' +
-          '<td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-70"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-60"></div></td>' +
           '<td><div class="sk-bar sk-bar-sm sk-w-60"></div></td>' +
@@ -12458,13 +12456,13 @@
         scanBox.classList.remove('n-hidden');
         scanBox.innerHTML =
           '<div class="stnk-scanning-head">' +
-            '<span class="stnk-scanning-title-wrap">' +
-              '<svg class="stnk-scan-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
-                '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>' +
-              '</svg>' +
-              '<span>Sedang Memindai Dokumen STNK...</span>' +
-            '</span>' +
-            '<span class="stnk-scan-elapsed">' + elapsedSec + ' dtk</span>' +
+          '<span class="stnk-scanning-title-wrap">' +
+          '<svg class="stnk-scan-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
+          '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>' +
+          '</svg>' +
+          '<span>Sedang Memindai Dokumen STNK...</span>' +
+          '</span>' +
+          '<span class="stnk-scan-elapsed">' + elapsedSec + ' dtk</span>' +
           '</div>' +
           '<div class="stnk-scanning-sub">' + _esc(curStep) + '</div>' +
           '<div class="stnk-scan-progress-track"><div class="stnk-scan-progress-fill"></div></div>';
@@ -15702,9 +15700,9 @@
         '<td><span class="badge badge-neutral" style="font-size:0.68rem;">' + _esc(it.sumberModul || 'UMUM') + (it.sumberRefId ? (' · ' + _esc(it.sumberRefId)) : '') + '</span></td>' +
         '<td>' + _ndStatusBadgeHtml(it.statusNaskah) + '</td>' +
         '<td style="text-align:right; white-space:nowrap;" onclick="event.stopPropagation()">' +
-          '<button type="button" class="btn-outline ctl-sm" onclick="_ndOpenDetail(\'' + idEsc + '\')">Lihat &amp; Cetak</button>' +
+        '<button type="button" class="btn-outline ctl-sm" onclick="_ndOpenDetail(\'' + idEsc + '\')">Lihat &amp; Cetak</button>' +
         '</td>' +
-      '</tr>';
+        '</tr>';
     }).join('');
   }
 
@@ -15731,11 +15729,295 @@
     show('nd-sec-st', jenis === 'SURAT_TUGAS');
     show('nd-sec-peserta', jenis === 'UNDANGAN' || jenis === 'SURAT_TUGAS');
     show('nd-sec-bast', jenis === 'BAST_PAKET' || jenis === 'BAST_BMN');
+    show('nd-bast-bmn-picker', jenis === 'BAST_BMN');
+    show('nd-bast-paket-picker', jenis === 'BAST_PAKET');
     show('nd-sec-stnk', jenis === 'NODIN_STNK');
     show('nd-sec-spj', jenis === 'SPJ_BUNDLE');
+    show('nd-sec-hapus', jenis === 'USULAN_PENGHAPUSAN');
     show('nd-grp-alamat-tujuan', jenis === 'SURAT_DINAS' || jenis === 'UNDANGAN' || jenis === 'USULAN_PENGHAPUSAN');
     var pt = document.getElementById('nd-peserta-title');
     if (pt) pt.textContent = jenis === 'SURAT_TUGAS' ? 'Daftar Pegawai yang Ditugaskan' : 'Lampiran Daftar Undangan / Peserta Rapat';
+    _ndEnsureSourceOptions(jenis);
+  }
+
+  function _ndGetAllBmnPool() {
+    var items = (_BMN && _BMN.asetList && Array.isArray(_BMN.asetList.items)) ? _BMN.asetList.items : [];
+    var kItems = (_SIMANPOA && _SIMANPOA.workspace && _SIMANPOA.workspace.kendaraan && _SIMANPOA.workspace.kendaraan.items) || [];
+    var seen = {};
+    var merged = [];
+    items.concat(kItems).forEach(function (a) {
+      if (!a || !a.asetId || seen[a.asetId]) return;
+      seen[a.asetId] = true;
+      merged.push(a);
+    });
+    return merged;
+  }
+
+  function _ndEnsureSourceOptions(jenis) {
+    var j = String(jenis || '').toUpperCase();
+    if (j === 'BAST_BMN' || j === 'NODIN_STNK') {
+      var pool = _ndGetAllBmnPool();
+      if (pool.length > 0) {
+        var bmnSel = document.getElementById('nd-bast-bmn-select');
+        if (bmnSel) {
+          bmnSel.innerHTML = '<option value="">-- Pilih aset BMN (' + pool.length + ' unit) --</option>' +
+            pool.map(function (a) {
+              return '<option value="' + _esc(a.asetId) + '">' +
+                _esc(a.kodeBarang || '-') + ' (NUP ' + _esc(a.nup || '-') + ') · ' + _esc(a.namaBarang || '-') +
+                (a.lokasiId ? (' — ' + _esc(a.lokasiId)) : '') + '</option>';
+            }).join('');
+        }
+        var stnkSel = document.getElementById('nd-stnk-aset-select');
+        if (stnkSel) {
+          var kend = pool.filter(function (a) { return a.isKendaraan || a.noPolisi || a.tglPajakTahunan || a.tglStnkLimaTahunan; });
+          var listK = kend.length > 0 ? kend : pool;
+          stnkSel.innerHTML = '<option value="">-- Pilih kendaraan dinas (' + listK.length + ') --</option>' +
+            listK.map(function (a) {
+              return '<option value="' + _esc(a.asetId) + '">' +
+                _esc(a.noPolisi || a.kodeBarang || '-') + ' · ' + _esc(a.namaBarang || '-') +
+                (a.merekTipe ? (' (' + _esc(a.merekTipe) + ')') : '') + '</option>';
+            }).join('');
+        }
+      } else if (window.google && google.script && google.script.run && APP && APP.token && !_ND._fetchingBmn) {
+        _ND._fetchingBmn = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            _ND._fetchingBmn = false;
+            if (res && res.success && res.data && Array.isArray(res.data.items)) {
+              if (_BMN) _BMN.asetList = res.data;
+              _ndEnsureSourceOptions(j);
+            }
+          })
+          .withFailureHandler(function () { _ND._fetchingBmn = false; })
+          .bmn_getAsetList(APP.token, {});
+      }
+    }
+
+    if (j === 'BAST_PAKET' || j === 'SPJ_BUNDLE') {
+      var pList = (_TU && _TU.paketData && Array.isArray(_TU.paketData.items)) ? _TU.paketData.items : [];
+      if (pList.length > 0) {
+        var opts = '<option value="">-- Pilih paket pengadaan (' + pList.length + ') --</option>' +
+          pList.map(function (p) {
+            var idVal = p.paketId || p.rowId || '';
+            return '<option value="' + _esc(idVal) + '">' + _esc(p.namaPaket || idVal) + (p.rekanan ? (' · ' + _esc(p.rekanan)) : '') + '</option>';
+          }).join('');
+        var bp = document.getElementById('nd-bast-paket-select');
+        var sp = document.getElementById('nd-spj-paket-select');
+        if (bp) bp.innerHTML = opts;
+        if (sp) sp.innerHTML = opts;
+      } else if (window.google && google.script && google.script.run && APP && APP.token && !_ND._fetchingPaket) {
+        _ND._fetchingPaket = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            _ND._fetchingPaket = false;
+            if (res && res.success && res.data && Array.isArray(res.data.items)) {
+              if (_TU) _TU.paketData = res.data;
+              _ndEnsureSourceOptions(j);
+            }
+          })
+          .withFailureHandler(function () { _ND._fetchingPaket = false; })
+          .tu_getPaketList(APP.token, APP.filter || {});
+      }
+    }
+
+    if (j === 'USULAN_PENGHAPUSAN') {
+      var hList = (_BMN && Array.isArray(_BMN.hapusList)) ? _BMN.hapusList : [];
+      var hSel = document.getElementById('nd-hapus-select');
+      if (hList.length > 0 && hSel) {
+        hSel.innerHTML = '<option value="">-- Pilih usulan penghapusan (' + hList.length + ') --</option>' +
+          hList.map(function (h) {
+            return '<option value="' + _esc(h.penghapusanId) + '">' +
+              _esc(h.penghapusanId) + ' · ' + _esc(h.alasanPenghapusan || 'Usulan') + ' (' + (h.totalUnit || 0) + ' unit)</option>';
+          }).join('');
+      } else if (window.google && google.script && google.script.run && APP && APP.token && !_ND._fetchingHapus) {
+        _ND._fetchingHapus = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            _ND._fetchingHapus = false;
+            if (res && res.success && res.data && Array.isArray(res.data.items)) {
+              if (_BMN) _BMN.hapusList = res.data.items;
+              _ndEnsureSourceOptions(j);
+            }
+          })
+          .withFailureHandler(function () { _ND._fetchingHapus = false; })
+          .bmn_getHapusList(APP.token, {});
+      }
+    }
+  }
+
+  function _ndRenderBmnItemsChips() {
+    var wrap = document.getElementById('nd-bast-items-list');
+    var cnt = document.getElementById('nd-bast-items-count');
+    var items = _ND.composerExtraItems || [];
+    if (cnt) cnt.textContent = items.length + ' barang';
+    if (wrap) {
+      if (items.length === 0) {
+        wrap.innerHTML = '<span style="font-size:0.72rem; color:var(--n-text-muted);">Belum ada barang BMN dipilih.</span>';
+      } else {
+        wrap.innerHTML = items.map(function (it, idx) {
+          return '<span class="nd-participant-chip">' +
+            '<span><strong>' + _esc(it.namaBarang || '-') + '</strong> · ' + _esc(it.kodeBarang || '-') + ' (NUP ' + _esc(it.nup || '-') + ')</span>' +
+            '<button type="button" onclick="_ndRemoveBmnItem(' + idx + ')" title="Hapus">&times;</button>' +
+            '</span>';
+        }).join('');
+      }
+    }
+    var hWrap = document.getElementById('nd-hapus-items-list');
+    var hCnt = document.getElementById('nd-hapus-items-count');
+    if (hCnt) hCnt.textContent = items.length + ' aset';
+    if (hWrap) {
+      hWrap.innerHTML = items.length === 0
+        ? '<span style="font-size:0.72rem; color:var(--n-text-muted);">Belum ada berkas penghapusan dipilih.</span>'
+        : items.map(function (it) {
+          return '<span class="nd-participant-chip"><span>' + _esc(it.namaBarang || '-') + ' · NUP ' + _esc(it.nup || '-') + '</span></span>';
+        }).join('');
+    }
+  }
+
+  function _ndSyncBastFieldsFromItems() {
+    var items = _ND.composerExtraItems || [];
+    var totalNilai = items.reduce(function (s, x) { return s + (Number(x.nilaiPerolehan) || 0); }, 0);
+    var kodeNupList = items.map(function (x) { return (x.kodeBarang || '-') + ' / NUP ' + (x.nup || '-'); });
+    var noEl = document.getElementById('nd-bast-nokontrak');
+    var valEl = document.getElementById('nd-bast-nilai');
+    if (noEl) noEl.value = kodeNupList.join(', ');
+    if (valEl) valEl.value = totalNilai || '';
+
+    var first = items[0];
+    if (first) {
+      var perEl = document.getElementById('nd-f-perihal');
+      if (perEl && (!perEl.value || /^Serah Terima Penempatan BMN/i.test(perEl.value))) {
+        perEl.value = items.length > 1
+          ? ('Serah Terima Penempatan BMN (' + items.length + ' Unit Aset)')
+          : ('Serah Terima Penempatan BMN ' + (first.namaBarang || '') + (first.nup ? (' (NUP ' + first.nup + ')') : ''));
+      }
+      var tujuanEl = document.getElementById('nd-f-tujuan');
+      var lokLabel = [first.lokasiDetail, first.lokasiId].filter(Boolean).join(' — ');
+      if (tujuanEl && !tujuanEl.value && lokLabel) tujuanEl.value = lokLabel;
+      var p2JabEl = document.getElementById('nd-bast-p2-jab');
+      if (p2JabEl && !p2JabEl.value && lokLabel) p2JabEl.value = lokLabel;
+    }
+  }
+
+  function _ndAddSelectedBmnItem() {
+    var sel = document.getElementById('nd-bast-bmn-select');
+    if (!sel || !sel.value) return;
+    var a = _ndGetAllBmnPool().find(function (x) { return String(x.asetId) === String(sel.value); });
+    if (!a) return;
+    if (_ND.composerExtraItems.some(function (x) { return x.asetId === a.asetId; })) { sel.value = ''; return; }
+    _ND.composerExtraItems.push({
+      asetId: a.asetId || '',
+      kodeBarang: a.kodeBarang || '-',
+      nup: a.nup || '-',
+      namaBarang: a.namaBarang || '-',
+      merekTipe: a.merekTipe || '',
+      kondisi: a.kondisi || 'BAIK',
+      nilaiPerolehan: Number(a.nilaiPerolehan || 0),
+      nilaiBuku: Number(a.nilaiBuku || 0),
+      lokasiId: a.lokasiId || '',
+      lokasiDetail: a.lokasiDetailRuangan || '',
+      noPolisi: a.noPolisi || ''
+    });
+    sel.value = '';
+    var srcMod = document.getElementById('nd-f-sumber-modul');
+    var srcRef = document.getElementById('nd-f-sumber-ref');
+    if (srcMod) srcMod.value = 'BMN';
+    if (srcRef && !srcRef.value) srcRef.value = a.asetId || '';
+    _ndSyncBastFieldsFromItems();
+    _ndRenderBmnItemsChips();
+    _ndRenderLivePreview();
+  }
+
+  function _ndRemoveBmnItem(idx) {
+    _ND.composerExtraItems.splice(idx, 1);
+    _ndSyncBastFieldsFromItems();
+    _ndRenderBmnItemsChips();
+    _ndRenderLivePreview();
+  }
+
+  function _ndApplyPaketSource(paketId) {
+    if (!paketId) return;
+    var list = (_TU && _TU.paketData && Array.isArray(_TU.paketData.items)) ? _TU.paketData.items : [];
+    var it = list.find(function (x) { return String(x.paketId || x.rowId) === String(paketId); });
+    if (!it) return;
+    var sv = function (id, val) { var el = document.getElementById(id); if (el) el.value = (val === undefined || val === null) ? '' : String(val); };
+    var jenis = (document.getElementById('nd-f-jenis') || {}).value || 'BAST_PAKET';
+    var ppkSigner = _ND.signers.find(function (s) { return s.id === 'PPK_POA'; }) || _ND.signers[0];
+
+    sv('nd-f-sumber-modul', 'PAKET');
+    sv('nd-f-sumber-ref', it.paketId || it.rowId || '');
+    if (jenis === 'SPJ_BUNDLE') {
+      sv('nd-f-perihal', 'Pembayaran Pekerjaan ' + (it.namaPaket || ''));
+      sv('nd-f-tujuan', it.rekanan || '');
+      sv('nd-spj-penerima', it.rekanan || '');
+      sv('nd-spj-nominal', it.nilaiKontrak || 0);
+      sv('nd-spj-tgl-nodin', it.tglKontrak || _ndTodayIso());
+      sv('nd-spj-tgl-st', it.tglKontrak || '');
+      sv('nd-spj-tgl-bast', it.tglBAST || it.tglTargetBAST || '');
+      sv('nd-spj-tgl-kuitansi', it.tglBAST || _ndTodayIso());
+      _ndValidateSpjUi();
+    } else {
+      sv('nd-f-perihal', 'Serah Terima Hasil Pekerjaan ' + (it.namaPaket || ''));
+      sv('nd-f-tujuan', it.rekanan || '');
+      sv('nd-bast-p1-nama', it.rekanan || 'Direktur Penyedia');
+      sv('nd-bast-p1-jab', 'Penyedia / Rekanan');
+      sv('nd-bast-p2-nama', it.ppk || (ppkSigner && ppkSigner.nama) || 'Pejabat Pembuat Komitmen');
+      sv('nd-bast-p2-jab', 'Pejabat Pembuat Komitmen Direktorat POA');
+      sv('nd-bast-nokontrak', it.noKontrak || '');
+      sv('nd-bast-nilai', it.nilaiKontrak || 0);
+      _ND.composerSourcePayload = Object.assign({}, _ND.composerSourcePayload, {
+        namaPaket: it.namaPaket || '',
+        rekanan: it.rekanan || '',
+        tglKontrak: it.tglKontrak || '',
+        progresFisikPct: it.progresFisikPct !== undefined ? it.progresFisikPct : 100
+      });
+    }
+    _ndRenderLivePreview();
+  }
+
+  function _ndApplyStnkSource(asetId) {
+    if (!asetId) return;
+    var a = _ndGetAllBmnPool().find(function (x) { return String(x.asetId) === String(asetId); });
+    if (!a) return;
+    var sv = function (id, val) { var el = document.getElementById(id); if (el) el.value = (val === undefined || val === null) ? '' : String(val); };
+    sv('nd-f-sumber-modul', 'STNK');
+    sv('nd-f-sumber-ref', a.asetId || '');
+    sv('nd-f-perihal', 'Permohonan Biaya Perpanjangan Pajak / Pengesahan STNK Kendaraan Dinas ' + (a.noPolisi || a.namaBarang || ''));
+    sv('nd-stnk-nopol', a.noPolisi || '');
+    sv('nd-stnk-kendaraan', [a.namaBarang, a.merekTipe].filter(Boolean).join(' — '));
+    sv('nd-stnk-tgl-pajak', a.tglPajakTahunan || '');
+    sv('nd-stnk-tgl-5th', a.tglStnkLimaTahunan || '');
+    _ND.composerSourcePayload = Object.assign({}, _ND.composerSourcePayload, {
+      kodeBarang: a.kodeBarang || '',
+      nup: a.nup || '',
+      namaBarang: a.namaBarang || '',
+      merekTipe: a.merekTipe || ''
+    });
+    _ndRenderLivePreview();
+  }
+
+  function _ndApplyHapusSource(hpsId) {
+    if (!hpsId || !(window.google && google.script && google.script.run && APP && APP.token)) return;
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success || !res.data) return;
+        var d = res.data;
+        _ND.composerExtraItems = Array.isArray(d.items) ? d.items : [];
+        _ND.composerSourcePayload = Object.assign({}, _ND.composerSourcePayload, {
+          alasan: d.alasan || '',
+          keteranganAlasan: d.keteranganAlasan || '',
+          totalUnit: d.totalUnit || _ND.composerExtraItems.length,
+          totalNilaiPerolehan: d.totalNilaiPerolehan || 0,
+          totalNilaiBuku: d.totalNilaiBuku || 0
+        });
+        var sv = function (id, val) { var el = document.getElementById(id); if (el) el.value = (val === undefined || val === null) ? '' : String(val); };
+        sv('nd-f-sumber-modul', 'PENGHAPUSAN');
+        sv('nd-f-sumber-ref', hpsId);
+        sv('nd-f-perihal', 'Usulan Persetujuan Penghapusan Barang Milik Negara (' + hpsId + ')');
+        _ndRenderBmnItemsChips();
+        _ndRenderLivePreview();
+      })
+      .nd_getSourcePrefill(APP.token, 'PENGHAPUSAN', hpsId);
   }
 
   function _ndApplySignerPreset() {
@@ -15798,7 +16080,7 @@
       return '<span class="nd-participant-chip">' +
         '<span>' + _esc(ps.nama) + (ps.jabatan ? (' · ' + _esc(ps.jabatan)) : '') + '</span>' +
         '<button type="button" onclick="_ndRemovePeserta(' + idx + ')" title="Hapus">&times;</button>' +
-      '</span>';
+        '</span>';
     }).join('');
   }
 
@@ -16037,10 +16319,24 @@
 
     _ndSyncFormVisibility(j);
     _ndRenderPesertaChips();
+    _ndRenderBmnItemsChips();
     _ndValidateSpjUi();
     _ndToggleMobilePreview(false);
     openModal('modal-nd-composer');
     _ndRefreshPreviewAndNumber();
+    if (!_ND.loaded && window.google && google.script && google.script.run && APP && APP.token) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.success && res.data) {
+            if (res.data.config) _ND.config = Object.assign({}, _ND.config, res.data.config);
+            if (Array.isArray(res.data.signers) && res.data.signers.length) _ND.signers = res.data.signers;
+            if (res.data.nextNomorUrut) _ND.nextNomorUrut = res.data.nextNomorUrut;
+            _ndRenderKpiAndSelects();
+            _ndRenderLivePreview();
+          }
+        })
+        .nd_getInitData(APP.token);
+    }
   }
 
   function _ndSaveComposer(andExport) {
@@ -16301,7 +16597,7 @@
           '<input type="text" data-nd-sig-jab="' + idx + '" value="' + _esc(s.jabatan || '') + '" placeholder="Jabatan">' +
           '<input type="text" data-nd-sig-nama="' + idx + '" value="' + _esc(s.nama || '') + '" placeholder="Nama Pejabat">' +
           '<input type="text" data-nd-sig-nip="' + idx + '" value="' + _esc(s.nip || '') + '" placeholder="NIP 18 digit" maxlength="18" class="tnum">' +
-        '</div>';
+          '</div>';
       }).join('');
     }
     openModal('modal-nd-config');
@@ -16389,41 +16685,66 @@
   }
 
   function _ndOpenFromBmnAset(asetId, jenis) {
-    var items = (_BMN && _BMN.asetList && Array.isArray(_BMN.asetList.items)) ? _BMN.asetList.items : [];
-    var kItems = (_SIMANPOA && _SIMANPOA.workspace && _SIMANPOA.workspace.kendaraan && _SIMANPOA.workspace.kendaraan.items) || [];
-    var a = items.find(function (x) { return x.asetId === asetId; }) || kItems.find(function (x) { return x.asetId === asetId; });
-    if (!a) { _ndOpenComposer(jenis || 'BAST_BMN'); return; }
+    var a = _ndGetAllBmnPool().find(function (x) { return x.asetId === asetId; });
+    var openWithAset = function (item) {
+      if (!item) { _ndOpenComposer(jenis || 'BAST_BMN'); return; }
+      if (jenis === 'NODIN_STNK') {
+        _ndOpenComposer('NODIN_STNK', {
+          sumberModul: 'STNK',
+          sumberRefId: item.asetId || asetId,
+          perihal: 'Permohonan Biaya Perpanjangan Pajak / Pengesahan STNK Kendaraan Dinas ' + (item.noPolisi || item.namaBarang || ''),
+          tujuanYth: 'Direktur Pengendalian Operasi Armada',
+          noPolisi: item.noPolisi || '',
+          namaKendaraan: [item.namaBarang, item.merekTipe].filter(Boolean).join(' — '),
+          tglPajakTahunan: item.tglPajakTahunan || '',
+          tglStnkLimaTahunan: item.tglStnkLimaTahunan || '',
+          sourcePayload: { kodeBarang: item.kodeBarang || '', nup: item.nup || '', namaBarang: item.namaBarang || '', merekTipe: item.merekTipe || '' }
+        });
+      } else {
+        var lokDetail = item.lokasiDetailRuangan || item.lokasiDetail || '';
+        var lokText = [lokDetail, item.lokasiId].filter(Boolean).join(' — ') || 'Unit Penempatan';
+        _ndOpenComposer('BAST_BMN', {
+          sumberModul: 'BMN',
+          sumberRefId: item.asetId || asetId,
+          perihal: 'Serah Terima Penempatan BMN ' + (item.namaBarang || '') + (item.nup ? (' (NUP ' + item.nup + ')') : ''),
+          tujuanYth: lokText,
+          pihak1Nama: (_ND.signers.find(function (s) { return s.id === 'PENGURUS_BMN'; }) || {}).nama || 'Pengurus Barang',
+          pihak1Jabatan: 'Pengurus Barang Unit Direktorat POA',
+          pihak2Nama: 'Penanggung Jawab Ruangan / UPT',
+          pihak2Jabatan: lokText,
+          nomorKontrak: (item.kodeBarang || '-') + ' / NUP ' + (item.nup || '-'),
+          nilaiPerolehan: item.nilaiPerolehan || 0,
+          items: [{
+            asetId: item.asetId || asetId,
+            kodeBarang: item.kodeBarang || '-',
+            nup: item.nup || '-',
+            namaBarang: item.namaBarang || '-',
+            merekTipe: item.merekTipe || '',
+            kondisi: item.kondisi || 'BAIK',
+            nilaiPerolehan: Number(item.nilaiPerolehan || 0),
+            nilaiBuku: Number(item.nilaiBuku || 0),
+            lokasiId: item.lokasiId || '',
+            lokasiDetail: lokDetail,
+            noPolisi: item.noPolisi || ''
+          }]
+        });
+      }
+    };
 
-    if (jenis === 'NODIN_STNK') {
-      _ndOpenComposer('NODIN_STNK', {
-        sumberModul: 'STNK',
-        sumberRefId: a.asetId,
-        perihal: 'Permohonan Biaya Perpanjangan Pajak / Pengesahan STNK Kendaraan Dinas ' + (a.noPolisi || a.namaBarang || ''),
-        tujuanYth: 'Direktur Pengendalian Operasi Armada',
-        noPolisi: a.noPolisi || '',
-        namaKendaraan: [a.namaBarang, a.merekTipe].filter(Boolean).join(' — '),
-        tglPajakTahunan: a.tglPajakTahunan || '',
-        tglStnkLimaTahunan: a.tglStnkLimaTahunan || '',
-        sourcePayload: { kodeBarang: a.kodeBarang || '', nup: a.nup || '', namaBarang: a.namaBarang || '', merekTipe: a.merekTipe || '' }
-      });
-    } else {
-      _ndOpenComposer('BAST_BMN', {
-        sumberModul: 'BMN',
-        sumberRefId: a.asetId,
-        perihal: 'Serah Terima Penempatan BMN ' + (a.namaBarang || ''),
-        tujuanYth: a.lokasiDetailRuangan || a.lokasiId || 'Unit Penempatan',
-        pihak1Nama: (_ND.signers.find(function (s) { return s.id === 'PENGURUS_BMN'; }) || {}).nama || 'Pengurus Barang',
-        pihak1Jabatan: 'Pengurus Barang Unit Direktorat POA',
-        pihak2Nama: 'Penanggung Jawab Ruangan / UPT',
-        pihak2Jabatan: a.lokasiDetailRuangan || a.lokasiId || 'Unit Penerima',
-        nomorKontrak: (a.kodeBarang || '') + ' / NUP ' + (a.nup || ''),
-        nilaiPerolehan: a.nilaiPerolehan || 0,
-        items: [{
-          kodeBarang: a.kodeBarang || '-', nup: a.nup || '-', namaBarang: a.namaBarang || '-',
-          merekTipe: a.merekTipe || '', kondisi: a.kondisi || 'BAIK', nilaiPerolehan: a.nilaiPerolehan || 0
-        }]
-      });
+    if (a) {
+      openWithAset(a);
+      return;
     }
+    if (window.google && google.script && google.script.run && APP && APP.token && asetId) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          openWithAset(res && res.success && res.data ? res.data : null);
+        })
+        .withFailureHandler(function () { openWithAset(null); })
+        .nd_getSourcePrefill(APP.token, jenis === 'NODIN_STNK' ? 'STNK' : 'BMN', asetId);
+      return;
+    }
+    _ndOpenComposer(jenis || 'BAST_BMN');
   }
 
   function _ndOpenFromQuickStnkModal() {
