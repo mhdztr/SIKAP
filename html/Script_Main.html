@@ -395,7 +395,7 @@
         .withSuccessHandler(function (res) {
           if (!res || !res.success || !res.data) return;
           var sel = document.getElementById('reg-divisi');
-          if (!sel) return;
+          if (!sel || sel.tagName !== 'SELECT') return;
           res.data.forEach(function (d) {
             var opt = document.createElement('option');
             opt.value = d.divisiId;
@@ -12376,6 +12376,37 @@
         merekId: null
       };
     }
+    if (ctx === 'kendaraan') {
+      return {
+        fileInputId: 'knd-f-file-stnk',
+        previewWrapId: 'knd-stnk-preview-wrap',
+        previewImgId: 'knd-stnk-preview-img',
+        placeholderId: 'knd-stnk-placeholder',
+        defaultPlaceholder: 'Unggah STNK untuk pindai otomatis (atau lewati untuk isi manual)',
+        scanBtnId: 'knd-btn-scan-stnk',
+        defaultScanBtnLabel: 'Pindai Ulang OCR STNK',
+        scanningBoxId: 'knd-stnk-scanning-box',
+        statusId: 'knd-stnk-ocr-status',
+        defaultStatus: 'Unggah foto atau PDF STNK agar Plat Nomor, Merek/Tipe, No. Rangka, No. Mesin, Tahun, dan Jatuh Tempo Pajak terisi otomatis.',
+        badgeId: 'knd-stnk-conf-badge',
+        missingBoxId: 'knd-stnk-ocr-missing',
+        detailBoxId: 'knd-stnk-ocr-detail',
+        nopolId: 'knd-f-nopol',
+        tglPajakId: 'knd-f-tgl-pajak',
+        tglStnkId: 'knd-f-tgl-stnk',
+        flagNopolId: 'knd-flag-nopol',
+        flagPajakId: 'knd-flag-pajak',
+        flagStnkId: 'knd-flag-stnk',
+        verifiedCheckId: 'knd-f-stnk-verified',
+        merekId: 'knd-f-merek',
+        namaId: 'knd-f-nama',
+        rangkaId: 'knd-f-rangka',
+        mesinId: 'knd-f-mesin',
+        tahunId: 'knd-f-tahun',
+        warnaId: 'knd-f-warna',
+        detectWheel: true
+      };
+    }
     return {
       fileInputId: 'bmn-form-foto-stnk',
       previewWrapId: 'bmn-stnk-preview-wrap',
@@ -13498,6 +13529,48 @@
         mrkEl.value = [parsed.merk, parsed.tipe].filter(Boolean).join(' ');
       }
     }
+    if (cfg.namaId) {
+      var nmEl = document.getElementById(cfg.namaId);
+      var autoNm = [parsed.jenis || parsed.model, parsed.merk, parsed.tipe].filter(Boolean).join(' ');
+      if (nmEl && !nmEl.value.trim() && autoNm) {
+        nmEl.value = autoNm;
+      }
+    }
+    if (cfg.rangkaId) {
+      var rkEl = document.getElementById(cfg.rangkaId);
+      if (rkEl && !rkEl.value.trim()) {
+        if (parsed.noRangka) rkEl.value = parsed.noRangka;
+        else missingFields.push('Nomor Rangka (VIN)');
+      }
+    }
+    if (cfg.mesinId) {
+      var msnEl = document.getElementById(cfg.mesinId);
+      if (msnEl && !msnEl.value.trim()) {
+        if (parsed.noMesin) msnEl.value = parsed.noMesin;
+        else missingFields.push('Nomor Mesin');
+      }
+    }
+    if (cfg.tahunId && parsed.tahunPembuatan) {
+      var thEl = document.getElementById(cfg.tahunId);
+      if (thEl && !thEl.value.trim()) thEl.value = parsed.tahunPembuatan;
+    }
+    if (cfg.warnaId) {
+      var wrEl = document.getElementById(cfg.warnaId);
+      var wrStr = [parsed.warna, parsed.isiSilinder, parsed.bahanBakar].filter(Boolean).join(' · ');
+      if (wrEl && !wrEl.value.trim() && wrStr) wrEl.value = wrStr;
+    }
+    if (cfg.detectWheel && typeof _simanpoaSetFormWheel === 'function') {
+      var detTxt = [parsed.jenis, parsed.model, parsed.merk, parsed.tipe, parsed.rawText].filter(Boolean).join(' ').toUpperCase();
+      if (/SEPEDA\s*MOTOR|\bMOTOR\b|MATIC|SCOOTER|VARIO|NMAX|BEAT|PCX|SCOOPY|KLX|CRF|CBR|VIXION|SUPRA|REVO|MIO/.test(detTxt)) {
+        _simanpoaSetFormWheel('RODA_2', false);
+      } else if (/MINIBUS|MICROBUS|PICK\s*UP|\bJEEP\b|SEDAN|STATION|TRUCK|TRUK|INNOVA|AVANZA|FORTUNER|PAJERO|HILUX|HIACE/.test(detTxt)) {
+        _simanpoaSetFormWheel('RODA_4', false);
+      }
+    }
+    if (ctx === 'kendaraan') {
+      if (!String((document.getElementById('knd-f-pemegang-nama') || {}).value || '').trim()) missingFields.push('Nama Pemegang Kendaraan');
+      if (!(document.getElementById('knd-f-np') || {}).value) missingFields.push('Nilai Perolehan (Rp)');
+    }
 
     // Confidence & Alert banner bagian tidak terbaca
     if (badgeEl) {
@@ -13616,6 +13689,9 @@
       if (ctx === 'quick') {
         _SIMANPOA.pendingQuickStnkPhoto = payload;
         _SIMANPOA.pendingQuickStnkFile = file;
+      } else if (ctx === 'kendaraan') {
+        _SIMANPOA.pendingKendaraanStnkPhoto = payload;
+        _SIMANPOA.pendingKendaraanStnkFile = file;
       } else {
         _BMN.currentStnkPhoto = payload;
         _BMN.currentStnkFile = file;
@@ -14042,10 +14118,15 @@
       tone = 'ditimpa';
     }
     var asetEsc = _esc(v.asetId).replace(/'/g, "\\'");
+    var wheelLabel = v.jenisKendaraan === 'RODA_2' ? 'Roda 2 (Sepeda Motor)' : 'Roda 4 (Mobil Dinas)';
+    var pemegangDisp = v.pemegangNama
+      ? (_esc(v.pemegangNama) + (v.pemegangJabatan ? (' · ' + _esc(v.pemegangJabatan)) : '') + (v.pemegangNoHp ? (' (' + _esc(v.pemegangNoHp) + ')') : ''))
+      : 'Belum ditetapkan';
     _hdShowRich({
       title: v.namaBarang || 'Detail Kendaraan Dinas',
-      subtitle: (v.noPolisi ? ('No. Polisi ' + v.noPolisi) : 'Tanpa Plat Tercatat') + ' · NUP ' + (v.nup || '—') + ' · ' + (v.lokasiId || '—'),
+      subtitle: (v.noPolisi ? ('No. Polisi ' + v.noPolisi) : 'Tanpa Plat Tercatat') + ' · ' + wheelLabel + ' · NUP ' + (v.nup || '—'),
       badgesHtml: '<span class="status-badge ' + tone + '">' + _esc(statusText) + '</span>' +
+        '<span class="badge">' + _esc(v.jenisKendaraan === 'RODA_2' ? 'Roda 2' : 'Roda 4') + '</span>' +
         (v.noPolisi ? '<span class="simanpoa-nopol-badge">' + _esc(v.noPolisi) + '</span>' : ''),
       extraHtml: '<div class="hd-extra-card hd-metrics-2">' +
         '<div><div style="font-size:.7rem;color:var(--n-text-muted);text-transform:uppercase;">Jatuh Tempo Pajak Tahunan</div><div class="tnum" style="font-size:.95rem;font-weight:700;">' + _esc(v.tglPajakTahunan || '—') + '</div></div>' +
@@ -14054,19 +14135,36 @@
       refSheet: 'TX_BMN_Aset',
       rowId: v.rowId || v.asetId,
       fields: [
+        ['Kategori Kendaraan', _esc(wheelLabel)],
         ['Nomor Polisi', '<strong class="tnum">' + _esc(v.noPolisi || '(Belum Diisi)') + '</strong>'],
-        ['Nama Kendaraan', _esc(v.namaBarang || '—')],
-        ['Merek / Tipe', _esc(v.merekTipe || '—')],
+        ['Nama & Merek/Tipe', _esc(v.namaBarang || '—') + (v.merekTipe ? (' — ' + _esc(v.merekTipe)) : '')],
+        ['Pemegang / Penanggung Jawab', pemegangDisp],
+        ['No. Rangka / No. Mesin', '<span class="tnum">' + _esc(v.nomorRangka || '—') + ' / ' + _esc(v.nomorMesin || '—') + '</span>'],
+        ['Tahun / Warna & BPKB', _esc([v.tahunPembuatan, v.warnaKendaraan, v.nomorBpkb ? ('BPKB ' + v.nomorBpkb) : ''].filter(Boolean).join(' · ') || '—')],
         ['Kode Barang & NUP', '<span class="tnum">' + _esc(v.kodeBarang || '—') + ' · NUP ' + _esc(v.nup || '—') + '</span>'],
-        ['Lokasi / UPT', _esc(v.lokasiId || '—') + (v.lokasiDetailRuangan ? ' · ' + _esc(v.lokasiDetailRuangan) : '')],
+        ['Lokasi / Parkir', _esc(v.lokasiId || '—') + (v.lokasiDetailRuangan ? ' · ' + _esc(v.lokasiDetailRuangan) : '')],
         ['Pajak Tahunan', '<span class="tnum">' + _esc(v.tglPajakTahunan || '—') + '</span>'],
         ['STNK 5 Tahunan', '<span class="tnum">' + _esc(v.tglStnkLimaTahunan || '—') + '</span>'],
         ['Status Berkas STNK', v.fotoStnkEvidenceId ? 'Tersimpan (Drive)' : 'Belum Dilampirkan'],
         ['Nilai Perolehan / Buku', '<span class="tnum">' + _rupiah(v.nilaiPerolehan || 0) + ' / ' + _rupiah(v.nilaiBuku || 0) + '</span>']
       ],
-      actionsHtml: '<button type="button" class="btn-outline" onclick="_hdClose(); _bmnEditAset(\'' + asetEsc + '\')">Edit Aset</button>' +
+      actionsHtml: '<button type="button" class="btn-outline" onclick="_hdClose(); _ndOpenFromBmnAset(\'' + asetEsc + '\', \'BAST_BMN\')">Buat BAST Pemegang</button>' +
+        '<button type="button" class="btn-outline" onclick="_hdClose(); _ndOpenFromBmnAset(\'' + asetEsc + '\', \'NODIN_STNK\')">Nodin Pajak</button>' +
+        '<button type="button" class="btn-outline" onclick="_hdClose(); _simanpoaOpenKendaraanModal(\'' + asetEsc + '\')">Edit Kendaraan</button>' +
         '<button type="button" class="btn-primary" onclick="_hdClose(); _simanpoaOpenQuickStnk(\'' + asetEsc + '\')">Perbarui STNK</button>'
     });
+  }
+
+  function _simanpoaSetKendaraanWheel(wheel) {
+    _SIMANPOA.kendaraanWheelFilter = wheel || 'ALL';
+    var seg = document.getElementById('simanpoa-knd-wheel-seg');
+    if (seg) {
+      var btns = seg.querySelectorAll('.simanpoa-knd-wheel-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-wheel') === _SIMANPOA.kendaraanWheelFilter);
+      }
+    }
+    _simanpoaFilterKendaraan();
   }
 
   function _simanpoaRenderKendaraan(kendaraan) {
@@ -14077,35 +14175,49 @@
     var kSegera = document.getElementById('simanpoa-knd-segera');
     var kOverdue = document.getElementById('simanpoa-knd-overdue');
     var kAman = document.getElementById('simanpoa-knd-aman');
+    var cntAll = document.getElementById('simanpoa-knd-cnt-all');
+    var cntR4 = document.getElementById('simanpoa-knd-cnt-r4');
+    var cntR2 = document.getElementById('simanpoa-knd-cnt-r2');
 
     if (!kendaraan || !kendaraan.items || kendaraan.items.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--n-text-muted);">' +
-        'Belum ada armada kendaraan dinas yang terdaftar. Tambahkan kendaraan lewat tombol <strong>"+ Catat Aset Unit"</strong>.' +
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:32px; color:var(--n-text-muted);">' +
+        'Belum ada armada kendaraan dinas yang terdaftar. Gunakan tombol <strong>"+ Roda 4"</strong> atau <strong>"+ Roda 2"</strong> di atas untuk menambahkan.' +
         '</td></tr>';
       if (kTotal) kTotal.textContent = '0 unit';
       if (kSegera) kSegera.textContent = '0 unit';
       if (kOverdue) kOverdue.textContent = '0 unit';
       if (kAman) kAman.textContent = '0 unit';
+      if (cntAll) cntAll.textContent = '0';
+      if (cntR4) cntR4.textContent = '0';
+      if (cntR2) cntR2.textContent = '0';
       return;
     }
 
-    var cSegera = 0, cOverdue = 0, cAman = 0;
+    var cSegera = 0, cOverdue = 0, cAman = 0, cR4 = 0, cR2 = 0;
     kendaraan.items.forEach(function (v) {
       var st = v.stnkStatus || {};
       if (st.statusReminder === 'LEWAT_JATUH_TEMPO') cOverdue++;
       else if (st.statusReminder === 'SEGERA_JATUH_TEMPO') cSegera++;
       else cAman++;
+      if (v.jenisKendaraan === 'RODA_2') cR2++;
+      else cR4++;
     });
 
     if (kTotal) kTotal.textContent = kendaraan.items.length + ' unit';
     if (kSegera) kSegera.textContent = cSegera + ' unit';
     if (kOverdue) kOverdue.textContent = cOverdue + ' unit';
     if (kAman) kAman.textContent = cAman + ' unit';
+    if (cntAll) cntAll.textContent = String(kendaraan.items.length);
+    if (cntR4) cntR4.textContent = String(cR4);
+    if (cntR2) cntR2.textContent = String(cR2);
 
     var q = ((document.getElementById('simanpoa-knd-search') || {}).value || '').toLowerCase().trim();
     var stFilter = ((document.getElementById('simanpoa-knd-filter-status') || {}).value || 'ALL').toUpperCase();
+    var wheelFilter = String(_SIMANPOA.kendaraanWheelFilter || 'ALL').toUpperCase();
 
     var filtered = kendaraan.items.filter(function (v) {
+      var vk = v.jenisKendaraan === 'RODA_2' ? 'RODA_2' : 'RODA_4';
+      if (wheelFilter !== 'ALL' && vk !== wheelFilter) return false;
       var st = v.stnkStatus || {};
       var rem = String(st.statusReminder || 'AMAN').toUpperCase();
       if (stFilter !== 'ALL') {
@@ -14116,12 +14228,16 @@
       return String(v.noPolisi || '').toLowerCase().indexOf(q) !== -1 ||
         String(v.namaBarang || '').toLowerCase().indexOf(q) !== -1 ||
         String(v.merekTipe || '').toLowerCase().indexOf(q) !== -1 ||
+        String(v.pemegangNama || '').toLowerCase().indexOf(q) !== -1 ||
+        String(v.pemegangJabatan || '').toLowerCase().indexOf(q) !== -1 ||
+        String(v.nomorRangka || '').toLowerCase().indexOf(q) !== -1 ||
+        String(v.nomorMesin || '').toLowerCase().indexOf(q) !== -1 ||
         String(v.lokasiId || '').toLowerCase().indexOf(q) !== -1 ||
         String(v.lokasiDetailRuangan || '').toLowerCase().indexOf(q) !== -1;
     });
 
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--n-text-muted);">Tidak ada kendaraan dinas yang cocok dengan filter pencarian.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:32px; color:var(--n-text-muted);">Tidak ada kendaraan dinas yang cocok dengan filter pencarian.</td></tr>';
       return;
     }
 
@@ -14146,14 +14262,26 @@
       var noPolDisplay = v.noPolisi
         ? '<span class="simanpoa-nopol-badge">' + _esc(v.noPolisi) + '</span>'
         : '<span style="color:var(--n-text-muted); font-size:0.75rem;">(Belum Diisi)</span>';
+      var isR2 = v.jenisKendaraan === 'RODA_2';
+      var wheelBadge = '<span class="badge" style="margin-top:4px; background:' + (isR2 ? '#FEF3C7;color:#92400E;' : '#DBEAFE;color:#1E40AF;') + 'font-size:0.68rem;">' + (isR2 ? 'Roda 2' : 'Roda 4') + '</span>';
+
+      var pemegangCell = v.pemegangNama
+        ? '<div style="font-weight:600; color:var(--n-text-primary);">' + _esc(v.pemegangNama) + '</div>' +
+          '<div style="font-size:0.74rem; color:var(--n-text-muted);">' + _esc([v.pemegangJabatan, v.pemegangNoHp].filter(Boolean).join(' · ') || '—') + '</div>'
+        : '<span style="color:var(--n-text-muted); font-size:0.75rem;">Belum dicatat</span>';
+
+      var subSpec = [v.merekTipe || '—', v.tahunPembuatan ? ('Th. ' + v.tahunPembuatan) : '', 'NUP ' + (v.nup || '-')].filter(Boolean).join(' · ');
+      var rangkaSub = v.nomorRangka ? ('<div style="font-size:0.7rem; color:var(--n-text-muted);" class="tnum">Rangka: ' + _esc(v.nomorRangka) + '</div>') : '';
 
       var asetEsc = _esc(v.asetId).replace(/'/g, "\'");
       html += '<tr class="n-row-clickable" tabindex="0" onclick="_rowSafeClick(event, function(){ _simanpoaOpenKendaraanDetail(\'' + asetEsc + '\'); })">' +
-        '<td>' + noPolDisplay + '</td>' +
+        '<td><div>' + noPolDisplay + '</div><div>' + wheelBadge + '</div></td>' +
         '<td>' +
         '<div style="font-weight:600; color:var(--n-text-primary);">' + _esc(v.namaBarang) + '</div>' +
-        '<div style="font-size:0.75rem; color:var(--n-text-muted);">' + _esc(v.merekTipe || '—') + ' · NUP ' + _esc(v.nup) + '</div>' +
+        '<div style="font-size:0.75rem; color:var(--n-text-muted);">' + _esc(subSpec) + '</div>' +
+        rangkaSub +
         '</td>' +
+        '<td>' + pemegangCell + '</td>' +
         '<td>' +
         '<div>' + _esc(v.lokasiId) + '</div>' +
         '<div style="font-size:0.75rem; color:var(--n-text-muted);">' + _esc(v.lokasiDetailRuangan || '—') + '</div>' +
@@ -14164,8 +14292,9 @@
         '<td>' + stnkDocLink + '</td>' +
         '<td style="text-align:right;">' +
         '<div class="ctl-row" style="justify-content:flex-end;">' +
-        '<button type="button" class="btn-primary ctl-sm" onclick="_simanpoaOpenQuickStnk(\'' + asetEsc + '\')">Perbarui STNK</button>' +
-        '<button type="button" class="btn-outline ctl-sm" onclick="_bmnEditAset(\'' + asetEsc + '\')">Edit</button>' +
+        '<button type="button" class="btn-outline ctl-sm" onclick="_ndOpenFromBmnAset(\'' + asetEsc + '\', \'BAST_BMN\')">BST</button>' +
+        '<button type="button" class="btn-primary ctl-sm" onclick="_simanpoaOpenQuickStnk(\'' + asetEsc + '\')">STNK</button>' +
+        '<button type="button" class="btn-outline ctl-sm" onclick="_simanpoaOpenKendaraanModal(\'' + asetEsc + '\')">Edit</button>' +
         '</div>' +
         '</td>' +
         '</tr>';
@@ -14304,6 +14433,9 @@
     (document.getElementById('simanpoa-qs-tgl-pajak') || {}).value = _qsPajak1;
     (document.getElementById('simanpoa-qs-tgl-stnk') || {}).value = _qsStnk5;
     (document.getElementById('simanpoa-qs-file-stnk') || {}).value = '';
+    (document.getElementById('simanpoa-qs-pemegang-nama') || {}).value = target ? (target.pemegangNama || '') : '';
+    (document.getElementById('simanpoa-qs-pemegang-jab') || {}).value = target ? (target.pemegangJabatan || '') : '';
+    (document.getElementById('simanpoa-qs-pemegang-hp') || {}).value = target ? (target.pemegangNoHp || '') : '';
 
     var subEl = document.getElementById('simanpoa-quick-stnk-sub');
     if (subEl) {
@@ -14381,8 +14513,238 @@
         noPolisi: noPol,
         tglPajakTahunan: tglPajak,
         tglStnkLimaTahunan: tglStnk,
+        pemegangNama: ((document.getElementById('simanpoa-qs-pemegang-nama') || {}).value || '').trim(),
+        pemegangJabatan: ((document.getElementById('simanpoa-qs-pemegang-jab') || {}).value || '').trim(),
+        pemegangNoHp: ((document.getElementById('simanpoa-qs-pemegang-hp') || {}).value || '').trim(),
         stnkPayload: _SIMANPOA.pendingQuickStnkPhoto || null
       });
+  }
+
+  // ── FORM KHUSUS TAMBAH / EDIT KENDARAAN (RODA 4 & RODA 2) ──
+
+  function _simanpoaSetFormWheel(wheel, updateKode) {
+    var w = (wheel === 'RODA_2') ? 'RODA_2' : 'RODA_4';
+    var hid = document.getElementById('knd-f-jenis');
+    if (hid) hid.value = w;
+    var seg = document.getElementById('knd-f-wheel-seg');
+    if (seg) {
+      var btns = seg.querySelectorAll('.knd-form-wheel-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-wheel') === w);
+      }
+    }
+    var namaEl = document.getElementById('knd-f-nama');
+    var merekEl = document.getElementById('knd-f-merek');
+    var kodeEl = document.getElementById('knd-f-kode');
+    if (namaEl) namaEl.placeholder = w === 'RODA_2' ? 'Mis. Sepeda Motor Operasional' : 'Mis. Mobil Dinas Operasional / Patroli';
+    if (merekEl) merekEl.placeholder = w === 'RODA_2' ? 'Mis. Honda Vario 160 / Yamaha NMAX' : 'Mis. Toyota Innova Zenix / Hilux 4x4';
+    if (kodeEl) {
+      kodeEl.placeholder = w === 'RODA_2' ? '3020104001' : '3020102003';
+      if (updateKode && (!kodeEl.value.trim() || kodeEl.value === '3020102003' || kodeEl.value === '3020104001')) {
+        kodeEl.value = w === 'RODA_2' ? '3020104001' : '3020102003';
+      }
+    }
+  }
+
+  function _simanpoaPopulateKendaraanSelects(selectedUpt) {
+    var uptSel = document.getElementById('knd-f-upt');
+    if (uptSel) {
+      var upts = (_BMN && Array.isArray(_BMN.uptList) && _BMN.uptList.length > 0)
+        ? _BMN.uptList
+        : [{ lokasiId: 'UPT-PUSAT-POA', namaLokasi: 'Kantor Pusat Dit. POA (Jakarta)' }];
+      uptSel.innerHTML = upts.map(function (u) {
+        return '<option value="' + _esc(u.lokasiId || u.LokasiID) + '">' + _esc(u.namaLokasi || u.NamaLokasi || u.lokasiId) + '</option>';
+      }).join('');
+      if (selectedUpt) uptSel.value = selectedUpt;
+    }
+
+    var pegSel = document.getElementById('knd-f-pegawai-select');
+    if (pegSel) {
+      var list = (_TU && _TU.kompetensiData && Array.isArray(_TU.kompetensiData.pegawaiList)) ? _TU.kompetensiData.pegawaiList : [];
+      if (list.length > 0) {
+        pegSel.innerHTML = '<option value="">-- Pilih pegawai atau isi manual di bawah --</option>' +
+          list.map(function (p) {
+            return '<option value="' + _esc(p.pegawaiId || p.nip || p.nama) + '">' +
+              _esc(p.nama) + (p.jabatanLengkap || p.kelompokJabatan ? (' (' + _esc(p.jabatanLengkap || p.kelompokJabatan) + ')') : '') +
+              '</option>';
+          }).join('');
+      } else if (window.google && google.script && google.script.run && APP && APP.token && !_SIMANPOA._fetchingPegKnd) {
+        _SIMANPOA._fetchingPegKnd = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            _SIMANPOA._fetchingPegKnd = false;
+            if (res && res.success && res.data && Array.isArray(res.data.pegawaiList)) {
+              if (_TU) _TU.kompetensiData = res.data;
+              _simanpoaPopulateKendaraanSelects();
+            }
+          })
+          .withFailureHandler(function () { _SIMANPOA._fetchingPegKnd = false; })
+          .tataUsaha_getKompetensi(APP.token, {});
+      }
+    }
+  }
+
+  function _simanpoaOnPickPemegangPegawai(val) {
+    if (!val) return;
+    var list = (_TU && _TU.kompetensiData && Array.isArray(_TU.kompetensiData.pegawaiList)) ? _TU.kompetensiData.pegawaiList : [];
+    var found = list.find(function (p) { return String(p.pegawaiId || p.nip || p.nama) === String(val); });
+    if (!found) return;
+    (document.getElementById('knd-f-pemegang-id') || {}).value = found.pegawaiId || '';
+    (document.getElementById('knd-f-pemegang-nama') || {}).value = found.nama || '';
+    (document.getElementById('knd-f-pemegang-jab') || {}).value = [found.jabatanLengkap || found.kelompokJabatan, found.unitKerja].filter(Boolean).join(' — ');
+  }
+
+  function _simanpoaOpenKendaraanModal(asetId, defaultWheel) {
+    var items = (_SIMANPOA.workspaceData && _SIMANPOA.workspaceData.kendaraan && _SIMANPOA.workspaceData.kendaraan.items) || [];
+    var target = asetId ? items.find(function (x) { return String(x.asetId) === String(asetId); }) : null;
+
+    _SIMANPOA.pendingKendaraanStnkPhoto = null;
+    _SIMANPOA.pendingKendaraanStnkFile = null;
+    _msg('knd-form-msg', null);
+    if (typeof _stnkResetOcrUi === 'function') _stnkResetOcrUi('kendaraan');
+    if (typeof _stnkWarmWorker === 'function') _stnkWarmWorker();
+
+    var formEl = document.getElementById('simanpoa-kendaraan-form');
+    if (formEl) formEl.reset();
+    (document.getElementById('knd-f-file-stnk') || {}).value = '';
+
+    var sv = function (id, val) { var el = document.getElementById(id); if (el) el.value = (val === undefined || val === null) ? '' : String(val); };
+    var wheel = target ? (target.jenisKendaraan || 'RODA_4') : (defaultWheel || (_SIMANPOA.kendaraanWheelFilter === 'RODA_2' ? 'RODA_2' : 'RODA_4'));
+
+    _simanpoaSetFormWheel(wheel, true);
+    _simanpoaPopulateKendaraanSelects(target ? target.lokasiId : '');
+
+    var ttl = document.getElementById('knd-modal-title');
+    if (target) {
+      if (ttl) ttl.textContent = 'Edit Kendaraan Dinas (' + (target.noPolisi || target.namaBarang || '') + ')';
+      sv('knd-f-aset-id', target.asetId || '');
+      sv('knd-f-foto-stnk-ev', target.fotoStnkEvidenceId || '');
+      sv('knd-f-nopol', target.noPolisi || '');
+      sv('knd-f-nama', target.namaBarang || '');
+      sv('knd-f-merek', target.merekTipe || '');
+      sv('knd-f-rangka', target.nomorRangka || '');
+      sv('knd-f-mesin', target.nomorMesin || '');
+      sv('knd-f-tahun', target.tahunPembuatan || '');
+      sv('knd-f-warna', target.warnaKendaraan || '');
+      sv('knd-f-bpkb', target.nomorBpkb || '');
+      sv('knd-f-kondisi', target.kondisi || 'BAIK');
+      sv('knd-f-tgl-pajak', target.tglPajakTahunan || '');
+      sv('knd-f-tgl-stnk', target.tglStnkLimaTahunan || '');
+      sv('knd-f-tgl-beli', target.tanggalPerolehan || _bmnTodayIso());
+      sv('knd-f-kode', target.kodeBarang || (wheel === 'RODA_2' ? '3020104001' : '3020102003'));
+      sv('knd-f-nup', target.nup || '1');
+      sv('knd-f-np', target.nilaiPerolehan || '');
+      sv('knd-f-nb', target.nilaiBuku !== undefined ? target.nilaiBuku : '');
+      sv('knd-f-pemegang-id', target.pemegangPegawaiId || '');
+      sv('knd-f-pemegang-nama', target.pemegangNama || '');
+      sv('knd-f-pemegang-jab', target.pemegangJabatan || '');
+      sv('knd-f-pemegang-hp', target.pemegangNoHp || '');
+      sv('knd-f-ruangan', target.lokasiDetailRuangan || '');
+      sv('knd-f-ket', target.keterangan || '');
+      (document.getElementById('knd-f-stnk-verified') || {}).checked = (target.stnkVerified !== 'TIDAK');
+      if (target.fotoStnkEvidenceId) {
+        var ph = document.getElementById('knd-stnk-placeholder');
+        if (ph) ph.innerHTML = 'Scan STNK tersimpan di Drive<br><span style="font-size:.7rem;color:#059669;">(' + _esc(target.fotoStnkEvidenceId) + ')</span>';
+      }
+    } else {
+      if (ttl) ttl.textContent = 'Tambah Kendaraan Dinas (' + (wheel === 'RODA_2' ? 'Roda 2' : 'Roda 4') + ')';
+      sv('knd-f-aset-id', '');
+      sv('knd-f-foto-stnk-ev', '');
+      sv('knd-f-pemegang-id', '');
+      sv('knd-f-tgl-beli', _bmnTodayIso());
+      sv('knd-f-kode', wheel === 'RODA_2' ? '3020104001' : '3020102003');
+      sv('knd-f-nup', '1');
+      (document.getElementById('knd-f-stnk-verified') || {}).checked = true;
+    }
+
+    openModal('modal-simanpoa-kendaraan-form');
+  }
+
+  function _simanpoaHandleKendaraanStnkFile(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    _stnkHandleUploadAndOcr('kendaraan', file);
+  }
+
+  function _simanpoaTriggerKendaraanOcr() {
+    var fileInput = document.getElementById('knd-f-file-stnk');
+    var file = (fileInput && fileInput.files && fileInput.files[0]) || _SIMANPOA.pendingKendaraanStnkFile;
+    var statusEl = document.getElementById('knd-stnk-ocr-status');
+    if (!file) {
+      if (statusEl) statusEl.textContent = 'Pilih foto atau PDF STNK terlebih dahulu.';
+      return;
+    }
+    _stnkHandleUploadAndOcr('kendaraan', file);
+  }
+
+  function _simanpoaSubmitKendaraanForm() {
+    var gv = function (id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+    var payload = {
+      asetId: gv('knd-f-aset-id'),
+      jenisKendaraan: gv('knd-f-jenis') || 'RODA_4',
+      noPolisi: gv('knd-f-nopol').toUpperCase(),
+      namaBarang: gv('knd-f-nama'),
+      merekTipe: gv('knd-f-merek'),
+      nomorRangka: gv('knd-f-rangka').toUpperCase(),
+      nomorMesin: gv('knd-f-mesin').toUpperCase(),
+      tahunPembuatan: gv('knd-f-tahun'),
+      warnaKendaraan: gv('knd-f-warna'),
+      nomorBpkb: gv('knd-f-bpkb').toUpperCase(),
+      kondisi: gv('knd-f-kondisi') || 'BAIK',
+      tglPajakTahunan: gv('knd-f-tgl-pajak'),
+      tglStnkLimaTahunan: gv('knd-f-tgl-stnk'),
+      tanggalPerolehan: gv('knd-f-tgl-beli'),
+      kodeBarang: gv('knd-f-kode'),
+      nup: gv('knd-f-nup'),
+      lokasiId: gv('knd-f-upt') || 'UPT-PUSAT-POA',
+      nilaiPerolehan: parseFloat(gv('knd-f-np') || 0),
+      nilaiBuku: parseFloat(gv('knd-f-nb') || 0),
+      pemegangPegawaiId: gv('knd-f-pemegang-id'),
+      pemegangNama: gv('knd-f-pemegang-nama'),
+      pemegangJabatan: gv('knd-f-pemegang-jab'),
+      pemegangNoHp: gv('knd-f-pemegang-hp'),
+      lokasiDetailRuangan: gv('knd-f-ruangan'),
+      keterangan: gv('knd-f-ket'),
+      stnkVerified: (document.getElementById('knd-f-stnk-verified') || {}).checked ? 'YA' : 'TIDAK',
+      fotoStnkEvidenceId: gv('knd-f-foto-stnk-ev'),
+      stnkPayload: _SIMANPOA.pendingKendaraanStnkPhoto || null
+    };
+
+    if (!payload.noPolisi || !payload.namaBarang || !payload.nup || !payload.kodeBarang || !payload.tanggalPerolehan) {
+      _msg('knd-form-msg', 'error', 'Lengkapi Nomor Polisi, Nama Kendaraan, Kode Barang, NUP, dan Tanggal Perolehan.');
+      return;
+    }
+    if (isNaN(payload.nilaiPerolehan) || payload.nilaiPerolehan <= 0) {
+      _msg('knd-form-msg', 'error', 'Nilai Perolehan wajib lebih besar dari Rp 0.');
+      return;
+    }
+    if (!payload.tglPajakTahunan && payload.tglStnkLimaTahunan) {
+      payload.tglPajakTahunan = _stnkDeriveAnnualPajakDueDate(payload.tglStnkLimaTahunan);
+    }
+    if (!payload.tglPajakTahunan && !payload.tglStnkLimaTahunan) {
+      _msg('knd-form-msg', 'error', 'Isi minimal salah satu: Jatuh Tempo Pajak Tahunan atau STNK 5 Tahunan.');
+      return;
+    }
+
+    var btn = document.getElementById('knd-btn-submit');
+    _setLoading(btn, true);
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('knd-form-msg', 'error', (res && res.error) || 'Gagal menyimpan kendaraan dinas.');
+          return;
+        }
+        closeModal('modal-simanpoa-kendaraan-form');
+        _msg('bmn-table-msg', 'success', res.message || 'Kendaraan dinas berhasil disimpan.');
+        _simanpoaLoadWorkspace(true);
+        _tuLoadBMN(true);
+      })
+      .withFailureHandler(function () {
+        _setLoading(btn, false);
+        _msg('knd-form-msg', 'error', 'Terjadi kesalahan sistem saat menyimpan kendaraan.');
+      })
+      .bmn_submitKendaraan(APP.token, payload);
   }
 
   // ── SINKRONISASI LAPORAN PDF SAKTI KEMENKEU ────────────────
@@ -16698,20 +17060,32 @@
           namaKendaraan: [item.namaBarang, item.merekTipe].filter(Boolean).join(' — '),
           tglPajakTahunan: item.tglPajakTahunan || '',
           tglStnkLimaTahunan: item.tglStnkLimaTahunan || '',
-          sourcePayload: { kodeBarang: item.kodeBarang || '', nup: item.nup || '', namaBarang: item.namaBarang || '', merekTipe: item.merekTipe || '' }
+          sourcePayload: {
+            kodeBarang: item.kodeBarang || '',
+            nup: item.nup || '',
+            namaBarang: item.namaBarang || '',
+            merekTipe: item.merekTipe || '',
+            jenisKendaraan: item.jenisKendaraan || '',
+            pemegangNama: item.pemegangNama || '',
+            pemegangJabatan: item.pemegangJabatan || '',
+            nomorRangka: item.nomorRangka || '',
+            nomorMesin: item.nomorMesin || ''
+          }
         });
       } else {
         var lokDetail = item.lokasiDetailRuangan || item.lokasiDetail || '';
         var lokText = [lokDetail, item.lokasiId].filter(Boolean).join(' — ') || 'Unit Penempatan';
+        var p2Nama = item.pemegangNama || 'Penanggung Jawab Ruangan / UPT';
+        var p2Jab = item.pemegangJabatan ? (item.pemegangJabatan + (item.lokasiId ? (' — ' + item.lokasiId) : '')) : lokText;
         _ndOpenComposer('BAST_BMN', {
           sumberModul: 'BMN',
           sumberRefId: item.asetId || asetId,
-          perihal: 'Serah Terima Penempatan BMN ' + (item.namaBarang || '') + (item.nup ? (' (NUP ' + item.nup + ')') : ''),
-          tujuanYth: lokText,
+          perihal: 'Serah Terima Penempatan BMN ' + (item.namaBarang || '') + (item.noPolisi ? (' (' + item.noPolisi + ')') : (item.nup ? (' (NUP ' + item.nup + ')') : '')),
+          tujuanYth: item.pemegangNama ? (item.pemegangNama + ' (' + p2Jab + ')') : lokText,
           pihak1Nama: (_ND.signers.find(function (s) { return s.id === 'PENGURUS_BMN'; }) || {}).nama || 'Pengurus Barang',
           pihak1Jabatan: 'Pengurus Barang Unit Direktorat POA',
-          pihak2Nama: 'Penanggung Jawab Ruangan / UPT',
-          pihak2Jabatan: lokText,
+          pihak2Nama: p2Nama,
+          pihak2Jabatan: p2Jab,
           nomorKontrak: (item.kodeBarang || '-') + ' / NUP ' + (item.nup || '-'),
           nilaiPerolehan: item.nilaiPerolehan || 0,
           items: [{
@@ -16725,7 +17099,12 @@
             nilaiBuku: Number(item.nilaiBuku || 0),
             lokasiId: item.lokasiId || '',
             lokasiDetail: lokDetail,
-            noPolisi: item.noPolisi || ''
+            noPolisi: item.noPolisi || '',
+            jenisKendaraan: item.jenisKendaraan || '',
+            nomorRangka: item.nomorRangka || '',
+            nomorMesin: item.nomorMesin || '',
+            tahunPembuatan: item.tahunPembuatan || '',
+            pemegangNama: item.pemegangNama || ''
           }]
         });
       }

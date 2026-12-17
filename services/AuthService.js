@@ -343,14 +343,14 @@ function _otpValidasiPendaftaran(params) {
   var email       = (params && params.email || '').trim().toLowerCase();
   var nipRaw      = (params && params.nip   || '').trim();
   var password    = (params && params.password) || '';
-  var divisiId    = (params && params.divisiId) || '';
+  var divisiId    = (params && params.divisiId) || DIVISI.TU;
   var roleDilamar = (params && params.roleDilamar) || '';
 
   if (!nama || !email || !nipRaw || !password || !divisiId || !roleDilamar) {
     return { error: 'Semua field wajib diisi.' };
   }
   if ([ROLE.KADIV, ROLE.STAF].indexOf(roleDilamar) === -1) {
-    return { error: 'Role tidak valid. Pilih Kepala Divisi/Ketua Tim Kerja atau Staf.' };
+    return { error: 'Role tidak valid. Pilih KASUBBAG / Kepala Sub Bagian atau Staf.' };
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: 'Format email tidak valid.' };
@@ -388,6 +388,19 @@ function _otpGenerateCode() {
   var code = String(n % 1000000);
   while (code.length < 6) code = '0' + code;
   return code;
+}
+
+function _ntfKirimEmail(to, subject, body) {
+  try {
+    MailApp.sendEmail({
+      to: String(to || '').trim(),
+      subject: String(subject || '').trim(),
+      body: String(body || '')
+    });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: (err && err.message) ? err.message : 'Gagal mengirim email melalui MailApp.' };
+  }
 }
 
 /**

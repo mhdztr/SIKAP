@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PATRA — Subbag Tata Usaha, Dit. POA KKP RI</title>
-  <meta name="description" content="Pengelolaan Anggaran dan Persuratan Tata Usaha (Subbag Tata Usaha - Dit. POA KKP RI).">
+  <meta name="description"
+    content="Pengelolaan Anggaran dan Persuratan Tata Usaha (Subbag Tata Usaha - Dit. POA KKP RI).">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (window.pdfjsLib) {
@@ -17,690 +20,739 @@
 
   <?!= html_include('html/Style'); ?>
 </head>
+
 <body>
 
-<!-- SVG Filter Contour Outline Logo PSDKP (Tanpa Kotak Latar) -->
-<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
-  <defs>
-    <filter id="psdkp-crest-outline" x="-28%" y="-28%" width="156%" height="156%" color-interpolation-filters="sRGB">
-      <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="dilated" />
-      <feGaussianBlur in="dilated" stdDeviation="0.55" result="smoothed" />
-      <feComponentTransfer in="smoothed" result="solidAlpha">
-        <feFuncA type="table" tableValues="0 0.85 1 1" />
-      </feComponentTransfer>
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.96" result="whiteFill" />
-      <feComposite in="whiteFill" in2="solidAlpha" operator="in" result="whiteOutline" />
-      <feDropShadow in="whiteOutline" dx="0" dy="2" stdDeviation="2.5" flood-color="#021810" flood-opacity="0.38" result="outlinedShadow" />
-      <feMerge>
-        <feMergeNode in="outlinedShadow" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
-  </defs>
-</svg>
+  <!-- SVG Filter Contour Outline Logo PSDKP (Tanpa Kotak Latar) -->
+  <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;"
+    aria-hidden="true">
+    <defs>
+      <filter id="psdkp-crest-outline" x="-28%" y="-28%" width="156%" height="156%" color-interpolation-filters="sRGB">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="dilated" />
+        <feGaussianBlur in="dilated" stdDeviation="0.55" result="smoothed" />
+        <feComponentTransfer in="smoothed" result="solidAlpha">
+          <feFuncA type="table" tableValues="0 0.85 1 1" />
+        </feComponentTransfer>
+        <feFlood flood-color="#FFFFFF" flood-opacity="0.96" result="whiteFill" />
+        <feComposite in="whiteFill" in2="solidAlpha" operator="in" result="whiteOutline" />
+        <feDropShadow in="whiteOutline" dx="0" dy="2" stdDeviation="2.5" flood-color="#021810" flood-opacity="0.38"
+          result="outlinedShadow" />
+        <feMerge>
+          <feMergeNode in="outlinedShadow" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
 
-<!-- =========================================================
+  <!-- =========================================================
      LOADING — tampil saat cek sesi awal
      ========================================================= -->
-<div id="n-loading">
-  <div class="n-loading-brand">PATRA</div>
-  <div class="n-loading-spin"></div>
-</div>
+  <div id="n-loading">
+    <div class="n-loading-brand">PATRA</div>
+    <div class="n-loading-spin"></div>
+  </div>
 
-<!-- =========================================================
+  <!-- =========================================================
      AUTH WRAPPER — login / register / pending
      ========================================================= -->
-<div id="auth-wrapper" class="n-hidden">
+  <div id="auth-wrapper" class="n-hidden">
 
-  <!-- LOGIN -->
-  <div id="v-login" class="auth-screen n-hidden">
-    <div class="auth-card">
-      <!-- Executive Brand Header (Top Chamber) -->
-      <div class="auth-card-hero">
-        <div class="auth-hero-brand">
-          <div class="auth-crest-wrap" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
-            <img src="data:image/png;base64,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" alt="Logo Ditjen PSDKP" width="46" height="52" style="display:block;object-fit:contain;">
-          </div>
-          <div class="auth-hero-text">
-            <div class="auth-hero-acronym-row">
-              <span class="auth-hero-acronym">PATRA</span>
-              <span class="auth-hero-tag">Dit. POA</span>
+    <!-- LOGIN -->
+    <div id="v-login" class="auth-screen n-hidden">
+      <div class="auth-card">
+        <!-- Executive Brand Header (Top Chamber) -->
+        <div class="auth-card-hero">
+          <div class="auth-hero-brand">
+            <div class="auth-crest-wrap" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
+              <img
+                src="data:image/png;base64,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"
+                alt="Logo Ditjen PSDKP" width="46" height="52" style="display:block;object-fit:contain;">
             </div>
-            <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
-            <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
+            <div class="auth-hero-text">
+              <div class="auth-hero-acronym-row">
+                <span class="auth-hero-acronym">PATRA</span>
+                <span class="auth-hero-tag">Dit. POA</span>
+              </div>
+              <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
+              <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Form Body (Bottom Chamber) -->
-      <div class="auth-card-body">
-        <div class="auth-body-title-wrap">
-          <h1 class="auth-title">Masuk ke Akun</h1>
-          <p class="auth-subtitle">Gunakan email kedinasan atau NIP terdaftar Anda</p>
-        </div>
-
-        <div id="login-msg" class="n-msg"></div>
-
-        <form id="form-login" onsubmit="handleLogin(event)">
-          <div class="form-grp">
-            <label for="login-email">Email / NIP</label>
-            <div class="input-with-icon">
-              <span class="input-icon">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                  <circle cx="12" cy="7" r="4"/>
-                </svg>
-              </span>
-              <input type="text" id="login-email" placeholder="nama@instansi.go.id atau NIP"
-                     required autocomplete="username">
-            </div>
+        <!-- Form Body (Bottom Chamber) -->
+        <div class="auth-card-body">
+          <div class="auth-body-title-wrap">
+            <h1 class="auth-title">Masuk ke Akun</h1>
+            <p class="auth-subtitle">Gunakan email kedinasan atau NIP terdaftar Anda</p>
           </div>
-          <div class="form-grp">
-            <label for="login-password">Password</label>
-            <div class="input-with-icon">
-              <span class="input-icon">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </span>
-              <input type="password" id="login-password" placeholder="••••••••"
-                     required autocomplete="current-password">
+
+          <div id="login-msg" class="n-msg"></div>
+
+          <form id="form-login" onsubmit="handleLogin(event)">
+            <div class="form-grp">
+              <label for="login-email">Email / NIP</label>
+              <div class="input-with-icon">
+                <span class="input-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <input type="text" id="login-email" placeholder="nama@instansi.go.id atau NIP" required
+                  autocomplete="username">
+              </div>
             </div>
+            <div class="form-grp">
+              <label for="login-password">Password</label>
+              <div class="input-with-icon">
+                <span class="input-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input type="password" id="login-password" placeholder="••••••••" required
+                  autocomplete="current-password">
+              </div>
+            </div>
+            <button type="submit" class="btn-primary auth-submit-btn" id="btn-login">
+              <span>Masuk ke Sistem</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </form>
+
+          <div class="auth-foot">
+            Belum punya akun? <a onclick="showAuthView('register')">Daftar Akun Baru</a>
           </div>
-          <button type="submit" class="btn-primary auth-submit-btn" id="btn-login">
-            <span>Masuk ke Sistem</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
+
+          <div class="auth-security-foot">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
-          </button>
-        </form>
-
-        <div class="auth-foot">
-          Belum punya akun? <a onclick="showAuthView('register')">Daftar Akun Baru</a>
-        </div>
-
-        <div class="auth-security-foot">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          <span>Akses Terbatas & Terenkripsi Subbag Tata Usaha Dit. POA</span>
+            <span>Akses Terbatas & Terenkripsi Subbag Tata Usaha Dit. POA</span>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- REGISTER -->
-  <div id="v-register" class="auth-screen n-hidden">
-    <div class="auth-card">
-      <!-- Executive Brand Header (Top Chamber) -->
-      <div class="auth-card-hero">
-        <div class="auth-hero-brand">
-          <div class="auth-crest-wrap" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
-            <img src="data:image/png;base64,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" alt="Logo Ditjen PSDKP" width="46" height="52" style="display:block;object-fit:contain;">
-          </div>
-          <div class="auth-hero-text">
-            <div class="auth-hero-acronym-row">
-              <span class="auth-hero-acronym">PATRA</span>
-              <span class="auth-hero-tag">Dit. POA</span>
+    <!-- REGISTER -->
+    <div id="v-register" class="auth-screen n-hidden">
+      <div class="auth-card">
+        <!-- Executive Brand Header (Top Chamber) -->
+        <div class="auth-card-hero">
+          <div class="auth-hero-brand">
+            <div class="auth-crest-wrap" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
+              <img
+                src="data:image/png;base64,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"
+                alt="Logo Ditjen PSDKP" width="46" height="52" style="display:block;object-fit:contain;">
             </div>
-            <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
-            <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Form Body (Bottom Chamber) -->
-      <div class="auth-card-body">
-        <div class="auth-body-title-wrap">
-          <h1 class="auth-title">Daftar Akun Baru</h1>
-          <p class="auth-subtitle">Registrasi personel resmi Subbag Tata Usaha Dit. POA</p>
-        </div>
-
-        <div id="register-banner-host"></div>
-        <div id="register-msg" class="n-msg"></div>
-
-        <form id="form-register" onsubmit="handleRegister(event)">
-          <div class="form-grp">
-            <label for="reg-nama">Nama Lengkap</label>
-            <input type="text" id="reg-nama" placeholder="Nama sesuai dokumen resmi" required>
-          </div>
-          <div class="form-grp">
-            <label for="reg-email">Email Kedinasan</label>
-            <input type="email" id="reg-email" placeholder="nama@instansi.go.id" required>
-            <span class="n-form-hint">Dipakai untuk masuk dan menerima kode verifikasi OTP.</span>
-          </div>
-          <div class="form-grp">
-            <label for="reg-nip">NIP</label>
-            <input type="text" id="reg-nip" inputmode="numeric" placeholder="Nomor Induk Pegawai"
-                   required autocomplete="off">
-          </div>
-          <div class="form-grp">
-            <label for="reg-password">Password</label>
-            <input type="password" id="reg-password" placeholder="Minimal 8 karakter"
-                   required minlength="8">
-          </div>
-          <div class="form-grp">
-            <label for="reg-divisi">Unit Kerja</label>
-            <select id="reg-divisi" required>
-              <option value="">— Pilih Unit Kerja —</option>
-            </select>
-          </div>
-          <div class="form-grp">
-            <label for="reg-role">Jabatan yang Dilamar</label>
-            <select id="reg-role" required>
-              <option value="">— Pilih Jabatan —</option>
-              <option value="STAF">Staf / Pegawai</option>
-              <option value="KADIV">Kepala Divisi / Ketua Tim Kerja / Kepala Sub Direktorat</option>
-            </select>
-          </div>
-          <button type="submit" class="btn-primary auth-submit-btn" id="btn-register">Verifikasi Email</button>
-        </form>
-
-        <!-- Tahap 2: OTP -->
-        <div id="reg-otp-step" class="n-hidden">
-          <div class="form-grp">
-            <label for="reg-otp">Kode Verifikasi</label>
-            <input type="text" id="reg-otp" inputmode="numeric" maxlength="6"
-                   placeholder="6 digit" autocomplete="one-time-code">
-            <span class="n-form-hint" id="reg-otp-hint">Kode dikirim ke</span>
-          </div>
-          <div class="ctl-row ctl-lg ctl-fill">
-            <button type="button" class="btn-primary" id="btn-otp-verify"
-                    onclick="_regVerifyOtp()">Verifikasi</button>
-            <button type="button" class="btn-outline" id="btn-otp-resend"
-                    onclick="_regResendOtp()">Kirim Ulang</button>
-          </div>
-          <button type="button" class="btn-ghost" style="margin-top:8px;width:100%"
-                  onclick="_regResetOtp()">Ganti Email</button>
-        </div>
-
-        <div class="auth-foot">
-          Sudah punya akun? <a onclick="showAuthView('login')">Masuk ke Akun</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- PENDING -->
-  <div id="v-pending" class="auth-screen n-hidden">
-    <div class="auth-card">
-      <!-- Executive Brand Header (Top Chamber) -->
-      <div class="auth-card-hero">
-        <div class="auth-hero-brand">
-          <div class="auth-crest-wrap" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
-            <img src="data:image/png;base64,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" alt="Logo Ditjen PSDKP" width="46" height="52" style="display:block;object-fit:contain;">
-          </div>
-          <div class="auth-hero-text">
-            <div class="auth-hero-acronym-row">
-              <span class="auth-hero-acronym">PATRA</span>
-              <span class="auth-hero-tag">Dit. POA</span>
+            <div class="auth-hero-text">
+              <div class="auth-hero-acronym-row">
+                <span class="auth-hero-acronym">PATRA</span>
+                <span class="auth-hero-tag">Dit. POA</span>
+              </div>
+              <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
+              <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
             </div>
-            <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
-            <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
+          </div>
+        </div>
+
+        <!-- Form Body (Bottom Chamber) -->
+        <div class="auth-card-body">
+          <div class="auth-body-title-wrap">
+            <h1 class="auth-title">Daftar Akun Baru</h1>
+            <p class="auth-subtitle">Registrasi personel resmi Subbag Tata Usaha Dit. POA</p>
+          </div>
+
+          <div id="register-banner-host"></div>
+          <div id="register-msg" class="n-msg"></div>
+
+          <form id="form-register" onsubmit="handleRegister(event)">
+            <div class="form-grp">
+              <label for="reg-nama">Nama Lengkap</label>
+              <input type="text" id="reg-nama" placeholder="Nama sesuai dokumen resmi" required>
+            </div>
+            <div class="form-grp">
+              <label for="reg-email">Email Kedinasan</label>
+              <input type="email" id="reg-email" placeholder="nama@instansi.go.id" required>
+              <span class="n-form-hint">Dipakai untuk masuk dan menerima kode verifikasi OTP.</span>
+            </div>
+            <div class="form-grp">
+              <label for="reg-nip">NIP</label>
+              <input type="text" id="reg-nip" inputmode="numeric" placeholder="Nomor Induk Pegawai" required
+                autocomplete="off">
+            </div>
+            <div class="form-grp">
+              <label for="reg-password">Password</label>
+              <input type="password" id="reg-password" placeholder="Minimal 8 karakter" required minlength="8">
+            </div>
+            <div class="form-grp">
+              <label for="reg-divisi-label">Unit Kerja</label>
+              <input type="text" id="reg-divisi-label" value="Subbagian Tata Usaha" readonly>
+              <input type="hidden" id="reg-divisi" value="DIV-TU">
+            </div>
+            <div class="form-grp">
+              <label for="reg-role">Jabatan yang Dilamar</label>
+              <select id="reg-role" required>
+                <option value="">— Pilih Jabatan —</option>
+                <option value="STAF">Staf</option>
+                <option value="KADIV">KASUBBAG / Kepala Sub Bagian</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary auth-submit-btn" id="btn-register">Verifikasi Email</button>
+          </form>
+
+          <!-- Tahap 2: OTP -->
+          <div id="reg-otp-step" class="n-hidden">
+            <div class="form-grp">
+              <label for="reg-otp">Kode Verifikasi</label>
+              <input type="text" id="reg-otp" inputmode="numeric" maxlength="6" placeholder="6 digit"
+                autocomplete="one-time-code">
+              <span class="n-form-hint" id="reg-otp-hint">Kode dikirim ke</span>
+            </div>
+            <div class="ctl-row ctl-lg ctl-fill">
+              <button type="button" class="btn-primary" id="btn-otp-verify"
+                onclick="_regVerifyOtp()">Verifikasi</button>
+              <button type="button" class="btn-outline" id="btn-otp-resend" onclick="_regResendOtp()">Kirim
+                Ulang</button>
+            </div>
+            <button type="button" class="btn-ghost" style="margin-top:8px;width:100%" onclick="_regResetOtp()">Ganti
+              Email</button>
+          </div>
+
+          <div class="auth-foot">
+            Sudah punya akun? <a onclick="showAuthView('login')">Masuk ke Akun</a>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Form Body (Bottom Chamber) -->
-      <div class="auth-card-body">
-        <div class="auth-body-title-wrap">
-          <h1 class="auth-title">Menunggu Persetujuan</h1>
-          <p class="auth-subtitle">Verifikasi kredensial personel oleh Administrator</p>
+    <!-- PENDING -->
+    <div id="v-pending" class="auth-screen n-hidden">
+      <div class="auth-card">
+        <!-- Executive Brand Header (Top Chamber) -->
+        <div class="auth-card-hero">
+          <div class="auth-hero-brand">
+            <div class="auth-crest-wrap" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
+              <img
+                src="data:image/png;base64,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"
+                alt="Logo Ditjen PSDKP" width="46" height="52" style="display:block;object-fit:contain;">
+            </div>
+            <div class="auth-hero-text">
+              <div class="auth-hero-acronym-row">
+                <span class="auth-hero-acronym">PATRA</span>
+                <span class="auth-hero-tag">Dit. POA</span>
+              </div>
+              <div class="auth-hero-sub">Pengelolaan Anggaran & Persuratan Tata Usaha</div>
+              <div class="auth-hero-instansi">Subbag Tata Usaha · Direktorat POA</div>
+            </div>
+          </div>
         </div>
 
-        <div id="pending-banner-host"></div>
-        <div class="n-info-static">
-          Akun Anda sedang dalam proses verifikasi oleh administrator.
-          Sistem mendeteksi status persetujuan saat halaman ini tetap terbuka.
-        </div>
-        <div id="pending-info"></div>
-        <div id="pending-live-status" class="pending-live-status">
-          <span class="pending-pulse-dot"></span>
-          <span>Memeriksa status persetujuan…</span>
-        </div>
-        <div class="ctl-row ctl-lg ctl-fill" style="justify-content:center;margin-top:20px;">
-          <button type="button" class="btn-outline" onclick="showAuthView('login')">Halaman Masuk</button>
-          <button type="button" class="btn-ghost" onclick="_pendingCancelOrNew()">Daftar Baru</button>
+        <!-- Form Body (Bottom Chamber) -->
+        <div class="auth-card-body">
+          <div class="auth-body-title-wrap">
+            <h1 class="auth-title">Menunggu Persetujuan</h1>
+            <p class="auth-subtitle">Verifikasi kredensial personel oleh Administrator</p>
+          </div>
+
+          <div id="pending-banner-host"></div>
+          <div class="n-info-static">
+            Akun Anda sedang dalam proses verifikasi oleh administrator.
+            Sistem mendeteksi status persetujuan saat halaman ini tetap terbuka.
+          </div>
+          <div id="pending-info"></div>
+          <div id="pending-live-status" class="pending-live-status">
+            <span class="pending-pulse-dot"></span>
+            <span>Memeriksa status persetujuan…</span>
+          </div>
+          <div class="ctl-row ctl-lg ctl-fill" style="justify-content:center;margin-top:20px;">
+            <button type="button" class="btn-outline" onclick="showAuthView('login')">Halaman Masuk</button>
+            <button type="button" class="btn-ghost" onclick="_pendingCancelOrNew()">Daftar Baru</button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-</div><!-- end auth-wrapper -->
+  </div><!-- end auth-wrapper -->
 
-<!-- =========================================================
+  <!-- =========================================================
      APP WRAPPER — PATRA Ground-Up Top-Bar Command Architecture
      ========================================================= -->
-<div id="app-wrapper" class="n-hidden">
+  <div id="app-wrapper" class="n-hidden">
 
-  <!-- GLOBAL INDETERMINATE PROGRESS BAR (TOP EDGE) -->
-  <div id="global-progress-line" class="global-progress-line n-hidden" role="progressbar" aria-label="Memuat data...">
-    <div class="global-progress-bar"></div>
-  </div>
+    <!-- GLOBAL INDETERMINATE PROGRESS BAR (TOP EDGE) -->
+    <div id="global-progress-line" class="global-progress-line n-hidden" role="progressbar" aria-label="Memuat data...">
+      <div class="global-progress-bar"></div>
+    </div>
 
-  <!-- TOP APPLICATION BAR (PATRA Executive Command Header) -->
-  <header class="app-topbar" id="app-topbar">
-    <div class="topbar-inner">
-      <!-- Brand & Official Institutional Identity -->
-      <div class="topbar-brand">
-        <!-- SIMANPOA Exit Pill (Tampil saat mode SIMANPOA aktif) -->
-        <button type="button" class="simanpoa-back-btn" id="simanpoa-back-btn" onclick="_simanpoaExitToPatra()" title="Kembali ke Modul Utama PATRA">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
-          <span>Kembali ke PATRA</span>
-        </button>
-
-        <div class="brand-crest" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
-          <img src="data:image/png;base64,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" alt="Logo Ditjen PSDKP" width="40" height="46" style="display:block;object-fit:contain;">
-        </div>
-        <div class="brand-titles">
-          <div class="brand-acronym-row">
-            <span class="brand-acronym" id="topbar-brand-acronym">PATRA</span>
-            <span class="brand-tag" id="topbar-brand-tag">Dit. POA</span>
-          </div>
-          <div class="brand-fullname" id="topbar-brand-fullname">Pengelolaan Anggaran dan Persuratan Tata Usaha</div>
-        </div>
-      </div>
-
-      <!-- User Profile Pill & Dropdown (Clean, Uncrowded Header) -->
-      <div class="topbar-right-group">
-        <!-- Topbar Loading Pill (Header Top-Right) -->
-        <div id="topbar-loading-indicator" class="topbar-loading-indicator n-hidden" role="status" aria-live="polite" title="Sedang memuat data dari server...">
-          <svg class="topbar-loading-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25"></circle>
-            <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-linecap="round"></path>
-          </svg>
-          <div class="topbar-loading-track">
-            <div class="topbar-loading-fill"></div>
-          </div>
-          <span class="topbar-loading-label">Memuat data&hellip;</span>
-        </div>
-
-        <div class="user-menu-container">
-        <div class="sb-user-card" id="sb-user-card" onclick="_toggleUserMenu(event)" role="button" tabindex="0" title="Buka menu akun">
-          <div class="user-avatar-pill" id="user-avatar-initials">SA</div>
-          <div class="sb-user-info">
-            <div class="sb-user-name" id="sb-user-name">Memuat…</div>
-            <div class="sb-user-role" id="sb-user-role">—</div>
-          </div>
-          <div class="sb-user-chevron" id="sb-user-chevron">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"/>
+    <!-- TOP APPLICATION BAR (PATRA Executive Command Header) -->
+    <header class="app-topbar" id="app-topbar">
+      <div class="topbar-inner">
+        <!-- Brand & Official Institutional Identity -->
+        <div class="topbar-brand">
+          <!-- SIMANPOA Exit Pill (Tampil saat mode SIMANPOA aktif) -->
+          <button type="button" class="simanpoa-back-btn" id="simanpoa-back-btn" onclick="_simanpoaExitToPatra()"
+            title="Kembali ke Modul Utama PATRA">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
+            <span>Kembali ke PATRA</span>
+          </button>
+
+          <div class="brand-crest" title="Direktorat Jenderal Pengawasan Sumber Daya Kelautan dan Perikanan">
+            <img
+              src="data:image/png;base64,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"
+              alt="Logo Ditjen PSDKP" width="40" height="46" style="display:block;object-fit:contain;">
+          </div>
+          <div class="brand-titles">
+            <div class="brand-acronym-row">
+              <span class="brand-acronym" id="topbar-brand-acronym">PATRA</span>
+              <span class="brand-tag" id="topbar-brand-tag">Dit. POA</span>
+            </div>
+            <div class="brand-fullname" id="topbar-brand-fullname">Pengelolaan Anggaran dan Persuratan Tata Usaha</div>
           </div>
         </div>
 
-        <!-- Dropdown Popover User (Admin Panel ADA DI SINI) -->
-        <div class="sb-user-menu n-hidden" id="sb-user-menu">
-          <div class="sb-menu-header">
-            <div class="sb-menu-avatar">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-              </svg>
-            </div>
-            <div class="sb-menu-user">
-              <div class="sb-menu-name" id="sb-menu-name">Memuat…</div>
-              <div class="sb-menu-email" id="sb-menu-email">—</div>
-            </div>
-          </div>
-          <div class="sb-menu-badges">
-            <span class="sb-role-badge" id="sb-menu-role">Pengguna</span>
-          </div>
-          <div class="sb-menu-divider"></div>
-          <div class="sb-menu-items">
-            <div class="sb-menu-item n-hidden" id="sb-menu-admin-item" onclick="_handleMenuNav('kelola-akun')">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7"/>
-                <rect x="14" y="3" width="7" height="7"/>
-                <rect x="14" y="14" width="7" height="7"/>
-                <rect x="3" y="14" width="7" height="7"/>
-              </svg>
-              <span>Admin Panel</span>
-            </div>
-            <div class="sb-menu-item" onclick="_handleMenuNav('notifikasi')">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-              </svg>
-              <span>Notifikasi</span>
-            </div>
-            <div class="sb-menu-divider"></div>
-            <div class="sb-menu-item danger" onclick="handleLogout()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <polyline points="16 17 21 12 16 7"/>
-                <line x1="21" y1="12" x2="9" y2="12"/>
-              </svg>
-              <span>Keluar</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      </div><!-- end topbar-right-group -->
-    </div><!-- end topbar-inner -->
-
-    <!-- PRIMARY MODULE NAVIGATION BAR (5 Sub-Modul Anti-Gabruk SAJA) -->
-    <nav class="app-modulenav">
-      <div class="modulenav-container">
-        <button type="button" class="modulenav-btn active" id="mod-nav-anggaran" onclick="_patraSelectModule('anggaran')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <line x1="2" y1="10" x2="22" y2="10"></line>
-          </svg>
-          <span>Realisasi Anggaran</span>
-        </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-paket" onclick="_patraSelectModule('paket')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-            <path d="M9 14l2 2 4-4"></path>
-          </svg>
-          <span>Paket Pengadaan</span>
-        </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-pegawai" onclick="_patraSelectModule('pegawai')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-          <span>Kepegawaian</span>
-        </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-bmn" onclick="_patraSelectModule('bmn')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-          </svg>
-          <span>SIMANPOA (Aset BMN)</span>
-        </button>
-        <button type="button" class="modulenav-btn" id="mod-nav-naskah" onclick="_patraSelectModule('naskah')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-          </svg>
-          <span>Persuratan &amp; Naskah</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- DEDICATED TOOLBAR (Filter Periode & Sync Status Dipindah ke Bawah) -->
-    <div class="app-toolbar" id="app-toolbar">
-      <div class="toolbar-inner">
-        <div class="toolbar-left" id="topbar-filter-periode">
-          <!-- Filter Periode diisi oleh _renderPageHeader() -->
-        </div>
-        <div class="toolbar-right">
-          <!-- Top-Right Toolbar Loading Bar -->
-          <div id="top-loading-bar" class="top-loading-bar n-hidden" role="status" aria-live="polite" title="Sedang memuat data dari server...">
-            <div class="top-loading-bar-track">
-              <div class="top-loading-bar-fill"></div>
-            </div>
-            <span class="top-loading-bar-label">Memuat…</span>
-          </div>
-
-          <!-- Live Sync Pill -->
-          <div id="sync-indicator" class="sync-indicator" onclick="_triggerManualSync()" title="Data tersinkron dengan server. Klik untuk periksa pembaruan.">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--n-status-success)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12"></polyline>
+        <!-- User Profile Pill & Dropdown (Clean, Uncrowded Header) -->
+        <div class="topbar-right-group">
+          <!-- Topbar Loading Pill (Header Top-Right) -->
+          <div id="topbar-loading-indicator" class="topbar-loading-indicator n-hidden" role="status" aria-live="polite"
+            title="Sedang memuat data dari server...">
+            <svg class="topbar-loading-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25"></circle>
+              <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-linecap="round"></path>
             </svg>
-            <span class="sync-indicator-text">Tersinkron</span>
-            <div class="sync-popover" id="sync-popover">
-              <div class="sync-pop-head">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--n-status-success)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                <span class="sync-pop-status">Sistem Tersinkron</span>
+            <div class="topbar-loading-track">
+              <div class="topbar-loading-fill"></div>
+            </div>
+            <span class="topbar-loading-label">Memuat data&hellip;</span>
+          </div>
+
+          <div class="user-menu-container">
+            <div class="sb-user-card" id="sb-user-card" onclick="_toggleUserMenu(event)" role="button" tabindex="0"
+              title="Buka menu akun">
+              <div class="user-avatar-pill" id="user-avatar-initials">SA</div>
+              <div class="sb-user-info">
+                <div class="sb-user-name" id="sb-user-name">Memuat…</div>
+                <div class="sb-user-role" id="sb-user-role">—</div>
               </div>
-              <div class="sync-pop-data" id="sync-pop-data">Data per: &mdash;</div>
-              <div class="sync-pop-action">Klik untuk periksa pembaruan</div>
+              <div class="sb-user-chevron" id="sb-user-chevron">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Dropdown Popover User (Admin Panel ADA DI SINI) -->
+            <div class="sb-user-menu n-hidden" id="sb-user-menu">
+              <div class="sb-menu-header">
+                <div class="sb-menu-avatar">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+                <div class="sb-menu-user">
+                  <div class="sb-menu-name" id="sb-menu-name">Memuat…</div>
+                  <div class="sb-menu-email" id="sb-menu-email">—</div>
+                </div>
+              </div>
+              <div class="sb-menu-badges">
+                <span class="sb-role-badge" id="sb-menu-role">Pengguna</span>
+              </div>
+              <div class="sb-menu-divider"></div>
+              <div class="sb-menu-items">
+                <div class="sb-menu-item n-hidden" id="sb-menu-admin-item" onclick="_handleMenuNav('kelola-akun')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                  </svg>
+                  <span>Admin Panel</span>
+                </div>
+                <div class="sb-menu-item" onclick="_handleMenuNav('notifikasi')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  <span>Notifikasi</span>
+                </div>
+                <div class="sb-menu-divider"></div>
+                <div class="sb-menu-item danger" onclick="handleLogout()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                  <span>Keluar</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div><!-- end topbar-right-group -->
+      </div><!-- end topbar-inner -->
+
+      <!-- PRIMARY MODULE NAVIGATION BAR (5 Sub-Modul Anti-Gabruk SAJA) -->
+      <nav class="app-modulenav">
+        <div class="modulenav-container">
+          <button type="button" class="modulenav-btn active" id="mod-nav-anggaran"
+            onclick="_patraSelectModule('anggaran')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+            <span>Realisasi Anggaran</span>
+          </button>
+          <button type="button" class="modulenav-btn" id="mod-nav-paket" onclick="_patraSelectModule('paket')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <path d="M9 14l2 2 4-4"></path>
+            </svg>
+            <span>Paket Pengadaan</span>
+          </button>
+          <button type="button" class="modulenav-btn" id="mod-nav-pegawai" onclick="_patraSelectModule('pegawai')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Kepegawaian</span>
+          </button>
+          <button type="button" class="modulenav-btn" id="mod-nav-bmn" onclick="_patraSelectModule('bmn')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            <span>SIMANPOA (Aset BMN)</span>
+          </button>
+          <button type="button" class="modulenav-btn" id="mod-nav-naskah" onclick="_patraSelectModule('naskah')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>Persuratan &amp; Naskah</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- DEDICATED TOOLBAR (Filter Periode & Sync Status Dipindah ke Bawah) -->
+      <div class="app-toolbar" id="app-toolbar">
+        <div class="toolbar-inner">
+          <div class="toolbar-left" id="topbar-filter-periode">
+            <!-- Filter Periode diisi oleh _renderPageHeader() -->
+          </div>
+          <div class="toolbar-right">
+            <!-- Top-Right Toolbar Loading Bar -->
+            <div id="top-loading-bar" class="top-loading-bar n-hidden" role="status" aria-live="polite"
+              title="Sedang memuat data dari server...">
+              <div class="top-loading-bar-track">
+                <div class="top-loading-bar-fill"></div>
+              </div>
+              <span class="top-loading-bar-label">Memuat…</span>
+            </div>
+
+            <!-- Live Sync Pill -->
+            <div id="sync-indicator" class="sync-indicator" onclick="_triggerManualSync()"
+              title="Data tersinkron dengan server. Klik untuk periksa pembaruan.">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--n-status-success)"
+                stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span class="sync-indicator-text">Tersinkron</span>
+              <div class="sync-popover" id="sync-popover">
+                <div class="sync-pop-head">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--n-status-success)"
+                    stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span class="sync-pop-status">Sistem Tersinkron</span>
+                </div>
+                <div class="sync-pop-data" id="sync-pop-data">Data per: &mdash;</div>
+                <div class="sync-pop-action">Klik untuk periksa pembaruan</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Hidden compatibility nav container for JS _renderSidebar -->
-    <div id="sb-nav" style="display:none;"></div>
-  </header>
+      <!-- Hidden compatibility nav container for JS _renderSidebar -->
+      <div id="sb-nav" style="display:none;"></div>
+    </header>
 
-  <!-- MAIN VIEWPORT -->
-  <main class="app-main">
-    <div class="reminder-strip n-hidden" id="reminder-strip">
-      <!-- diisi _renderReminderStrip() -->
-    </div>
-    <div class="page-header" id="page-header" style="display:none;">
-      <!-- kompatibilitas _renderPageHeader -->
-    </div>
-    <div class="page-content" id="page-content">
-      <!-- diisi oleh _renderViewContent() -->
-    </div>
-  </main>
+    <!-- MAIN VIEWPORT -->
+    <main class="app-main">
+      <div class="reminder-strip n-hidden" id="reminder-strip">
+        <!-- diisi _renderReminderStrip() -->
+      </div>
+      <div class="page-header" id="page-header" style="display:none;">
+        <!-- kompatibilitas _renderPageHeader -->
+      </div>
+      <div class="page-content" id="page-content">
+        <!-- diisi oleh _renderViewContent() -->
+      </div>
+    </main>
 
-</div><!-- end app-wrapper -->
+  </div><!-- end app-wrapper -->
 
-<!-- =========================================================
+  <!-- =========================================================
      DRAWER KANAN — persetujuan registrasi
      Dibuka dari banner "Lihat & putuskan" (KADIV/approver).
      id dr-* dipakai ulang oleh APPROVAL_WRAPS di Script_Main.html.
      ========================================================= -->
-<div class="n-overlay n-z-drawer n-hidden" id="dr-mask" onclick="closeApprovalDrawer()" aria-hidden="true"></div>
-<div class="n-drawer n-hidden" id="dr-drawer">
-  <div class="sheet-grabber"></div>
-  <div class="n-drawer-hd">
-    <div>
-      <h2>Persetujuan Registrasi</h2>
-      <div class="n-drawer-sub">Antrean terbatas pada kewenangan Anda</div>
+  <div class="n-overlay n-z-drawer n-hidden" id="dr-mask" onclick="closeApprovalDrawer()" aria-hidden="true"></div>
+  <div class="n-drawer n-hidden" id="dr-drawer">
+    <div class="sheet-grabber"></div>
+    <div class="n-drawer-hd">
+      <div>
+        <h2>Persetujuan Registrasi</h2>
+        <div class="n-drawer-sub">Antrean terbatas pada kewenangan Anda</div>
+      </div>
+      <button class="n-iconbtn-x" data-ico="x" title="Tutup" aria-label="Tutup"
+        onclick="closeApprovalDrawer()"></button>
     </div>
-    <button class="n-iconbtn-x" data-ico="x" title="Tutup" aria-label="Tutup" onclick="closeApprovalDrawer()"></button>
+    <div class="n-drawer-bd">
+      <div id="dr-approval-msg" class="n-msg"></div>
+      <div id="dr-approval-table-wrap"></div>
+    </div>
   </div>
-  <div class="n-drawer-bd">
-    <div id="dr-approval-msg" class="n-msg"></div>
-    <div id="dr-approval-table-wrap"></div>
-  </div>
-</div>
 
-<!-- =========================================================
+  <!-- =========================================================
      MODAL — alasan penolakan registrasi (STANDAR DESAIN)
      ========================================================= -->
-<div class="n-overlay n-hidden" id="modal-reject">
-  <div class="n-modal n-modal-form n-modal-md">
-    <div class="modal-hd-bar">
-      <div>
-        <h2 style="color:var(--n-crit);">Tolak Registrasi Akun</h2>
-        <div class="modal-hd-sub">Penolakan permohonan akses pengguna ke sistem PATRA.</div>
-      </div>
-      <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeRejectModal()" aria-label="Tutup">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
-
-    <div class="n-modal-form-scroll">
-      <div class="pagu-mode-banner is-revisi" style="margin-bottom:14px;">
-        <div class="pagu-mode-banner-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
-        </div>
+  <div class="n-overlay n-hidden" id="modal-reject">
+    <div class="n-modal n-modal-form n-modal-md">
+      <div class="modal-hd-bar">
         <div>
-          <strong>Pemberitahuan Penolakan</strong><br>
-          Alasan penolakan akan dicatat di log audit dan dikirimkan sebagai notifikasi kepada pemohon registrasi.
+          <h2 style="color:var(--n-crit);">Tolak Registrasi Akun</h2>
+          <div class="modal-hd-sub">Penolakan permohonan akses pengguna ke sistem PATRA.</div>
         </div>
+        <button type="button" class="btn-ghost" style="padding:4px;" onclick="closeRejectModal()" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
 
-      <div class="form-section-card">
-        <div class="form-section-hd">
-          <span class="form-section-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      <div class="n-modal-form-scroll">
+        <div class="pagu-mode-banner is-revisi" style="margin-bottom:14px;">
+          <div class="pagu-mode-banner-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
-            <span>Alasan Penolakan</span>
-          </span>
-          <span class="form-section-badge" style="background:rgba(225,29,72,0.1);color:var(--n-crit);">Wajib Diisi</span>
+          </div>
+          <div>
+            <strong>Pemberitahuan Penolakan</strong><br>
+            Alasan penolakan akan dicatat di log audit dan dikirimkan sebagai notifikasi kepada pemohon registrasi.
+          </div>
         </div>
-        <div class="form-grp" style="margin-bottom:0;">
-          <label for="reject-reason">Alasan Penolakan <span style="color:var(--n-crit)">*</span></label>
-          <input type="text" id="reject-reason" placeholder="Tuliskan pertimbangan penolakan akun...">
+
+        <div class="form-section-card">
+          <div class="form-section-hd">
+            <span class="form-section-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Alasan Penolakan</span>
+            </span>
+            <span class="form-section-badge" style="background:rgba(225,29,72,0.1);color:var(--n-crit);">Wajib
+              Diisi</span>
+          </div>
+          <div class="form-grp" style="margin-bottom:0;">
+            <label for="reject-reason">Alasan Penolakan <span style="color:var(--n-crit)">*</span></label>
+            <input type="text" id="reject-reason" placeholder="Tuliskan pertimbangan penolakan akun...">
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="modal-foot-bar ctl-lg">
-      <button type="button" class="btn-outline" onclick="closeRejectModal()">Batal</button>
-      <button type="button" class="btn-danger-solid" id="btn-confirm-reject">Konfirmasi Penolakan</button>
+      <div class="modal-foot-bar ctl-lg">
+        <button type="button" class="btn-outline" onclick="closeRejectModal()">Batal</button>
+        <button type="button" class="btn-danger-solid" id="btn-confirm-reject">Konfirmasi Penolakan</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- =========================================================
+  <!-- =========================================================
      MODAL — Lihat Riwayat (detail submission; berlaku semua modul)
      diisi oleh _hdOpen(i) dari Script_Main.html
      ========================================================= -->
-<div class="n-overlay n-hidden" id="modal-hd">
-  <div class="n-modal n-modal-hd">
-    <div class="n-modal-hd-head">
-      <div>
-        <h2 id="hd-title">Detail Data</h2>
-        <div class="modal-hd-sub n-hidden" id="hd-subtitle"></div>
-        <div class="hd-badges n-hidden" id="hd-badges"></div>
+  <div class="n-overlay n-hidden" id="modal-hd">
+    <div class="n-modal n-modal-hd">
+      <div class="n-modal-hd-head">
+        <div>
+          <h2 id="hd-title">Detail Data</h2>
+          <div class="modal-hd-sub n-hidden" id="hd-subtitle"></div>
+          <div class="hd-badges n-hidden" id="hd-badges"></div>
+        </div>
+        <button type="button" class="btn-ghost" style="padding:4px;" title="Tutup" aria-label="Tutup"
+          onclick="_hdClose()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-      <button type="button" class="btn-ghost" style="padding:4px;" title="Tutup" aria-label="Tutup" onclick="_hdClose()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
-    <div class="n-modal-hd-scroll">
-      <div id="hd-extra" class="n-hidden"></div>
-      <table class="n-table"><tbody id="hd-body"></tbody></table>
-      <div class="content-section" id="hd-evidence-wrap" style="margin-top:18px;">
-        <div class="content-section-hd hist-section-hd">Lampiran <span id="hd-evidence-manage"></span></div>
-        <div id="hd-evidence"></div>
+      <div class="n-modal-hd-scroll">
+        <div id="hd-extra" class="n-hidden"></div>
+        <table class="n-table">
+          <tbody id="hd-body"></tbody>
+        </table>
+        <div class="content-section" id="hd-evidence-wrap" style="margin-top:18px;">
+          <div class="content-section-hd hist-section-hd">Lampiran <span id="hd-evidence-manage"></span></div>
+          <div id="hd-evidence"></div>
+        </div>
       </div>
+      <div class="modal-foot-bar ctl-md" id="hd-actions"></div>
     </div>
-    <div class="modal-foot-bar ctl-md" id="hd-actions"></div>
   </div>
-</div>
 
-<!-- =========================================================
+  <!-- =========================================================
      MODAL — Kelola Akun (Admin Panel / tab Pengguna, SUPERADMIN)
      Diisi oleh _adnOpenEdit() dari Script_Main.html
      ========================================================= -->
-<div class="n-overlay n-hidden" id="modal-admin-user">
-  <div class="n-modal n-modal-form n-modal-md">
-    <div class="modal-hd-bar">
-      <div>
-        <h2 id="adn-form-title">Kelola Akun Pengguna</h2>
-        <div class="modal-hd-sub">Pengaturan peranan, divisi penugasan, dan status hak akses.</div>
+  <div class="n-overlay n-hidden" id="modal-admin-user">
+    <div class="n-modal n-modal-form n-modal-md">
+      <div class="modal-hd-bar">
+        <div>
+          <h2 id="adn-form-title">Kelola Akun Pengguna</h2>
+          <div class="modal-hd-sub">Pengaturan peranan, divisi penugasan, dan status hak akses.</div>
+        </div>
+        <button type="button" class="btn-ghost" style="padding:4px;" onclick="_adnCloseForm()" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-      <button type="button" class="btn-ghost" style="padding:4px;" onclick="_adnCloseForm()" aria-label="Tutup">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
 
-    <div class="n-modal-form-scroll">
-      <div id="adn-form-msg" class="n-msg"></div>
+      <div class="n-modal-form-scroll">
+        <div id="adn-form-msg" class="n-msg"></div>
 
-      <div class="pagu-context-banner" style="margin-bottom:14px;">
-        <div class="pagu-context-metrics">
-          <div class="pagu-context-item">
-            <span class="pagu-context-lbl">Nama Pengguna</span>
-            <span class="pagu-context-val" id="adn-f-nama">-</span>
+        <div class="pagu-context-banner" style="margin-bottom:14px;">
+          <div class="pagu-context-metrics">
+            <div class="pagu-context-item">
+              <span class="pagu-context-lbl">Nama Pengguna</span>
+              <span class="pagu-context-val" id="adn-f-nama">-</span>
+            </div>
+            <div class="pagu-context-item">
+              <span class="pagu-context-lbl">Email Kedinasan</span>
+              <span class="pagu-context-val" id="adn-f-email"
+                style="font-size:0.75rem; font-weight:600; color:var(--n-text-secondary);">-</span>
+            </div>
           </div>
-          <div class="pagu-context-item">
-            <span class="pagu-context-lbl">Email Kedinasan</span>
-            <span class="pagu-context-val" id="adn-f-email" style="font-size:0.75rem; font-weight:600; color:var(--n-text-secondary);">-</span>
+        </div>
+
+        <div class="form-section-card">
+          <div class="form-section-hd">
+            <span class="form-section-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>Peranan &amp; Penugasan Organisasi</span>
+            </span>
+            <span class="form-section-badge">Hak Akses</span>
+          </div>
+          <div class="form-grp">
+            <label for="adn-f-role">Jabatan / Role Sistem</label>
+            <select id="adn-f-role" onchange="_adnOnRoleChange()"></select>
+          </div>
+          <div class="form-grp">
+            <label for="adn-f-divisi">Unit Kerja / Divisi</label>
+            <select id="adn-f-divisi"></select>
+          </div>
+          <div class="form-grp" style="margin-bottom:0;">
+            <label for="adn-f-status">Status Akun</label>
+            <select id="adn-f-status"></select>
+          </div>
+        </div>
+
+        <div class="form-section-card is-white">
+          <div class="form-section-hd">
+            <span class="form-section-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <span>Keamanan &amp; Kata Sandi</span>
+            </span>
+            <span class="form-section-badge">Opsional</span>
+          </div>
+          <div class="form-grp" style="margin-bottom:0;">
+            <label for="adn-f-password">Reset Password (opsional)</label>
+            <input type="password" id="adn-f-password" placeholder="Minimal 8 karakter baru"
+              autocomplete="new-password">
           </div>
         </div>
       </div>
 
-      <div class="form-section-card">
-        <div class="form-section-hd">
-          <span class="form-section-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>Peranan &amp; Penugasan Organisasi</span>
-          </span>
-          <span class="form-section-badge">Hak Akses</span>
+      <div class="modal-foot-bar ctl-lg" style="justify-content:space-between;">
+        <button type="button" class="btn-outline" id="btn-adn-reset" onclick="_adnResetPassword()">Reset
+          Password</button>
+        <div class="ctl-row ctl-lg">
+          <button type="button" class="btn-outline" onclick="_adnCloseForm()">Batal</button>
+          <button type="button" class="btn-primary" id="btn-adn-save" onclick="_adnSaveUser()">Simpan Perubahan</button>
         </div>
-        <div class="form-grp">
-          <label for="adn-f-role">Jabatan / Role Sistem</label>
-          <select id="adn-f-role" onchange="_adnOnRoleChange()"></select>
-        </div>
-        <div class="form-grp">
-          <label for="adn-f-divisi">Unit Kerja / Divisi</label>
-          <select id="adn-f-divisi"></select>
-        </div>
-        <div class="form-grp" style="margin-bottom:0;">
-          <label for="adn-f-status">Status Akun</label>
-          <select id="adn-f-status"></select>
-        </div>
-      </div>
-
-      <div class="form-section-card is-white">
-        <div class="form-section-hd">
-          <span class="form-section-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-            <span>Keamanan &amp; Kata Sandi</span>
-          </span>
-          <span class="form-section-badge">Opsional</span>
-        </div>
-        <div class="form-grp" style="margin-bottom:0;">
-          <label for="adn-f-password">Reset Password (opsional)</label>
-          <input type="password" id="adn-f-password" placeholder="Minimal 8 karakter baru" autocomplete="new-password">
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-foot-bar ctl-lg" style="justify-content:space-between;">
-      <button type="button" class="btn-outline" id="btn-adn-reset" onclick="_adnResetPassword()">Reset Password</button>
-      <div class="ctl-row ctl-lg">
-        <button type="button" class="btn-outline" onclick="_adnCloseForm()">Batal</button>
-        <button type="button" class="btn-primary" id="btn-adn-save" onclick="_adnSaveUser()">Simpan Perubahan</button>
       </div>
     </div>
   </div>
-</div>
 
-<!-- =========================================================
+  <!-- =========================================================
      VIEW TEMPLATES — server-side included, disimpan hidden
      Script_Main.html membaca innerHTML dan me-render konten
      ========================================================= -->
-<div id="view-templates" hidden>
-  <?!= html_include('html/views/TataUsaha'); ?>
-  <?!= html_include('html/views/Admin'); ?>
-</div>
+  <div id="view-templates" hidden>
+    <?!= html_include('html/views/TataUsaha'); ?>
+    <?!= html_include('html/views/Admin'); ?>
+  </div>
 
-<!-- =========================================================
+  <!-- =========================================================
      SONNER TOASTER CONTAINER — ask-sonner pattern
      ========================================================= -->
-<div id="n-toaster" aria-live="polite" aria-atomic="true"></div>
+  <div id="n-toaster" aria-live="polite" aria-atomic="true"></div>
 
-<!-- KONTAINER CETAK TERISOLASI PERMEN KP 13/2025 -->
-<div id="nd-print-root" aria-hidden="true"></div>
+  <!-- KONTAINER CETAK TERISOLASI PERMEN KP 13/2025 -->
+  <div id="nd-print-root" aria-hidden="true"></div>
 
-<?!= html_include('html/Script_Charts'); ?>
-<?!= html_include('html/Script_Print'); ?>
-<?!= html_include('html/Script_Main'); ?>
+  <?!= html_include('html/Script_Charts'); ?>
+  <?!= html_include('html/Script_Print'); ?>
+  <?!= html_include('html/Script_Main'); ?>
 </body>
+
 </html>

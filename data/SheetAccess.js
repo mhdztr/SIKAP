@@ -271,7 +271,9 @@ function _autoCreateTuSheet(ss, sheetName) {
       'JarakKeUPT_Km', 'TanggalVerifikasi', 'FotoEvidenceID', 'StatusAset',
       'PenghapusanID', 'KapalID', 'ImportBatchID', 'Keterangan',
       'KodeAkunNeraca', 'NoPolisi', 'TglPajakTahunan', 'TglStnkLimaTahunan',
-      'FotoStnkEvidenceID', 'NoDokumenSumber', 'StnkVerified'
+      'FotoStnkEvidenceID', 'NoDokumenSumber', 'StnkVerified',
+      'JenisKendaraan', 'PemegangPegawaiID', 'PemegangNama', 'PemegangJabatan', 'PemegangNoHP',
+      'NomorRangka', 'NomorMesin', 'TahunPembuatan', 'NomorBPKB', 'WarnaKendaraan'
     ]);
   } else if (sheetName === SHEET_TU.BMN_PENGHAPUSAN) {
     headers = STD_COLS.concat([

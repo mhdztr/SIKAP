@@ -186,6 +186,16 @@ Tabel induk seluruh aset fisik individual BMN. Setiap baris mewakili 1 unit fisi
 | 39 | `FotoStnkEvidenceID`| Text | Ya | `EV-S1T2N3K4` | Ref: `TX_Evidence.EvidenceID` (lampiran scan/foto berkas STNK). |
 | 40 | `NoDokumenSumber` | Text | Ya | `SK/2026/09/POA` | Nomor SK pengadaan, kontrak, atau BAST sumber pencatatan awal. |
 | 41 | `StnkVerified` | Enum | Tidak | `YA` | Verifikasi visual integritas dokumen STNK (`YA`, `TIDAK`). |
+| 42 | `JenisKendaraan` | Enum | Ya | `RODA_4` | Klasifikasi kendaraan bermotor dinas: `RODA_4`, `RODA_2`. |
+| 43 | `PemegangPegawaiID` | Text (FK) | Ya | `PEG-0012` | Opsional FK ke `Master_Pegawai_POA` pemegang kendaraan. |
+| 44 | `PemegangNama` | Text | Ya | `BUDI SANTOSO` | Nama lengkap pemegang / penanggung jawab kendaraan dinas. |
+| 45 | `PemegangJabatan` | Text | Ya | `Pengemudi / Staf TU` | Jabatan atau unit kerja pemegang kendaraan. |
+| 46 | `PemegangNoHP` | Text | Ya | `081234567890` | Nomor HP/WA pemegang untuk koordinasi pajak/STNK. |
+| 47 | `NomorRangka` | Text | Ya | `MHFJW8EM...` | Nomor rangka / VIN kendaraan sesuai STNK. |
+| 48 | `NomorMesin` | Text | Ya | `2NRFE12345` | Nomor mesin kendaraan sesuai STNK. |
+| 49 | `TahunPembuatan` | Integer | Ya | `2022` | Tahun perakitan/pembuatan kendaraan. |
+| 50 | `NomorBPKB` | Text | Ya | `P-01234567` | Nomor BPKB atau arsip kepemilikan kendaraan. |
+| 51 | `WarnaKendaraan` | Text | Ya | `Hitam Metalik · 1500cc` | Warna, isi silinder, atau jenis BBM kendaraan sesuai STNK. |
 
 ---
 

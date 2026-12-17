@@ -819,6 +819,13 @@ function nd_getSourcePrefill(token, sourceModule, refId) {
           lokasiId: String(aset['LokasiID'] || ''),
           lokasiDetail: String(aset['LokasiDetailRuangan'] || ''),
           noPolisi: String(aset['NoPolisi'] || ''),
+          jenisKendaraan: String(aset['JenisKendaraan'] || ''),
+          pemegangNama: String(aset['PemegangNama'] || ''),
+          pemegangJabatan: String(aset['PemegangJabatan'] || ''),
+          pemegangNoHp: String(aset['PemegangNoHP'] || ''),
+          nomorRangka: String(aset['NomorRangka'] || ''),
+          nomorMesin: String(aset['NomorMesin'] || ''),
+          tahunPembuatan: aset['TahunPembuatan'] ? String(aset['TahunPembuatan']) : '',
           tglPajakTahunan: _ndTglPajak,
           tglStnkLimaTahunan: _ndTglStnk
         }

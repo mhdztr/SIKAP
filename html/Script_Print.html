@@ -199,8 +199,10 @@
       isiHtml =
         '<p style="text-align:justify; text-indent:28px; margin:0 0 10px;">Sehubungan dengan akan berakhirnya masa berlaku pengesahan STNK / Pajak Kendaraan Bermotor (PKB) kendaraan dinas operasional pada Direktorat Pengendalian Operasi Armada, dengan hormat kami sampaikan rincian kendaraan dimaksud sebagai berikut:</p>' +
         '<table style="width:100%; border-collapse:collapse; margin:8px 0 12px; font-size:10.5pt;">' +
-          '<tr><td style="width:36%; border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nomor Polisi (Plat)</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700;">' + _esc(p.noPolisi || '-') + '</td></tr>' +
+          '<tr><td style="width:36%; border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nomor Polisi (Plat)</td><td style="border:1px solid #334155; padding:6px 8px; font-weight:700;">' + _esc(p.noPolisi || '-') + (p.jenisKendaraan ? (' (' + (p.jenisKendaraan === 'RODA_2' ? 'Roda 2' : 'Roda 4') + ')') : '') + '</td></tr>' +
           '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Nama / Merek Kendaraan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc([p.namaBarang, p.merekTipe].filter(Boolean).join(' — ') || '-') + '</td></tr>' +
+          ((p.nomorRangka || p.nomorMesin) ? ('<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">No. Rangka / No. Mesin</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc([p.nomorRangka, p.nomorMesin].filter(Boolean).join(' / ') || '-') + '</td></tr>') : '') +
+          (p.pemegangNama ? ('<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Pemegang Kendaraan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.pemegangNama) + (p.pemegangJabatan ? (' — ' + _esc(p.pemegangJabatan)) : '') + '</td></tr>') : '') +
           '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Kode Barang / NUP</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc([p.kodeBarang, p.nup ? ('NUP ' + p.nup) : ''].filter(Boolean).join(' / ') || '-') + '</td></tr>' +
           '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Jatuh Tempo Pajak Tahunan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(formatTanggalId(p.tglPajakTahunan)) + '</td></tr>' +
           '<tr><td style="border:1px solid #334155; padding:6px 8px; background:#F8FAFC; font-weight:700;">Jatuh Tempo STNK 5 Tahunan</td><td style="border:1px solid #334155; padding:6px 8px;">' + _esc(p.tglStnkLimaTahunan ? formatTanggalId(p.tglStnkLimaTahunan) : '-') + '</td></tr>' +
@@ -431,11 +433,19 @@
           '</tr></thead><tbody>' +
           items.map(function (it, idx) {
             var penempatan = [it.lokasiDetail, it.lokasiId].filter(Boolean).join(' — ') || (p.pihak2Jabatan || '-');
+            var vehMeta = [
+              it.jenisKendaraan ? (it.jenisKendaraan === 'RODA_2' ? 'Roda 2' : 'Roda 4') : '',
+              it.noPolisi ? ('Nopol: ' + it.noPolisi) : '',
+              it.tahunPembuatan ? ('Th. ' + it.tahunPembuatan) : ''
+            ].filter(Boolean).join(' · ');
+            var rangkaMeta = (it.nomorRangka || it.nomorMesin)
+              ? ('<br><span style="font-size:8.5pt;">Rangka/Mesin: ' + _esc([it.nomorRangka, it.nomorMesin].filter(Boolean).join(' / ')) + '</span>')
+              : '';
             return '<tr>' +
               '<td style="border:1px solid #334155; padding:6px; text-align:center;">' + (idx + 1) + '</td>' +
               '<td style="border:1px solid #334155; padding:6px;">' + _esc(it.kodeBarang || '-') + '<br><span style="font-size:9pt;">NUP ' + _esc(it.nup || '-') + '</span></td>' +
-              '<td style="border:1px solid #334155; padding:6px;"><strong>' + _esc(it.namaBarang || '-') + '</strong>' + (it.merekTipe ? ('<br>' + _esc(it.merekTipe)) : '') + (it.noPolisi ? ('<br>Nopol: ' + _esc(it.noPolisi)) : '') + '</td>' +
-              '<td style="border:1px solid #334155; padding:6px;">' + _esc(penempatan) + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px;"><strong>' + _esc(it.namaBarang || '-') + '</strong>' + (it.merekTipe ? ('<br>' + _esc(it.merekTipe)) : '') + (vehMeta ? ('<br><span style="font-size:8.5pt;">' + _esc(vehMeta) + '</span>') : '') + rangkaMeta + '</td>' +
+              '<td style="border:1px solid #334155; padding:6px;">' + _esc(penempatan) + (it.pemegangNama ? ('<br><span style="font-size:8.5pt;">Pemegang: ' + _esc(it.pemegangNama) + '</span>') : '') + '</td>' +
               '<td style="border:1px solid #334155; padding:6px; text-align:center;">' + _esc(humanizeKondisi(it.kondisi)) + '</td>' +
               '<td style="border:1px solid #334155; padding:6px; text-align:right;">' + _esc(formatRp(it.nilaiPerolehan || 0)) + '</td>' +
             '</tr>';

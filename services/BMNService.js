@@ -434,6 +434,16 @@ function bmn_getAsetList(token, params) {
         fotoStnkEvidenceId:  String(r['FotoStnkEvidenceID'] || ''),
         noDokumenSumber:     String(r['NoDokumenSumber'] || ''),
         stnkVerified:        String(r['StnkVerified'] || 'YA'),
+        jenisKendaraan:      isVeh ? _bmnInferJenisKendaraan(kBrg, nmBrg, r['JenisKendaraan']) : '',
+        pemegangPegawaiId:   String(r['PemegangPegawaiID'] || ''),
+        pemegangNama:        String(r['PemegangNama'] || ''),
+        pemegangJabatan:     String(r['PemegangJabatan'] || ''),
+        pemegangNoHp:        String(r['PemegangNoHP'] || ''),
+        nomorRangka:         String(r['NomorRangka'] || ''),
+        nomorMesin:          String(r['NomorMesin'] || ''),
+        tahunPembuatan:      r['TahunPembuatan'] ? String(r['TahunPembuatan']) : '',
+        nomorBpkb:           String(r['NomorBPKB'] || ''),
+        warnaKendaraan:      String(r['WarnaKendaraan'] || ''),
         isKendaraan:         isVeh,
         stnkStatus:          stnkInfo
       };
@@ -762,6 +772,7 @@ function bmn_submitAset(token, params) {
 
     try {
       var sheet = openTuSheet(SHEET_TU.BMN_ASET);
+      _ensureBmnAsetColumns(sheet);
       var rows  = sheetToObjects(sheet);
 
       // Hitung koordinat dan matching UPT terdekat jika ada koordinat GPS
@@ -790,6 +801,7 @@ function bmn_submitAset(token, params) {
       var now = new Date();
       var asetId = params.asetId || ('BMN-' + Utilities.getUuid().substring(0, 12).toUpperCase());
       var supersedesRowId = '';
+      var prevRowObj = null;
 
       // Cek apakah revisi baris eksisting
       if (params.asetId) {
@@ -800,10 +812,16 @@ function bmn_submitAset(token, params) {
             var colStatus = headers.indexOf('Status') + 1;
             sheet.getRange(targetIdx, colStatus).setValue(ROW_STATUS.SUPERSEDED);
             supersedesRowId = rows[i]['RowID'];
+            prevRowObj = rows[i];
             break;
           }
         }
       }
+      var keepPrev = function (prop, col, upper) {
+        var val = params[prop] !== undefined ? params[prop] : (prevRowObj ? prevRowObj[col] : '');
+        val = String(val === undefined || val === null ? '' : val).trim();
+        return upper ? val.toUpperCase() : val;
+      };
 
       var newRowId = Utilities.getUuid();
       var periode = getCurrentPeriode();
@@ -901,8 +919,18 @@ function bmn_submitAset(token, params) {
         tglPajakSubmit,
         tglStnkSubmit,
         fotoStnkEvidenceId,
-        params.noDokumenSumber ? String(params.noDokumenSumber).trim() : '',
-        params.stnkVerified ? String(params.stnkVerified).trim() : 'YA'
+        keepPrev('noDokumenSumber', 'NoDokumenSumber', false),
+        params.stnkVerified ? String(params.stnkVerified).trim() : (prevRowObj && prevRowObj['StnkVerified'] ? String(prevRowObj['StnkVerified']) : 'YA'),
+        keepPrev('jenisKendaraan', 'JenisKendaraan', true),
+        keepPrev('pemegangPegawaiId', 'PemegangPegawaiID', false),
+        keepPrev('pemegangNama', 'PemegangNama', false),
+        keepPrev('pemegangJabatan', 'PemegangJabatan', false),
+        keepPrev('pemegangNoHp', 'PemegangNoHP', false),
+        keepPrev('nomorRangka', 'NomorRangka', true),
+        keepPrev('nomorMesin', 'NomorMesin', true),
+        keepPrev('tahunPembuatan', 'TahunPembuatan', false),
+        keepPrev('nomorBpkb', 'NomorBPKB', true),
+        keepPrev('warnaKendaraan', 'WarnaKendaraan', false)
       ];
 
       var lastRow = sheet.getLastRow();
@@ -1090,6 +1118,7 @@ function bmn_anulirAset(token, params) {
 
     try {
       var sheet = openTuSheet(SHEET_TU.BMN_ASET);
+      _ensureBmnAsetColumns(sheet);
       var rows  = sheetToObjects(sheet);
       var targetIdx = -1;
       var targetAsetId = '';
@@ -1781,6 +1810,18 @@ function _bmnIsVehicleAsset(kodeBarang, kodeKategori, namaBarang) {
   return false;
 }
 
+function _bmnInferJenisKendaraan(kodeBarang, namaBarang, explicitJenis) {
+  var exp = String(explicitJenis || '').toUpperCase().trim();
+  if (exp === 'RODA_4' || exp === 'RODA_2') return exp;
+  var kb = String(kodeBarang || '').replace(/\./g, '').trim();
+  var nm = String(namaBarang || '').toLowerCase();
+  if (kb.indexOf('3020104') === 0) return 'RODA_2';
+  if (/sepeda\s*motor|\bmotor\b|vario|nmax|beat|pcx|scoopy|klx|crf|cbr|vixion|revo|supra|mio/.test(nm)) {
+    return 'RODA_2';
+  }
+  return 'RODA_4';
+}
+
 /**
  * Kalkulasi server-side sisa hari jatuh tempo Pajak Tahunan & STNK 5 Tahunan kendaraan dinas.
  * Aturan Peringatan (apabila tanggal jatuh tempo belum diperbarui):
@@ -1945,14 +1986,16 @@ function _ensureBmnAsetColumns(sheet) {
   _EXEC_BMN_COLS_CHECKED = true;
   try {
     var cache = (typeof CacheService !== 'undefined') ? CacheService.getScriptCache() : null;
-    if (cache && cache.get('patra_bmn_cols_ok_v1') === '1') return;
+    if (cache && cache.get('patra_bmn_cols_ok_v2') === '1') return;
 
     var lastCol = sheet.getLastColumn();
     if (lastCol < 1) return;
     var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
     var extraCols = [
       'KodeAkunNeraca', 'NoPolisi', 'TglPajakTahunan', 'TglStnkLimaTahunan',
-      'FotoStnkEvidenceID', 'NoDokumenSumber', 'StnkVerified'
+      'FotoStnkEvidenceID', 'NoDokumenSumber', 'StnkVerified',
+      'JenisKendaraan', 'PemegangPegawaiID', 'PemegangNama', 'PemegangJabatan', 'PemegangNoHP',
+      'NomorRangka', 'NomorMesin', 'TahunPembuatan', 'NomorBPKB', 'WarnaKendaraan'
     ];
     var missing = [];
     for (var i = 0; i < extraCols.length; i++) {
@@ -1966,7 +2009,7 @@ function _ensureBmnAsetColumns(sheet) {
         .setFontWeight('bold')
         .setBackground('#E8EAF6');
     }
-    if (cache) { try { cache.put('patra_bmn_cols_ok_v1', '1', 21600); } catch (eC) {} }
+    if (cache) { try { cache.put('patra_bmn_cols_ok_v2', '1', 21600); } catch (eC) {} }
   } catch (e) {
     Logger.log('[_ensureBmnAsetColumns] ' + e.message);
   }
@@ -2197,12 +2240,26 @@ function bmn_getSaktiWorkspace(token, params) {
           nup: String(ar['NUP'] || ''),
           namaBarang: nm,
           merekTipe: String(ar['MerekTipe'] || ''),
+          jenisKendaraan: _bmnInferJenisKendaraan(kBrg, nm, ar['JenisKendaraan']),
           noPolisi: noPol,
           lokasiId: String(ar['LokasiID'] || 'UPT-PUSAT-POA'),
           lokasiDetailRuangan: String(ar['LokasiDetailRuangan'] || ''),
+          pemegangPegawaiId: String(ar['PemegangPegawaiID'] || ''),
+          pemegangNama: String(ar['PemegangNama'] || ''),
+          pemegangJabatan: String(ar['PemegangJabatan'] || ''),
+          pemegangNoHp: String(ar['PemegangNoHP'] || ''),
+          nomorRangka: String(ar['NomorRangka'] || ''),
+          nomorMesin: String(ar['NomorMesin'] || ''),
+          tahunPembuatan: ar['TahunPembuatan'] ? String(ar['TahunPembuatan']) : '',
+          nomorBpkb: String(ar['NomorBPKB'] || ''),
+          warnaKendaraan: String(ar['WarnaKendaraan'] || ''),
+          kategoriPencatatan: String(ar['KategoriPencatatan'] || 'BUKU'),
+          kodeKategori: kat || 'KAT-KENDARAAN',
+          tanggalPerolehan: fmtPeriodeVal(ar['TanggalPerolehan']),
           nilaiPerolehan: parseFloat(ar['NilaiPerolehan']) || 0,
           nilaiBuku: parseFloat(ar['NilaiBuku']) || 0,
           kondisi: String(ar['Kondisi'] || 'BAIK'),
+          keterangan: String(ar['Keterangan'] || ''),
           statusAset: String(ar['StatusAset'] || 'AKTIF'),
           tglPajakTahunan: (stnkInfo && stnkInfo.tglPajak) ? stnkInfo.tglPajak : tPjk,
           tglPajakAsli: tPjk,
@@ -2276,6 +2333,8 @@ function bmn_getSaktiWorkspace(token, params) {
           items: kendaraanList,
           dueAlerts: dueAlerts,
           totalCount: kendaraanList.length,
+          roda4Count: kendaraanList.filter(function (v) { return v.jenisKendaraan === 'RODA_4'; }).length,
+          roda2Count: kendaraanList.filter(function (v) { return v.jenisKendaraan === 'RODA_2'; }).length,
           dueCount: dueAlerts.length
         }
       }
@@ -3031,6 +3090,56 @@ function bmn_executeDocumentDisposal(token, payload) {
 }
 
 /**
+ * Input / revisi khusus Kendaraan Dinas (Roda 4 & Roda 2) dari sub-modul STNK & Kendaraan.
+ */
+function bmn_submitKendaraan(token, payload) {
+  try {
+    var session = _bmnRequireSession(token);
+    _bmnAssertWrite(session);
+    payload = payload || {};
+
+    var jenis = String(payload.jenisKendaraan || '').toUpperCase().trim();
+    if (jenis !== 'RODA_4' && jenis !== 'RODA_2') {
+      throw new Error('Pilih tipe kendaraan: Roda 4 atau Roda 2.');
+    }
+
+    var nopolClean = String(payload.noPolisi || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!nopolClean || !/^[A-Z]{1,2}\s?\d{1,4}\s?[A-Z]{0,3}$/.test(nopolClean) || !/\d/.test(nopolClean)) {
+      throw new Error('Format Nomor Polisi tidak valid (contoh: B 1042 PQA).');
+    }
+
+    var tglStnk = _bmnNormDateYmd(payload.tglStnkLimaTahunan);
+    var tglPajak = _bmnNormDateYmd(payload.tglPajakTahunan);
+    if (!tglPajak && tglStnk) {
+      tglPajak = _bmnDeriveAnnualPajakDueDate(tglStnk, new Date());
+    }
+    if (!tglPajak && !tglStnk) {
+      throw new Error('Isi minimal salah satu: Jatuh Tempo Pajak Tahunan atau STNK 5 Tahunan.');
+    }
+
+    var defaultKode = jenis === 'RODA_2' ? '3020104001' : '3020102003';
+    var enriched = Object.assign({}, payload, {
+      kodeKategori: 'KAT-KENDARAAN',
+      kodeAkunNeraca: payload.kodeAkunNeraca || '132111',
+      kodeBarang: String(payload.kodeBarang || defaultKode).trim(),
+      jenisKendaraan: jenis,
+      noPolisi: nopolClean,
+      tglPajakTahunan: tglPajak,
+      tglStnkLimaTahunan: tglStnk
+    });
+
+    var res = bmn_submitAset(token, enriched);
+    if (res && res.success) {
+      res.message = 'Kendaraan dinas ' + (jenis === 'RODA_2' ? 'Roda 2' : 'Roda 4') + ' (' + nopolClean + ') berhasil disimpan.';
+    }
+    return res;
+  } catch (e) {
+    Logger.log('[bmn_submitKendaraan] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+/**
  * Memperbarui data STNK & tanggal jatuh tempo pajak kendaraan dinas secara cepat
  * (termasuk unggah berkas STNK baru setelah perpanjangan pajak tahunan atau lima tahunan).
  */
@@ -3130,6 +3239,10 @@ function bmn_updateStnkKendaraan(token, payload) {
       var colStnk   = headers.indexOf('TglStnkLimaTahunan') + 1;
       var colFotoS  = headers.indexOf('FotoStnkEvidenceID') + 1;
       var colVerif  = headers.indexOf('StnkVerified') + 1;
+      var colPemNm  = headers.indexOf('PemegangNama') + 1;
+      var colPemJb  = headers.indexOf('PemegangJabatan') + 1;
+      var colPemHp  = headers.indexOf('PemegangNoHP') + 1;
+      var colJenisK = headers.indexOf('JenisKendaraan') + 1;
 
       if (colNoPol > 0) sheet.getRange(targetRowIdx, colNoPol).setValue(String(payload.noPolisi).trim().toUpperCase());
       if (colPajak > 0) sheet.getRange(targetRowIdx, colPajak).setValue(String(payload.tglPajakTahunan).trim());
@@ -3138,6 +3251,12 @@ function bmn_updateStnkKendaraan(token, payload) {
       }
       if (colFotoS > 0 && fotoStnkId) sheet.getRange(targetRowIdx, colFotoS).setValue(fotoStnkId);
       if (colVerif > 0) sheet.getRange(targetRowIdx, colVerif).setValue('YA');
+      if (colPemNm > 0 && payload.pemegangNama !== undefined) sheet.getRange(targetRowIdx, colPemNm).setValue(String(payload.pemegangNama || '').trim());
+      if (colPemJb > 0 && payload.pemegangJabatan !== undefined) sheet.getRange(targetRowIdx, colPemJb).setValue(String(payload.pemegangJabatan || '').trim());
+      if (colPemHp > 0 && payload.pemegangNoHp !== undefined) sheet.getRange(targetRowIdx, colPemHp).setValue(String(payload.pemegangNoHp || '').trim());
+      if (colJenisK > 0 && (payload.jenisKendaraan === 'RODA_4' || payload.jenisKendaraan === 'RODA_2')) {
+        sheet.getRange(targetRowIdx, colJenisK).setValue(payload.jenisKendaraan);
+      }
 
       logAudit(session.userId, 'UPDATE_STNK_KENDARAAN', 'TX_BMN_Aset', String(targetRowObj['RowID']), {
         asetId: payload.asetId,
@@ -3365,10 +3484,14 @@ function _bmnCollectDueStnkVehicles(leadPajak, leadStnk) {
 
     due.push({
       asetId: String(r['AsetID'] || ''),
+      jenisKendaraan: _bmnInferJenisKendaraan(kBrg, nmBrg, r['JenisKendaraan']),
       noPolisi: noPol || '-',
       namaBarang: nmBrg || '-',
       merekTipe: String(r['MerekTipe'] || ''),
       lokasi: String(r['LokasiDetailRuangan'] || r['LokasiID'] || '-'),
+      pemegangNama: String(r['PemegangNama'] || ''),
+      pemegangJabatan: String(r['PemegangJabatan'] || ''),
+      pemegangNoHp: String(r['PemegangNoHP'] || ''),
       tglPajakTahunan: (stnkInfo && stnkInfo.tglPajak) ? stnkInfo.tglPajak : (tglPjk || '-'),
       tglStnkLimaTahunan: tglStnk || '-',
       daysToPajak: stnkInfo.daysToPajak,
@@ -3402,10 +3525,14 @@ function _bmnBuildStnkEmailHtml(items, todayIso, isTest) {
   } else {
     rowsHtml = items.map(function (it) {
       var badgeColor = (it.minDays !== null && it.minDays < 0) ? '#b91c1c' : ((it.minDays !== null && it.minDays <= 7) ? '#b45309' : '#0369a1');
+      var rodaLabel = it.jenisKendaraan === 'RODA_2' ? 'Roda 2' : 'Roda 4';
+      var pemegangStr = it.pemegangNama
+        ? ('<div style="font-size:12px;color:#0f172a;font-weight:600;">Pemegang: ' + _bmnEscHtml(it.pemegangNama) + (it.pemegangNoHp ? (' (' + _bmnEscHtml(it.pemegangNoHp) + ')') : '') + '</div>')
+        : '';
       return '<tr>' +
-        '<td style="padding:8px;border:1px solid #d1d5db;font-weight:600;">' + _bmnEscHtml(it.noPolisi) + '</td>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;font-weight:600;">' + _bmnEscHtml(it.noPolisi) + '<br><span style="font-size:11px;color:#475569;">' + rodaLabel + '</span></td>' +
         '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.namaBarang) + (it.merekTipe ? '<br><span style="font-size:12px;color:#6b7280;">' + _bmnEscHtml(it.merekTipe) + '</span>' : '') + '</td>' +
-        '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.lokasi) + '</td>' +
+        '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.lokasi) + pemegangStr + '</td>' +
         '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.tglPajakTahunan) + '</td>' +
         '<td style="padding:8px;border:1px solid #d1d5db;">' + _bmnEscHtml(it.tglStnkLimaTahunan) + '</td>' +
         '<td style="padding:8px;border:1px solid #d1d5db;color:' + badgeColor + ';font-weight:600;">' + _bmnEscHtml(it.milestoneLabel) + '</td>' +

@@ -2872,16 +2872,27 @@
           <div class="n-card" style="padding:0; overflow:hidden;">
             <div
               style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--n-border-hairline); gap:12px; flex-wrap:wrap;">
-              <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Kendaraan Dinas
-                &amp; Pajak STNK</h3>
-              <div class="ctl-row">
+              <div>
+                <h3 style="margin:0; font-size:0.95rem; font-weight:700; color:var(--n-text-primary);">Kendaraan Dinas
+                  &amp; Pajak STNK</h3>
+                <div style="font-size:0.75rem; color:var(--n-text-muted); margin-top:2px;">Kelola armada Roda 4 &amp; Roda 2, pemegang kendaraan, serta jatuh tempo STNK.</div>
+              </div>
+              <div class="ctl-row" style="flex-wrap:wrap;">
+                <div class="n-seg" id="simanpoa-knd-wheel-seg">
+                  <button type="button" class="simanpoa-knd-wheel-btn active" data-wheel="ALL"
+                    onclick="_simanpoaSetKendaraanWheel('ALL')">Semua (<span id="simanpoa-knd-cnt-all">0</span>)</button>
+                  <button type="button" class="simanpoa-knd-wheel-btn" data-wheel="RODA_4"
+                    onclick="_simanpoaSetKendaraanWheel('RODA_4')">Roda 4 (<span id="simanpoa-knd-cnt-r4">0</span>)</button>
+                  <button type="button" class="simanpoa-knd-wheel-btn" data-wheel="RODA_2"
+                    onclick="_simanpoaSetKendaraanWheel('RODA_2')">Roda 2 (<span id="simanpoa-knd-cnt-r2">0</span>)</button>
+                </div>
                 <div class="ctl-search">
                   <svg class="ctl-search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <input type="text" id="simanpoa-knd-search" placeholder="Cari plat nomor, merek, UPT..."
+                  <input type="text" id="simanpoa-knd-search" placeholder="Cari plat, merek, pemegang..."
                     oninput="_simanpoaFilterKendaraan()">
                 </div>
                 <select id="simanpoa-knd-filter-status" class="ctl-select" onchange="_simanpoaFilterKendaraan()">
@@ -2890,6 +2901,10 @@
                   <option value="SEGERA_JATUH_TEMPO">Jatuh Tempo &le; 30 Hari</option>
                   <option value="AMAN">Aman (&gt; 30 Hari)</option>
                 </select>
+                <button type="button" class="btn-primary ctl-md" id="simanpoa-btn-add-r4"
+                  onclick="_simanpoaOpenKendaraanModal(null, 'RODA_4')">+ Roda 4</button>
+                <button type="button" class="btn-outline ctl-md" id="simanpoa-btn-add-r2"
+                  onclick="_simanpoaOpenKendaraanModal(null, 'RODA_2')">+ Roda 2</button>
               </div>
             </div>
 
@@ -2897,11 +2912,12 @@
               <table class="n-table n-table-full" id="simanpoa-table-kendaraan" style="font-size:0.8125rem;">
                 <thead>
                   <tr>
-                    <th>Plat Nomor</th>
-                    <th>Nama Kendaraan / Merek Tipe</th>
-                    <th>Penempatan UPT / Ruangan</th>
-                    <th>Jatuh Tempo Pajak Tahunan</th>
-                    <th>Jatuh Tempo STNK 5 Tahunan</th>
+                    <th>Plat &amp; Tipe</th>
+                    <th>Nama Kendaraan / Merek &amp; Rangka</th>
+                    <th>Pemegang / Penanggung Jawab</th>
+                    <th>Penempatan UPT / Parkir</th>
+                    <th>Pajak Tahunan</th>
+                    <th>STNK 5 Tahunan</th>
                     <th>Status Masa Berlaku</th>
                     <th>Dokumen STNK</th>
                     <th style="text-align:right;">Aksi</th>
@@ -2909,7 +2925,7 @@
                 </thead>
                 <tbody id="simanpoa-tbody-kendaraan">
                   <tr>
-                    <td colspan="8" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat data
+                    <td colspan="9" style="text-align:center; padding:24px; color:var(--n-text-muted);">Memuat data
                       armada kendaraan dinas...</td>
                   </tr>
                 </tbody>
@@ -4996,16 +5012,31 @@
             <div class="form-grp">
               <label for="simanpoa-qs-tgl-pajak">Jatuh Tempo Pajak Tahunan <span
                   style="color:var(--n-crit)">*</span><span id="simanpoa-qs-flag-pajak"></span></label>
-              <input type="date" id="simanpoa-qs-tgl-pajak"
+              <input type="date" id="simanpoa-qs-tgl-pajak" onkeydown="return false"
                 oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')"
                 onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-pajak')">
             </div>
             <div class="form-grp">
               <label for="simanpoa-qs-tgl-stnk">Jatuh Tempo STNK 5 Tahunan<span
                   id="simanpoa-qs-flag-stnk"></span></label>
-              <input type="date" id="simanpoa-qs-tgl-stnk"
+              <input type="date" id="simanpoa-qs-tgl-stnk" onkeydown="return false"
                 oninput="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');"
                 onchange="_stnkClearFieldFlag(this, 'simanpoa-qs-flag-stnk'); _stnkOnStnk5Change('quick');">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap:10px; margin-top:4px;">
+            <div class="form-grp" style="margin-bottom:0;">
+              <label for="simanpoa-qs-pemegang-nama">Pemegang Kendaraan</label>
+              <input type="text" id="simanpoa-qs-pemegang-nama" placeholder="Nama pemegang">
+            </div>
+            <div class="form-grp" style="margin-bottom:0;">
+              <label for="simanpoa-qs-pemegang-jab">Jabatan / Unit</label>
+              <input type="text" id="simanpoa-qs-pemegang-jab" placeholder="Jabatan / Unit">
+            </div>
+            <div class="form-grp" style="margin-bottom:0;">
+              <label for="simanpoa-qs-pemegang-hp">No. HP / WA</label>
+              <input type="text" id="simanpoa-qs-pemegang-hp" placeholder="0812...">
             </div>
           </div>
 
@@ -5022,6 +5053,249 @@
               <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-quick-stnk')">Batal</button>
               <button type="submit" class="btn-primary" id="simanpoa-btn-save-quick-stnk">Simpan Pembaruan STNK</button>
             </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL KHUSUS: TAMBAH / EDIT KENDARAAN (RODA 4 & RODA 2)   -->
+  <!-- Alur: Scan OCR STNK dulu -> Lengkapi manual sisa field    -->
+  <!-- ======================================================== -->
+  <div class="n-overlay n-hidden" id="modal-simanpoa-kendaraan-form">
+    <div class="n-modal n-modal-form n-modal-xl">
+      <div class="modal-hd-bar">
+        <div>
+          <h2 id="knd-modal-title">Tambah Kendaraan Dinas (Roda 4 / Roda 2)</h2>
+          <div class="modal-hd-sub">Pindai STNK dengan OCR untuk mengisi otomatis identitas kendaraan &amp; pajak, lalu lengkapi pemegang dan rincian yang tersisa secara manual.</div>
+        </div>
+        <button type="button" class="btn-icon-close" onclick="closeModal('modal-simanpoa-kendaraan-form')" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="n-modal-form-scroll">
+        <div id="knd-form-msg" class="n-msg"></div>
+        <form id="simanpoa-kendaraan-form" onsubmit="event.preventDefault(); _simanpoaSubmitKendaraanForm();">
+          <input type="hidden" id="knd-f-aset-id" value="">
+          <input type="hidden" id="knd-f-jenis" value="RODA_4">
+          <input type="hidden" id="knd-f-foto-stnk-ev" value="">
+          <input type="hidden" id="knd-f-pemegang-id" value="">
+
+          <!-- Sub-Kategori Roda 4 vs Roda 2 -->
+          <div class="form-section-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <div style="font-weight:700; font-size:0.875rem; color:var(--n-text-primary);">Kategori Kendaraan Dinas</div>
+              <div style="font-size:0.75rem; color:var(--n-text-muted);">Pilih tipe kendaraan atau biarkan OCR mendeteksi otomatis dari berkas STNK.</div>
+            </div>
+            <div class="n-seg" id="knd-f-wheel-seg">
+              <button type="button" class="knd-form-wheel-btn active" data-wheel="RODA_4"
+                onclick="_simanpoaSetFormWheel('RODA_4', true)">Roda 4 (Mobil Dinas)</button>
+              <button type="button" class="knd-form-wheel-btn" data-wheel="RODA_2"
+                onclick="_simanpoaSetFormWheel('RODA_2', true)">Roda 2 (Sepeda Motor)</button>
+            </div>
+          </div>
+
+          <!-- Langkah 1: Scan OCR STNK / Notice Pajak -->
+          <div class="form-section-card" style="border-left:3px solid #059669;">
+            <div class="form-section-hd">
+              <span class="form-section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                  <line x1="7" y1="12" x2="17" y2="12"></line>
+                </svg>
+                <span>Langkah 1 &mdash; Scan STNK / Notice Pajak (Otomatis Isi Form)</span>
+              </span>
+              <span id="knd-stnk-conf-badge" class="stnk-ocr-confidence-badge" style="display:none;"></span>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 220px 1fr; gap:16px; align-items:start;">
+              <div>
+                <input type="file" id="knd-f-file-stnk" class="n-file-input-hidden" accept="image/*,application/pdf"
+                  onchange="_simanpoaHandleKendaraanStnkFile(event)">
+                <label for="knd-f-file-stnk" class="n-file-trigger-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                  <span>Unggah Foto / PDF STNK</span>
+                </label>
+                <div id="knd-stnk-preview-wrap" class="stnk-preview-frame"
+                  style="position:relative; width:100%; height:118px; border-radius:8px; border:1px dashed var(--n-border); background:var(--n-surface-1); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:6px;">
+                  <img id="knd-stnk-preview-img" src="" alt="Pratinjau STNK Kendaraan"
+                    style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
+                  <div id="knd-stnk-placeholder"
+                    style="font-size:0.75rem; color:var(--n-text-muted); text-align:center; padding:8px;">
+                    Unggah STNK untuk pindai otomatis (atau lewati untuk isi manual)
+                  </div>
+                  <div class="stnk-scan-overlay" aria-hidden="true">
+                    <div class="stnk-scan-beam"></div>
+                    <span class="stnk-scan-chip">MEMINDAI</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="stnk-scan-toolbar">
+                  <button type="button" class="btn-outline ctl-sm" id="knd-btn-scan-stnk"
+                    onclick="_simanpoaTriggerKendaraanOcr()">Pindai Ulang OCR STNK</button>
+                </div>
+                <div id="knd-stnk-scanning-box" class="stnk-scanning-banner n-hidden" role="status" aria-live="polite"></div>
+                <div id="knd-stnk-ocr-status" style="font-size:0.75rem; color:var(--n-text-muted); margin-top:6px;">
+                  Unggah foto atau PDF STNK agar Plat Nomor, Merek/Tipe, No. Rangka, No. Mesin, Tahun, dan Jatuh Tempo Pajak terisi otomatis.
+                </div>
+                <div id="knd-stnk-ocr-missing" class="stnk-ocr-missing-alert n-hidden"></div>
+                <div id="knd-stnk-ocr-detail" class="stnk-ocr-panel n-hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Langkah 2: Identitas Kendaraan, Teknis STNK & Pajak -->
+          <div class="form-section-card">
+            <div class="form-section-hd">
+              <span class="form-section-title"><span>Langkah 2 &mdash; Identitas Kendaraan, STNK &amp; Register BMN</span></span>
+              <span class="form-section-badge">Lengkapi yang Kosong</span>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
+              <div class="form-grp">
+                <label for="knd-f-nopol">Nomor Polisi <span style="color:var(--n-crit)">*</span><span id="knd-flag-nopol"></span></label>
+                <input type="text" id="knd-f-nopol" required placeholder="B 1042 PQA" style="text-transform:uppercase;"
+                  oninput="_stnkClearFieldFlag(this, 'knd-flag-nopol')">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-nama">Nama Kendaraan <span style="color:var(--n-crit)">*</span></label>
+                <input type="text" id="knd-f-nama" required placeholder="Mis. Mobil Dinas Operasional / Sepeda Motor">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-merek">Merek / Tipe</label>
+                <input type="text" id="knd-f-merek" placeholder="Mis. Toyota Innova / Honda Vario 160">
+              </div>
+
+              <div class="form-grp">
+                <label for="knd-f-rangka">Nomor Rangka (VIN)</label>
+                <input type="text" id="knd-f-rangka" placeholder="Nomor rangka sesuai STNK" style="text-transform:uppercase;">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-mesin">Nomor Mesin</label>
+                <input type="text" id="knd-f-mesin" placeholder="Nomor mesin sesuai STNK" style="text-transform:uppercase;">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-tahun">Tahun Pembuatan</label>
+                <input type="number" id="knd-f-tahun" min="1970" max="2035" placeholder="2023" class="tnum">
+              </div>
+
+              <div class="form-grp">
+                <label for="knd-f-warna">Warna / CC / BBM</label>
+                <input type="text" id="knd-f-warna" placeholder="Hitam · 1500cc · Bensin">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-bpkb">Nomor BPKB (Opsional)</label>
+                <input type="text" id="knd-f-bpkb" placeholder="Mis. P-01234567" style="text-transform:uppercase;">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-kondisi">Kondisi Fisik <span style="color:var(--n-crit)">*</span></label>
+                <select id="knd-f-kondisi" required>
+                  <option value="BAIK">Baik</option>
+                  <option value="RUSAK_RINGAN">Rusak Ringan</option>
+                  <option value="RUSAK_BERAT">Rusak Berat</option>
+                </select>
+              </div>
+
+              <div class="form-grp">
+                <label for="knd-f-tgl-pajak">Jatuh Tempo Pajak Tahunan <span style="color:var(--n-crit)">*</span><span id="knd-flag-pajak"></span></label>
+                <input type="date" id="knd-f-tgl-pajak" onkeydown="return false"
+                  oninput="_stnkClearFieldFlag(this, 'knd-flag-pajak')"
+                  onchange="_stnkClearFieldFlag(this, 'knd-flag-pajak')">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-tgl-stnk">Jatuh Tempo STNK 5 Tahunan <span id="knd-flag-stnk"></span></label>
+                <input type="date" id="knd-f-tgl-stnk" onkeydown="return false"
+                  oninput="_stnkClearFieldFlag(this, 'knd-flag-stnk'); _stnkOnStnk5Change('kendaraan');"
+                  onchange="_stnkClearFieldFlag(this, 'knd-flag-stnk'); _stnkOnStnk5Change('kendaraan');">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-tgl-beli">Tanggal Perolehan <span style="color:var(--n-crit)">*</span></label>
+                <input type="date" id="knd-f-tgl-beli" onkeydown="return false" required>
+              </div>
+
+              <div class="form-grp">
+                <label for="knd-f-kode">Kode Barang BMN <span style="color:var(--n-crit)">*</span></label>
+                <input type="text" id="knd-f-kode" required placeholder="3020102003" class="tnum">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-nup">NUP <span style="color:var(--n-crit)">*</span></label>
+                <input type="text" id="knd-f-nup" required placeholder="1" class="tnum">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-upt">Penempatan UPT / Satker <span style="color:var(--n-crit)">*</span></label>
+                <select id="knd-f-upt" required></select>
+              </div>
+
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="knd-f-np">Nilai Perolehan (Rp) <span style="color:var(--n-crit)">*</span></label>
+                <input type="number" id="knd-f-np" min="1" step="1" required class="tnum" placeholder="0">
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="knd-f-nb">Nilai Buku Saat Ini (Rp) <span style="color:var(--n-crit)">*</span></label>
+                <input type="number" id="knd-f-nb" min="0" step="1" required class="tnum" placeholder="0">
+              </div>
+              <div class="form-grp" style="margin-bottom:0; display:flex; align-items:flex-end;">
+                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.75rem; font-weight:600; margin:0 0 6px 0;">
+                  <input type="checkbox" id="knd-f-stnk-verified" value="YA" checked>
+                  <span>Data STNK telah diverifikasi</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Langkah 3: Pemegang & Penanggung Jawab Kendaraan -->
+          <div class="form-section-card is-white" style="margin-bottom:0;">
+            <div class="form-section-hd">
+              <span class="form-section-title"><span>Langkah 3 &mdash; Pemegang &amp; Penanggung Jawab Kendaraan</span></span>
+              <span class="form-section-badge">Wajib Diisi Manual / Pilih Pegawai</span>
+            </div>
+            <div class="form-grp">
+              <label for="knd-f-pegawai-select">Pilih Pegawai Pemegang (dari Master Pegawai POA — Opsional)</label>
+              <select id="knd-f-pegawai-select" onchange="_simanpoaOnPickPemegangPegawai(this.value)">
+                <option value="">-- Pilih pegawai atau isi manual di bawah --</option>
+              </select>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
+              <div class="form-grp">
+                <label for="knd-f-pemegang-nama">Nama Pemegang Kendaraan</label>
+                <input type="text" id="knd-f-pemegang-nama" placeholder="Mis. BUDI SANTOSO">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-pemegang-jab">Jabatan / Unit Pemegang</label>
+                <input type="text" id="knd-f-pemegang-jab" placeholder="Mis. Pengemudi / Subbag TU">
+              </div>
+              <div class="form-grp">
+                <label for="knd-f-pemegang-hp">No. HP / WhatsApp Pemegang</label>
+                <input type="text" id="knd-f-pemegang-hp" placeholder="0812xxxxxxxx" class="tnum">
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="knd-f-ruangan">Lokasi Parkir / Pool Kendaraan</label>
+                <input type="text" id="knd-f-ruangan" placeholder="Mis. Parkir Gedung Mina Bahari IV / Pangkalan">
+              </div>
+              <div class="form-grp" style="margin-bottom:0;">
+                <label for="knd-f-ket">Catatan Pemakaian / Kelengkapan</label>
+                <input type="text" id="knd-f-ket" placeholder="Mis. BAST Pemegang No. ..., Kunci Cadangan di TU">
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-foot-bar ctl-lg" style="margin-top:16px;">
+            <button type="button" class="btn-outline" onclick="closeModal('modal-simanpoa-kendaraan-form')">Batal</button>
+            <button type="submit" class="btn-primary" id="knd-btn-submit">Simpan Kendaraan Dinas</button>
           </div>
         </form>
       </div>
