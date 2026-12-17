@@ -243,6 +243,12 @@ function tataUsaha_getKPI(token, filter) {
     var session = _tuRequireSession(token);
     _tuAssertRead(session);
 
+    try {
+      _tuAutoSyncIfStale();
+    } catch (syncErr) {
+      Logger.log('[tataUsaha_getKPI autoSync] ' + syncErr.message);
+    }
+
     var sheet  = openTuSheet(SHEET_TU.TATA_USAHA);
     var rows   = sheetToObjects(sheet);
     var range  = filterToDateRange(filter || { mode: 'monthly', month: new Date().getMonth()+1, year: new Date().getFullYear() });
@@ -1259,288 +1265,302 @@ function _tuBatchAppendObjects(sheet, headers, objs) {
 }
 
 /**
+ * Inti atomik untuk menyimpan snapshot realisasi bulanan ke TX_Anggaran_RO dan menyinkronkan
+ * delta bulanan pada TX_TataUsaha. Dipakai oleh impor manual maupun auto-sync Google Drive.
+ */
+function _tuApplyRealisasiSnapshots(rawSnapshotsInput, sumberInputRaw, actorUserId) {
+  return withLock(function () {
+    if (!Array.isArray(rawSnapshotsInput) || rawSnapshotsInput.length === 0) {
+      return { success: false, error: 'Payload snapshots kosong. Pilih minimal satu sheet bulanan untuk diimpor.' };
+    }
+
+    var sumberInput = String(sumberInputRaw || 'IMPORT_EXCEL').trim().toUpperCase();
+    var rawSnapshots = rawSnapshotsInput.slice().sort(function (a, b) {
+      var bCmp = String(a.bulan || '').localeCompare(String(b.bulan || ''));
+      if (bCmp !== 0) return bCmp;
+      return String(a.tanggalCutOff || '').localeCompare(String(b.tanggalCutOff || ''));
+    });
+
+    for (var sIdx = 0; sIdx < rawSnapshots.length; sIdx++) {
+      var spCheck = rawSnapshots[sIdx];
+      if (!/^\d{4}-\d{2}$/.test(String(spCheck.bulan || '').trim())) {
+        return { success: false, error: 'Format bulan snapshot tidak valid: ' + spCheck.bulan + ' (harus YYYY-MM).' };
+      }
+      if (!Array.isArray(spCheck.rows) || spCheck.rows.length === 0) {
+        return { success: false, error: 'Snapshot bulan ' + spCheck.bulan + ' tidak memiliki baris rincian RO.' };
+      }
+    }
+
+    // Deduplikasi snapshot per bulan (simpan tanggalCutOff paling akhir untuk bulan yang sama)
+    var dedupMap = {};
+    rawSnapshots.forEach(function (sp) {
+      var bKey = String(sp.bulan || '').trim();
+      var normCheck = _tuNormalizeSnapshotRows(sp.rows);
+      if (sumberInput !== 'INPUT_MANUAL_RO' &&
+          normCheck.totals.paguTotal > 1000000000 &&
+          normCheck.totals.sp2dTotal < 100000000 &&
+          normCheck.totals.akruTotal < 100000000) {
+        return; // Lewati sheet template kosong (mis. 6 Nov 2026)
+      }
+      dedupMap[bKey] = {
+        bulan: bKey,
+        tanggalCutOff: _tuFormatYmd(sp.tanggalCutOff) || (bKey + '-28'),
+        catatanRevisi: sp.catatanRevisi || '',
+        revisiKe: sp.revisiKe || '',
+        rows: sp.rows,
+        norm: normCheck
+      };
+    });
+
+    var importedBulanList = Object.keys(dedupMap).sort();
+    if (importedBulanList.length === 0) {
+      return { success: false, error: 'Tidak ada snapshot realisasi yang valid (seluruh sheet terdeteksi kosong atau belum terisi).' };
+    }
+    var snapshots = importedBulanList.map(function (bKey) { return dedupMap[bKey]; });
+
+    var roSheet = openTuSheet(SHEET_TU.ANGGARAN_RO);
+    var tuSheet = openTuSheet(SHEET_TU.TATA_USAHA);
+    if (typeof ensureTataUsahaColumns === 'function') ensureTataUsahaColumns(tuSheet);
+
+    var roHeaders = roSheet.getRange(1, 1, 1, roSheet.getLastColumn()).getValues()[0];
+    var tuHeaders = tuSheet.getRange(1, 1, 1, tuSheet.getLastColumn()).getValues()[0];
+
+    var existingRoRows = sheetToObjects(roSheet);
+    var existingTuRows = sheetToObjects(tuSheet);
+
+    var importBulanSet = {};
+    var minByYear = {};
+    snapshots.forEach(function (sp) {
+      importBulanSet[sp.bulan] = true;
+      var y = sp.bulan.substring(0, 4);
+      if (!minByYear[y] || sp.bulan < minByYear[y]) minByYear[y] = sp.bulan;
+    });
+
+    // Supersede baris RO aktif untuk bulan yang masuk di batch ini;
+    // simpan pula baris RO aktif bulan lebih akhir pada tahun sama agar delta TU ikut tersinkron
+    var roSupersedeRows = [];
+    var existingLaterRoByBulan = {};
+    existingRoRows.forEach(function (r, idx) {
+      if (String(r['Status']) !== ROW_STATUS.ACTIVE) return;
+      var b = String(r['Bulan'] || '').trim();
+      if (importBulanSet[b]) {
+        roSupersedeRows.push(idx + 2);
+      } else if (/^\d{4}-\d{2}$/.test(b)) {
+        var y = b.substring(0, 4);
+        if (minByYear[y] && b > minByYear[y]) {
+          if (!existingLaterRoByBulan[b]) existingLaterRoByBulan[b] = [];
+          existingLaterRoByBulan[b].push(r);
+        }
+      }
+    });
+    _tuBatchMarkSuperseded(roSheet, roSupersedeRows, roHeaders);
+
+    var recomputeBulanSet = Object.assign({}, importBulanSet);
+    Object.keys(existingLaterRoByBulan).forEach(function (b) {
+      recomputeBulanSet[b] = true;
+    });
+
+    var tuSupersedeRows = [];
+    var activePriorTuRows = [];
+    var oldTuMetaByBulan = {};
+    existingTuRows.forEach(function (r, idx) {
+      if (String(r['Status']) !== ROW_STATUS.ACTIVE) return;
+      var ym = String(r['Periode'] || '').substring(0, 7) || _tuDateToYm(r['Timestamp']);
+      if (recomputeBulanSet[ym]) {
+        tuSupersedeRows.push(idx + 2);
+        oldTuMetaByBulan[ym] = {
+          catatanRevisi: String(r['CatatanRevisiPagu'] || '').trim(),
+          revisiKe: String(r['RevisiKeAktif'] || '').trim(),
+          tanggalCutOff: _tuFormatYmd(r['TanggalCutOff']) || _tuFormatYmd(r['Timestamp'])
+        };
+      } else {
+        activePriorTuRows.push(r);
+      }
+    });
+    _tuBatchMarkSuperseded(tuSheet, tuSupersedeRows, tuHeaders);
+
+    // Rekam ringkasan delta per bulan dari bulan existing (di luar recomputeBulanSet)
+    var monthlyByYm = {};
+    activePriorTuRows.forEach(function (r) {
+      var ym = String(r['Periode'] || '').substring(0, 7) || _tuDateToYm(r['Timestamp']);
+      if (!/^\d{4}-\d{2}$/.test(ym)) return;
+      var sp = _tuExtractRowSplits(r);
+      if (!monthlyByYm[ym]) monthlyByYm[ym] = { sp2dReg: 0, sp2dAbt: 0, akruReg: 0, akruAbt: 0 };
+      monthlyByYm[ym].sp2dReg += sp.sReg;
+      monthlyByYm[ym].sp2dAbt += sp.sAbt;
+      monthlyByYm[ym].akruReg += sp.aReg;
+      monthlyByYm[ym].akruAbt += sp.aAbt;
+    });
+
+    var roObjectsToAppend = [];
+    var tuObjectsToAppend = [];
+    var importedMonths = [];
+    var lastSummary = null;
+    var lastTuRowId = '';
+
+    var timelineBulan = Object.keys(recomputeBulanSet).sort();
+    timelineBulan.forEach(function (bulan) {
+      var isImportedNow = Boolean(dedupMap[bulan]);
+      var yearPrefix = bulan.substring(0, 4);
+      var norm, cutOff, catatanRev, revisiKe;
+
+      if (isImportedNow) {
+        var sp = dedupMap[bulan];
+        norm = sp.norm;
+        cutOff = sp.tanggalCutOff;
+        catatanRev = String(sp.catatanRevisi || (sumberInput === 'INPUT_MANUAL_RO' ? ('Input Realisasi per ' + cutOff) : ('Impor Realisasi Excel per ' + cutOff))).trim();
+        revisiKe = String(sp.revisiKe || '').trim();
+        var ymCompact = bulan.replace('-', '');
+
+        norm.items.forEach(function (it, i) {
+          var rowId = 'RO-' + ymCompact + '-' + String(i + 1).padStart(3, '0');
+          roObjectsToAppend.push({
+            'RowID': rowId,
+            'DivisiID': _TU_DIVISI_ID,
+            'Periode': bulan + '-W04',
+            'SubmittedBy': actorUserId,
+            'Timestamp': cutOff,
+            'Status': ROW_STATUS.ACTIVE,
+            'SupersedesRowID': '',
+            'VoidReason': '',
+            'VoidedBy': '',
+            'VoidedAt': '',
+            'Bulan': bulan,
+            'TanggalCutOff': cutOff,
+            'KodeKegiatan': it.kodeKegiatan,
+            'KodeRO': it.kodeRO,
+            'ParentKode': it.parentKode,
+            'Level': it.level,
+            'NamaUraian': it.namaUraian,
+            'SumberDana': it.sumberDana,
+            'PaguAnggaran': it.pagu,
+            'RealisasiSP2D': it.sp2d,
+            'RealisasiAkrual': it.akrual,
+            'KetersediaanDana': it.ketersediaanDana
+          });
+        });
+      } else {
+        var laterRows = existingLaterRoByBulan[bulan] || [];
+        norm = _tuNormalizeSnapshotRows(laterRows);
+        var prevMeta = oldTuMetaByBulan[bulan] || {};
+        cutOff = prevMeta.tanggalCutOff || _tuFormatYmd(laterRows[0] && laterRows[0]['TanggalCutOff']) || (bulan + '-28');
+        catatanRev = prevMeta.catatanRevisi || ('Penyesuaian delta otomatis per ' + cutOff);
+        revisiKe = prevMeta.revisiKe || '';
+      }
+
+      // Hitung YTD sebelum bulan ini pada tahun yang sama
+      var priorSp2dReg = 0, priorSp2dAbt = 0, priorAkruReg = 0, priorAkruAbt = 0;
+      Object.keys(monthlyByYm).sort().forEach(function (mKey) {
+        if (mKey.substring(0, 4) === yearPrefix && mKey < bulan) {
+          priorSp2dReg += monthlyByYm[mKey].sp2dReg;
+          priorSp2dAbt += monthlyByYm[mKey].sp2dAbt;
+          priorAkruReg += monthlyByYm[mKey].akruReg;
+          priorAkruAbt += monthlyByYm[mKey].akruAbt;
+        }
+      });
+
+      var dSp2dReg = norm.totals.sp2dReg - priorSp2dReg;
+      var dSp2dAbt = norm.totals.sp2dAbt - priorSp2dAbt;
+      var dAkruReg = norm.totals.akruReg - priorAkruReg;
+      var dAkruAbt = norm.totals.akruAbt - priorAkruAbt;
+
+      monthlyByYm[bulan] = {
+        sp2dReg: dSp2dReg,
+        sp2dAbt: dSp2dAbt,
+        akruReg: dAkruReg,
+        akruAbt: dAkruAbt
+      };
+
+      var dayNum = parseInt(cutOff.substring(8, 10), 10) || 28;
+      var weekNum = Math.min(5, Math.max(1, Math.ceil(dayNum / 7)));
+      var periodeStr = bulan + '-W' + (weekNum < 10 ? '0' + weekNum : String(weekNum));
+      var tuRowId = 'TU-' + bulan;
+
+      tuObjectsToAppend.push({
+        'RowID': tuRowId,
+        'DivisiID': _TU_DIVISI_ID,
+        'Periode': periodeStr,
+        'SubmittedBy': actorUserId,
+        'Timestamp': cutOff,
+        'Status': ROW_STATUS.ACTIVE,
+        'SupersedesRowID': '',
+        'VoidReason': '',
+        'VoidedBy': '',
+        'VoidedAt': '',
+        'PaguReguler': norm.totals.paguReg,
+        'PaguABT': norm.totals.paguAbt,
+        'RealisasiSP2D_Minggu': dSp2dReg + dSp2dAbt,
+        'RealisasiAkrual_Minggu': dAkruReg + dAkruAbt,
+        'RealisasiSP2D_Reguler_Minggu': dSp2dReg,
+        'RealisasiSP2D_ABT_Minggu': dSp2dAbt,
+        'RealisasiAkrual_Reguler_Minggu': dAkruReg,
+        'RealisasiAkrual_ABT_Minggu': dAkruAbt,
+        'CatatanRevisiPagu': catatanRev,
+        'RevisiKeAktif': revisiKe,
+        'SumberInput': isImportedNow ? sumberInput : 'IMPORT_EXCEL',
+        'TanggalCutOff': cutOff
+      });
+
+      if (isImportedNow) {
+        importedMonths.push(bulan);
+        lastTuRowId = tuRowId;
+        lastSummary = {
+          bulan: bulan,
+          tanggalCutOff: cutOff,
+          paguTotal: norm.totals.paguTotal,
+          sp2dTotal: norm.totals.sp2dTotal,
+          akruTotal: norm.totals.akruTotal,
+          ketersediaanDana: norm.totals.paguTotal - norm.totals.akruTotal
+        };
+      }
+    });
+
+    _tuBatchAppendObjects(roSheet, roHeaders, roObjectsToAppend);
+    _tuBatchAppendObjects(tuSheet, tuHeaders, tuObjectsToAppend);
+
+    if (typeof bumpTxVersion === 'function') {
+      bumpTxVersion(SHEET_TU.TATA_USAHA);
+    }
+    if (typeof SpreadsheetApp !== 'undefined' && SpreadsheetApp && typeof SpreadsheetApp.flush === 'function') {
+      SpreadsheetApp.flush();
+    }
+
+    var auditAct = sumberInput === 'INPUT_MANUAL_RO'
+      ? 'INPUT_REALISASI_RO'
+      : (sumberInput === 'SYNC_GDRIVE' ? 'SYNC_REALISASI_GDRIVE' : 'IMPORT_REALISASI_EXCEL');
+    _tuAuditLog(
+      actorUserId,
+      auditAct,
+      importedMonths.join(','),
+      'Simpan ' + roObjectsToAppend.length + ' baris RO untuk bulan: ' + importedMonths.join(', ')
+    );
+
+    return {
+      success: true,
+      data: {
+        rowId: lastTuRowId,
+        importedMonths: importedMonths,
+        totalRoRows: roObjectsToAppend.length,
+        summary: lastSummary,
+        message: 'Realisasi anggaran bulan ' + importedMonths.join(', ') + ' berhasil disimpan.'
+      }
+    };
+  });
+}
+
+/**
  * Mengimpor 1 atau lebih snapshot bulanan dari workbook Excel Realisasi Anggaran ke TX_Anggaran_RO
  * sekaligus menyinkronkan ringkasan delta bulanan pada TX_TataUsaha.
  */
 function tataUsaha_importRealisasiExcel(token, payload) {
   try {
-    return withLock(function () {
-      var session = _tuRequireSession(token);
-      _tuAssertWrite(session);
-
-      if (!payload || !Array.isArray(payload.snapshots) || payload.snapshots.length === 0) {
-        return { success: false, error: 'Payload snapshots kosong. Pilih minimal satu sheet bulanan untuk diimpor.' };
-      }
-
-      var sumberInput = String(payload.sumberInput || 'IMPORT_EXCEL').trim().toUpperCase();
-      var rawSnapshots = payload.snapshots.slice().sort(function (a, b) {
-        var bCmp = String(a.bulan || '').localeCompare(String(b.bulan || ''));
-        if (bCmp !== 0) return bCmp;
-        return String(a.tanggalCutOff || '').localeCompare(String(b.tanggalCutOff || ''));
-      });
-
-      for (var sIdx = 0; sIdx < rawSnapshots.length; sIdx++) {
-        var spCheck = rawSnapshots[sIdx];
-        if (!/^\d{4}-\d{2}$/.test(String(spCheck.bulan || '').trim())) {
-          return { success: false, error: 'Format bulan snapshot tidak valid: ' + spCheck.bulan + ' (harus YYYY-MM).' };
-        }
-        if (!Array.isArray(spCheck.rows) || spCheck.rows.length === 0) {
-          return { success: false, error: 'Snapshot bulan ' + spCheck.bulan + ' tidak memiliki baris rincian RO.' };
-        }
-      }
-
-      // Deduplikasi snapshot per bulan (simpan tanggalCutOff paling akhir untuk bulan yang sama)
-      var dedupMap = {};
-      rawSnapshots.forEach(function (sp) {
-        var bKey = String(sp.bulan || '').trim();
-        var normCheck = _tuNormalizeSnapshotRows(sp.rows);
-        if (sumberInput !== 'INPUT_MANUAL_RO' &&
-            normCheck.totals.paguTotal > 1000000000 &&
-            normCheck.totals.sp2dTotal < 100000000 &&
-            normCheck.totals.akruTotal < 100000000) {
-          return; // Lewati sheet template kosong (mis. 6 Nov 2026)
-        }
-        dedupMap[bKey] = {
-          bulan: bKey,
-          tanggalCutOff: _tuFormatYmd(sp.tanggalCutOff) || (bKey + '-28'),
-          catatanRevisi: sp.catatanRevisi || '',
-          revisiKe: sp.revisiKe || '',
-          rows: sp.rows,
-          norm: normCheck
-        };
-      });
-
-      var importedBulanList = Object.keys(dedupMap).sort();
-      if (importedBulanList.length === 0) {
-        return { success: false, error: 'Tidak ada snapshot realisasi yang valid (seluruh sheet terdeteksi kosong atau belum terisi).' };
-      }
-      var snapshots = importedBulanList.map(function (bKey) { return dedupMap[bKey]; });
-
-      var roSheet = openTuSheet(SHEET_TU.ANGGARAN_RO);
-      var tuSheet = openTuSheet(SHEET_TU.TATA_USAHA);
-      if (typeof ensureTataUsahaColumns === 'function') ensureTataUsahaColumns(tuSheet);
-
-      var roHeaders = roSheet.getRange(1, 1, 1, roSheet.getLastColumn()).getValues()[0];
-      var tuHeaders = tuSheet.getRange(1, 1, 1, tuSheet.getLastColumn()).getValues()[0];
-
-      var existingRoRows = sheetToObjects(roSheet);
-      var existingTuRows = sheetToObjects(tuSheet);
-
-      var importBulanSet = {};
-      var minByYear = {};
-      snapshots.forEach(function (sp) {
-        importBulanSet[sp.bulan] = true;
-        var y = sp.bulan.substring(0, 4);
-        if (!minByYear[y] || sp.bulan < minByYear[y]) minByYear[y] = sp.bulan;
-      });
-
-      // Supersede baris RO aktif untuk bulan yang masuk di batch ini;
-      // simpan pula baris RO aktif bulan lebih akhir pada tahun sama agar delta TU ikut tersinkron
-      var roSupersedeRows = [];
-      var existingLaterRoByBulan = {};
-      existingRoRows.forEach(function (r, idx) {
-        if (String(r['Status']) !== ROW_STATUS.ACTIVE) return;
-        var b = String(r['Bulan'] || '').trim();
-        if (importBulanSet[b]) {
-          roSupersedeRows.push(idx + 2);
-        } else if (/^\d{4}-\d{2}$/.test(b)) {
-          var y = b.substring(0, 4);
-          if (minByYear[y] && b > minByYear[y]) {
-            if (!existingLaterRoByBulan[b]) existingLaterRoByBulan[b] = [];
-            existingLaterRoByBulan[b].push(r);
-          }
-        }
-      });
-      _tuBatchMarkSuperseded(roSheet, roSupersedeRows, roHeaders);
-
-      var recomputeBulanSet = Object.assign({}, importBulanSet);
-      Object.keys(existingLaterRoByBulan).forEach(function (b) {
-        recomputeBulanSet[b] = true;
-      });
-
-      var tuSupersedeRows = [];
-      var activePriorTuRows = [];
-      var oldTuMetaByBulan = {};
-      existingTuRows.forEach(function (r, idx) {
-        if (String(r['Status']) !== ROW_STATUS.ACTIVE) return;
-        var ym = String(r['Periode'] || '').substring(0, 7) || _tuDateToYm(r['Timestamp']);
-        if (recomputeBulanSet[ym]) {
-          tuSupersedeRows.push(idx + 2);
-          oldTuMetaByBulan[ym] = {
-            catatanRevisi: String(r['CatatanRevisiPagu'] || '').trim(),
-            revisiKe: String(r['RevisiKeAktif'] || '').trim(),
-            tanggalCutOff: _tuFormatYmd(r['TanggalCutOff']) || _tuFormatYmd(r['Timestamp'])
-          };
-        } else {
-          activePriorTuRows.push(r);
-        }
-      });
-      _tuBatchMarkSuperseded(tuSheet, tuSupersedeRows, tuHeaders);
-
-      // Rekam ringkasan delta per bulan dari bulan existing (di luar recomputeBulanSet)
-      var monthlyByYm = {};
-      activePriorTuRows.forEach(function (r) {
-        var ym = String(r['Periode'] || '').substring(0, 7) || _tuDateToYm(r['Timestamp']);
-        if (!/^\d{4}-\d{2}$/.test(ym)) return;
-        var sp = _tuExtractRowSplits(r);
-        if (!monthlyByYm[ym]) monthlyByYm[ym] = { sp2dReg: 0, sp2dAbt: 0, akruReg: 0, akruAbt: 0 };
-        monthlyByYm[ym].sp2dReg += sp.sReg;
-        monthlyByYm[ym].sp2dAbt += sp.sAbt;
-        monthlyByYm[ym].akruReg += sp.aReg;
-        monthlyByYm[ym].akruAbt += sp.aAbt;
-      });
-
-      var roObjectsToAppend = [];
-      var tuObjectsToAppend = [];
-      var importedMonths = [];
-      var lastSummary = null;
-      var lastTuRowId = '';
-
-      var timelineBulan = Object.keys(recomputeBulanSet).sort();
-      timelineBulan.forEach(function (bulan) {
-        var isImportedNow = Boolean(dedupMap[bulan]);
-        var yearPrefix = bulan.substring(0, 4);
-        var norm, cutOff, catatanRev, revisiKe;
-
-        if (isImportedNow) {
-          var sp = dedupMap[bulan];
-          norm = sp.norm;
-          cutOff = sp.tanggalCutOff;
-          catatanRev = String(sp.catatanRevisi || (sumberInput === 'INPUT_MANUAL_RO' ? ('Input Realisasi per ' + cutOff) : ('Impor Realisasi Excel per ' + cutOff))).trim();
-          revisiKe = String(sp.revisiKe || '').trim();
-          var ymCompact = bulan.replace('-', '');
-
-          norm.items.forEach(function (it, i) {
-            var rowId = 'RO-' + ymCompact + '-' + String(i + 1).padStart(3, '0');
-            roObjectsToAppend.push({
-              'RowID': rowId,
-              'DivisiID': _TU_DIVISI_ID,
-              'Periode': bulan + '-W04',
-              'SubmittedBy': session.userId,
-              'Timestamp': cutOff,
-              'Status': ROW_STATUS.ACTIVE,
-              'SupersedesRowID': '',
-              'VoidReason': '',
-              'VoidedBy': '',
-              'VoidedAt': '',
-              'Bulan': bulan,
-              'TanggalCutOff': cutOff,
-              'KodeKegiatan': it.kodeKegiatan,
-              'KodeRO': it.kodeRO,
-              'ParentKode': it.parentKode,
-              'Level': it.level,
-              'NamaUraian': it.namaUraian,
-              'SumberDana': it.sumberDana,
-              'PaguAnggaran': it.pagu,
-              'RealisasiSP2D': it.sp2d,
-              'RealisasiAkrual': it.akrual,
-              'KetersediaanDana': it.ketersediaanDana
-            });
-          });
-        } else {
-          var laterRows = existingLaterRoByBulan[bulan] || [];
-          norm = _tuNormalizeSnapshotRows(laterRows);
-          var prevMeta = oldTuMetaByBulan[bulan] || {};
-          cutOff = prevMeta.tanggalCutOff || _tuFormatYmd(laterRows[0] && laterRows[0]['TanggalCutOff']) || (bulan + '-28');
-          catatanRev = prevMeta.catatanRevisi || ('Penyesuaian delta otomatis per ' + cutOff);
-          revisiKe = prevMeta.revisiKe || '';
-        }
-
-        // Hitung YTD sebelum bulan ini pada tahun yang sama
-        var priorSp2dReg = 0, priorSp2dAbt = 0, priorAkruReg = 0, priorAkruAbt = 0;
-        Object.keys(monthlyByYm).sort().forEach(function (mKey) {
-          if (mKey.substring(0, 4) === yearPrefix && mKey < bulan) {
-            priorSp2dReg += monthlyByYm[mKey].sp2dReg;
-            priorSp2dAbt += monthlyByYm[mKey].sp2dAbt;
-            priorAkruReg += monthlyByYm[mKey].akruReg;
-            priorAkruAbt += monthlyByYm[mKey].akruAbt;
-          }
-        });
-
-        var dSp2dReg = norm.totals.sp2dReg - priorSp2dReg;
-        var dSp2dAbt = norm.totals.sp2dAbt - priorSp2dAbt;
-        var dAkruReg = norm.totals.akruReg - priorAkruReg;
-        var dAkruAbt = norm.totals.akruAbt - priorAkruAbt;
-
-        monthlyByYm[bulan] = {
-          sp2dReg: dSp2dReg,
-          sp2dAbt: dSp2dAbt,
-          akruReg: dAkruReg,
-          akruAbt: dAkruAbt
-        };
-
-        var dayNum = parseInt(cutOff.substring(8, 10), 10) || 28;
-        var weekNum = Math.min(5, Math.max(1, Math.ceil(dayNum / 7)));
-        var periodeStr = bulan + '-W' + (weekNum < 10 ? '0' + weekNum : String(weekNum));
-        var tuRowId = 'TU-' + bulan;
-
-        tuObjectsToAppend.push({
-          'RowID': tuRowId,
-          'DivisiID': _TU_DIVISI_ID,
-          'Periode': periodeStr,
-          'SubmittedBy': session.userId,
-          'Timestamp': cutOff,
-          'Status': ROW_STATUS.ACTIVE,
-          'SupersedesRowID': '',
-          'VoidReason': '',
-          'VoidedBy': '',
-          'VoidedAt': '',
-          'PaguReguler': norm.totals.paguReg,
-          'PaguABT': norm.totals.paguAbt,
-          'RealisasiSP2D_Minggu': dSp2dReg + dSp2dAbt,
-          'RealisasiAkrual_Minggu': dAkruReg + dAkruAbt,
-          'RealisasiSP2D_Reguler_Minggu': dSp2dReg,
-          'RealisasiSP2D_ABT_Minggu': dSp2dAbt,
-          'RealisasiAkrual_Reguler_Minggu': dAkruReg,
-          'RealisasiAkrual_ABT_Minggu': dAkruAbt,
-          'CatatanRevisiPagu': catatanRev,
-          'RevisiKeAktif': revisiKe,
-          'SumberInput': isImportedNow ? sumberInput : 'IMPORT_EXCEL',
-          'TanggalCutOff': cutOff
-        });
-
-        if (isImportedNow) {
-          importedMonths.push(bulan);
-          lastTuRowId = tuRowId;
-          lastSummary = {
-            bulan: bulan,
-            tanggalCutOff: cutOff,
-            paguTotal: norm.totals.paguTotal,
-            sp2dTotal: norm.totals.sp2dTotal,
-            akruTotal: norm.totals.akruTotal,
-            ketersediaanDana: norm.totals.paguTotal - norm.totals.akruTotal
-          };
-        }
-      });
-
-      _tuBatchAppendObjects(roSheet, roHeaders, roObjectsToAppend);
-      _tuBatchAppendObjects(tuSheet, tuHeaders, tuObjectsToAppend);
-
-      if (typeof bumpTxVersion === 'function') {
-        bumpTxVersion(SHEET_TU.TATA_USAHA);
-      }
-      if (typeof SpreadsheetApp !== 'undefined' && SpreadsheetApp && typeof SpreadsheetApp.flush === 'function') {
-        SpreadsheetApp.flush();
-      }
-
-      _tuAuditLog(
-        session.userId,
-        sumberInput === 'INPUT_MANUAL_RO' ? 'INPUT_REALISASI_RO' : 'IMPORT_REALISASI_EXCEL',
-        importedMonths.join(','),
-        'Simpan ' + roObjectsToAppend.length + ' baris RO untuk bulan: ' + importedMonths.join(', ')
-      );
-
-      return {
-        success: true,
-        data: {
-          rowId: lastTuRowId,
-          importedMonths: importedMonths,
-          totalRoRows: roObjectsToAppend.length,
-          summary: lastSummary,
-          message: 'Realisasi anggaran bulan ' + importedMonths.join(', ') + ' berhasil disimpan.'
-        }
-      };
-    });
+    var session = _tuRequireSession(token);
+    _tuAssertWrite(session);
+    return _tuApplyRealisasiSnapshots(
+      payload && payload.snapshots,
+      (payload && payload.sumberInput) || 'IMPORT_EXCEL',
+      session.userId
+    );
   } catch (e) {
     Logger.log('[tataUsaha_importRealisasiExcel] ' + e.message);
     return { success: false, error: e.message };
@@ -1594,6 +1614,535 @@ function tataUsaha_submitRealisasiRO(token, params) {
     });
   } catch (e) {
     Logger.log('[tataUsaha_submitRealisasiRO] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+// ===========================================================================
+// SINKRONISASI OTOMATIS SUMBER REALISASI ANGGARAN (GOOGLE DRIVE / EXCEL / SHEETS)
+// ===========================================================================
+
+function _tuExtractDriveFileId(urlOrId) {
+  var raw = String(urlOrId || '').trim();
+  if (!raw) return '';
+  var mPath = raw.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+  if (mPath && mPath[1]) return mPath[1];
+  var mQuery = raw.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+  if (mQuery && mQuery[1]) return mQuery[1];
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(raw)) return raw;
+  return '';
+}
+
+function _tuGetRealisasiSourceConfig() {
+  var defId = (typeof DEFAULT_REALISASI_SOURCE_ID !== 'undefined') ? DEFAULT_REALISASI_SOURCE_ID : '1P8fDEJlisQcvH4LdnReZmyoSgSn6PDEe';
+  var defUrl = (typeof DEFAULT_REALISASI_SOURCE_URL !== 'undefined') ? DEFAULT_REALISASI_SOURCE_URL : ('https://docs.google.com/spreadsheets/d/' + defId + '/edit');
+  if (typeof PropertiesService === 'undefined') {
+    return {
+      fileId: defId,
+      sourceUrl: defUrl,
+      lastModified: '',
+      lastSyncAt: '',
+      lastCheckAt: '',
+      lastStatus: '',
+      triggerId: ''
+    };
+  }
+  var props = PropertiesService.getScriptProperties();
+  var fileId = String(props.getProperty(PROP_KEY.REALISASI_SOURCE_ID) || '').trim() || defId;
+  var sourceUrl = String(props.getProperty(PROP_KEY.REALISASI_SOURCE_URL) || '').trim() || defUrl;
+  return {
+    fileId: fileId,
+    sourceUrl: sourceUrl,
+    lastModified: String(props.getProperty(PROP_KEY.REALISASI_LAST_MODIFIED) || '').trim(),
+    lastSyncAt: String(props.getProperty(PROP_KEY.REALISASI_LAST_SYNC_AT) || '').trim(),
+    lastCheckAt: String(props.getProperty(PROP_KEY.REALISASI_LAST_CHECK_AT) || '').trim(),
+    lastStatus: String(props.getProperty(PROP_KEY.REALISASI_LAST_SYNC_STATUS) || '').trim(),
+    triggerId: String(props.getProperty(PROP_KEY.REALISASI_SYNC_TRIGGER_ID) || '').trim()
+  };
+}
+
+function _tuDetectSheetMonthInfoServer(sheetName, fallbackYear) {
+  var s = String(sheetName || '').trim();
+  if (!s) return null;
+  var mMap = [
+    { re: /agust|aguat|aug/i, mm: '08', lastDay: 31 },
+    { re: /sept|sep/i, mm: '09', lastDay: 30 },
+    { re: /okt|oct/i, mm: '10', lastDay: 31 },
+    { re: /nov/i, mm: '11', lastDay: 30 },
+    { re: /des|dec/i, mm: '12', lastDay: 31 },
+    { re: /jan/i, mm: '01', lastDay: 31 },
+    { re: /feb/i, mm: '02', lastDay: 28 },
+    { re: /mar/i, mm: '03', lastDay: 31 },
+    { re: /apr/i, mm: '04', lastDay: 30 },
+    { re: /mei|may/i, mm: '05', lastDay: 31 },
+    { re: /jun/i, mm: '06', lastDay: 30 },
+    { re: /jul/i, mm: '07', lastDay: 31 }
+  ];
+  var mm = '';
+  var lastDay = 28;
+  for (var i = 0; i < mMap.length; i++) {
+    if (mMap[i].re.test(s)) {
+      mm = mMap[i].mm;
+      lastDay = mMap[i].lastDay;
+      break;
+    }
+  }
+  if (!mm) return null;
+
+  var yMatch = s.match(/(20\d{2})/);
+  var yearNum = yMatch ? parseInt(yMatch[1], 10) : (parseInt(fallbackYear, 10) || new Date().getFullYear());
+  if (mm === '02' && ((yearNum % 4 === 0 && yearNum % 100 !== 0) || yearNum % 400 === 0)) {
+    lastDay = 29;
+  }
+  var dMatch = s.match(/^\s*(\d{1,2})\b/);
+  var day = dMatch ? Math.min(lastDay, Math.max(1, parseInt(dMatch[1], 10))) : lastDay;
+  var dd = day < 10 ? ('0' + day) : String(day);
+  return {
+    bulan: yearNum + '-' + mm,
+    tanggalCutOff: yearNum + '-' + mm + '-' + dd
+  };
+}
+
+function _tuCleanRoCodeServer(raw) {
+  return String(raw || '')
+    .replace(/\s*\.\.+\s*/g, '.')
+    .replace(/\s*\.\s*/g, '.')
+    .replace(/\s+/g, ' ')
+    .replace(/\.$/, '')
+    .trim();
+}
+
+function _tuSplitEarlyRoCodeNameServer(raw) {
+  var s = String(raw || '').replace(/\s+/g, ' ').trim();
+  var m = s.match(/^(\d{4}(?:[\s.]*[A-Z]{2,4})?(?:[\s.]*\d{2,3}[A-Z]?)?(?:[\s.]*0\d{2}(?:\.[A-Z](?:-[A-Z](?:,\s*[A-Z]\s*dan\s*[A-Z]|\s*dan\s*[A-Z])?)?)?)?)\s*(.*)$/);
+  if (!m) return { kode: '', nama: s };
+  var rawCode = m[1].replace(/\s*\.\.+\s*/g, '.').replace(/\s*\.\s*/g, '.').replace(/\.$/, '').trim();
+  var rest = (m[2] || '').trim();
+  return { kode: rawCode, nama: rest || rawCode };
+}
+
+function _tuParseCellNumServer(val) {
+  if (typeof val === 'number') return isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === '') return 0;
+  var s = String(val).trim().replace(/^Rp\s*/i, '').replace(/\s+/g, '');
+  if (!s || /^#/.test(s)) return 0;
+  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) {
+    var nDirect = parseFloat(s);
+    return isFinite(nDirect) ? nDirect : 0;
+  }
+  // Format Indonesia: 1.234.567,89
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else {
+    s = s.replace(/,/g, '');
+  }
+  var n = parseFloat(s);
+  return isFinite(n) ? n : 0;
+}
+
+function _tuParseSpreadsheetAoa(sheetName, aoa, fallbackYear) {
+  var info = _tuDetectSheetMonthInfoServer(sheetName, fallbackYear);
+  if (!info) return null;
+  if (!Array.isArray(aoa) || aoa.length < 5) return null;
+
+  var canonicalNames = {
+    '2350.QHD.001': 'Operasi Kapal Pengawas',
+    '2350.QHD.001.051.A': 'Perencanaan Operasi Kapal Pengawas',
+    '2350.QHD.001.052.A-F dan K': 'Pelaksanaan Operasi Kapal Pengawas',
+    '2350.QHD.001.052.A-F, K dan R': 'Pelaksanaan Operasi Kapal Pengawas',
+    '2350.QHD.001.053.A': 'Monitoring dan Evaluasi Kegiatan Operasi Kapal Pengawas',
+    '2350.QHD.001.054.A': 'Penyediaan Logistik Kapal Pengawas dan Awak Kapal'
+  };
+
+  var headerIdx = -1;
+  var colMap = null;
+  for (var r = 0; r < Math.min(10, aoa.length); r++) {
+    var row = aoa[r] || [];
+    var normCells = row.map(function (c) { return String(c || '').replace(/\s+/g, ' ').toUpperCase().trim(); });
+    var hasAnggaran = normCells.some(function (t) { return t === 'ANGGARAN' || t === 'PAGU ANGGARAN'; });
+    if (!hasAnggaran) continue;
+
+    var idxPagu = normCells.findIndex(function (t) { return t === 'ANGGARAN' || t === 'PAGU ANGGARAN'; });
+    var idxSp2d = normCells.findIndex(function (t) { return t.indexOf('REALISASI SP2D') !== -1; });
+    var idxAkru = normCells.findIndex(function (t) { return t.indexOf('REALISASI AKRUAL') !== -1; });
+    var idxKodeOut = normCells.findIndex(function (t) { return t.indexOf('KODE OUTPUT') !== -1; });
+    var idxNamaOut = normCells.findIndex(function (t) { return t.indexOf('NAMA OUTPUT') !== -1 || t.indexOf('RINCIAN KEGIATAN') !== -1; });
+    var idxRincian = normCells.findIndex(function (t) { return t === 'RINCIAN OUTPUT'; });
+
+    if (idxPagu >= 0 && idxSp2d >= 0 && idxAkru >= 0 && (idxKodeOut >= 0 || idxRincian >= 0)) {
+      headerIdx = r;
+      colMap = {
+        hierarchical: idxKodeOut >= 0,
+        kode: idxKodeOut >= 0 ? idxKodeOut : idxRincian,
+        nama: idxNamaOut >= 0 ? idxNamaOut : -1,
+        pagu: idxPagu,
+        sp2d: idxSp2d,
+        akrual: idxAkru
+      };
+      break;
+    }
+  }
+  if (headerIdx === -1 || !colMap) return null;
+
+  var rows = [];
+  var curKeg = '2350';
+  var lastOutputKode = '';
+  var totalOutputPagu = 0;
+  var totalOutputSp2d = 0;
+  var totalOutputAkrual = 0;
+
+  for (var ri = headerIdx + 1; ri < aoa.length; ri++) {
+    var line = aoa[ri] || [];
+    var c0 = String(line[0] === undefined || line[0] === null ? '' : line[0]).trim();
+    var c0Clean = c0.replace(/\.0$/, '');
+    var c0Up = c0Clean.toUpperCase();
+    if (/^(SUB\.?\s*TOTAL|SUB\s*JUMLAH|TOTAL)/.test(c0Up)) continue;
+    if (/^\d{4}$/.test(c0Clean)) {
+      curKeg = c0Clean;
+      continue;
+    }
+
+    var rawKodeCell = String(line[colMap.kode] === undefined || line[colMap.kode] === null ? '' : line[colMap.kode]).trim();
+    if (!rawKodeCell) continue;
+
+    var kodeRO = '';
+    var namaUraian = '';
+    if (colMap.hierarchical) {
+      kodeRO = _tuCleanRoCodeServer(rawKodeCell);
+      namaUraian = colMap.nama >= 0 ? String(line[colMap.nama] || '').replace(/\s+/g, ' ').trim() : '';
+    } else {
+      var split = _tuSplitEarlyRoCodeNameServer(rawKodeCell);
+      kodeRO = split.kode || _tuCleanRoCodeServer(rawKodeCell);
+      namaUraian = canonicalNames[kodeRO] || split.nama || kodeRO;
+    }
+
+    if (!/^\d{4}\./.test(kodeRO)) continue;
+    var kodeKeg = kodeRO.substring(0, 4) || curKeg;
+    var pagu = _tuParseCellNumServer(line[colMap.pagu]);
+    var sp2d = _tuParseCellNumServer(line[colMap.sp2d]);
+    var akrual = _tuParseCellNumServer(line[colMap.akrual]);
+
+    var isNumbered = /^\d+$/.test(c0Clean);
+    var isChildKomp = !isNumbered && lastOutputKode && kodeRO.indexOf(lastOutputKode + '.') === 0;
+    var level = isChildKomp ? 'KOMPONEN' : 'OUTPUT';
+    var parentKode = isChildKomp ? lastOutputKode : '';
+    if (level === 'OUTPUT') {
+      lastOutputKode = kodeRO;
+      totalOutputPagu += pagu;
+      totalOutputSp2d += sp2d;
+      totalOutputAkrual += akrual;
+    }
+
+    rows.push({
+      kodeKegiatan: kodeKeg,
+      kodeRO: kodeRO,
+      parentKode: parentKode,
+      level: level,
+      namaUraian: namaUraian,
+      pagu: pagu,
+      sp2d: sp2d,
+      akrual: akrual
+    });
+  }
+
+  if (rows.length < 5 || totalOutputPagu < 100000000 || (totalOutputSp2d < 100000000 && totalOutputAkrual < 100000000)) {
+    return null;
+  }
+
+  return {
+    sheetName: sheetName,
+    bulan: info.bulan,
+    tanggalCutOff: info.tanggalCutOff,
+    catatanRevisi: 'Sinkronisasi Live Drive (' + sheetName + ')',
+    rows: rows,
+    totalPagu: totalOutputPagu,
+    totalSp2d: totalOutputSp2d,
+    totalAkrual: totalOutputAkrual
+  };
+}
+
+function _tuOpenAndParseSourceFile(fileId) {
+  var file = DriveApp.getFileById(fileId);
+  var mime = String(file.getMimeType() || '');
+  var fileName = String(file.getName() || '');
+  var modifiedIso = file.getLastUpdated() ? file.getLastUpdated().toISOString() : '';
+  var fallbackYear = file.getLastUpdated() ? file.getLastUpdated().getFullYear() : new Date().getFullYear();
+
+  var tempFileId = null;
+  try {
+    var ss;
+    if (mime === 'application/vnd.google-apps.spreadsheet') {
+      ss = SpreadsheetApp.openById(fileId);
+    } else {
+      // File Excel (.xlsx / .xls) di Google Drive -> konversi sementara ke Google Spreadsheet via Drive API v3
+      var copyUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '/copy?supportsAllDrives=true';
+      var resp = UrlFetchApp.fetch(copyUrl, {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+        payload: JSON.stringify({
+          name: '_PATRA_TEMP_REALISASI_' + Date.now(),
+          mimeType: 'application/vnd.google-apps.spreadsheet'
+        }),
+        muteHttpExceptions: true
+      });
+      var code = resp.getResponseCode();
+      var body = {};
+      try { body = JSON.parse(resp.getContentText() || '{}'); } catch (_) {}
+      if (code < 200 || code >= 300 || !body.id) {
+        throw new Error('Gagal membaca file Excel sumber di Google Drive (HTTP ' + code + '). Pastikan file dibagikan ke akun deploy.');
+      }
+      tempFileId = body.id;
+      ss = SpreadsheetApp.openById(tempFileId);
+    }
+
+    var sheets = ss.getSheets();
+    var snapshots = [];
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i];
+      var lastRow = Math.min(sh.getLastRow(), 150);
+      var lastCol = Math.min(sh.getLastColumn(), 15);
+      if (lastRow < 5 || lastCol < 4) continue;
+      var aoa = sh.getRange(1, 1, lastRow, lastCol).getValues();
+      var parsed = _tuParseSpreadsheetAoa(sh.getName(), aoa, fallbackYear);
+      if (parsed) snapshots.push(parsed);
+    }
+
+    return {
+      fileId: fileId,
+      fileName: fileName,
+      mimeType: mime,
+      modifiedTime: modifiedIso,
+      snapshots: snapshots
+    };
+  } finally {
+    if (tempFileId) {
+      try {
+        DriveApp.getFileById(tempFileId).setTrashed(true);
+      } catch (cleanErr) {
+        Logger.log('[_tuOpenAndParseSourceFile cleanup] ' + cleanErr.message);
+      }
+    }
+  }
+}
+
+function _tuSyncFromSourceInternal(force, actorUserId) {
+  if (typeof DriveApp === 'undefined' || typeof SpreadsheetApp === 'undefined') {
+    return { success: false, error: 'Layanan Drive/Spreadsheet tidak tersedia di lingkungan ini.' };
+  }
+
+  var cfg = _tuGetRealisasiSourceConfig();
+  var fileId = cfg.fileId;
+  if (!fileId) {
+    return { success: false, error: 'ID file sumber Realisasi Anggaran belum dikonfigurasi.' };
+  }
+
+  var props = (typeof PropertiesService !== 'undefined') ? PropertiesService.getScriptProperties() : null;
+  var nowIso = new Date().toISOString();
+  var file = DriveApp.getFileById(fileId);
+  var currentMod = file.getLastUpdated() ? file.getLastUpdated().toISOString() : '';
+
+  if (props) {
+    props.setProperty(PROP_KEY.REALISASI_LAST_CHECK_AT, nowIso);
+  }
+
+  if (!force && cfg.lastModified && currentMod && cfg.lastModified === currentMod) {
+    return {
+      success: true,
+      data: {
+        synced: false,
+        upToDate: true,
+        fileId: fileId,
+        fileName: file.getName(),
+        modifiedTime: currentMod,
+        lastSyncAt: cfg.lastSyncAt,
+        message: 'Data realisasi anggaran sudah mutakhir sesuai berkas sumber.'
+      }
+    };
+  }
+
+  var parsedPack = _tuOpenAndParseSourceFile(fileId);
+  if (!parsedPack.snapshots || parsedPack.snapshots.length === 0) {
+    if (props) {
+      props.setProperty(PROP_KEY.REALISASI_LAST_SYNC_STATUS, 'ERROR: Tidak ada sheet realisasi valid yang terbaca');
+    }
+    return { success: false, error: 'Tidak ada sheet realisasi valid yang terbaca dari berkas sumber.' };
+  }
+
+  var applyRes = _tuApplyRealisasiSnapshots(
+    parsedPack.snapshots,
+    'SYNC_GDRIVE',
+    actorUserId || 'SYSTEM_AUTO_SYNC'
+  );
+
+  if (!applyRes || !applyRes.success) {
+    if (props) {
+      props.setProperty(PROP_KEY.REALISASI_LAST_SYNC_STATUS, 'ERROR: ' + ((applyRes && applyRes.error) || 'Gagal menyimpan snapshot'));
+    }
+    return applyRes;
+  }
+
+  var statusText = 'OK (' + applyRes.data.importedMonths.join(', ') + ')';
+  if (props) {
+    props.setProperty(PROP_KEY.REALISASI_SOURCE_ID, fileId);
+    if (!props.getProperty(PROP_KEY.REALISASI_SOURCE_URL)) {
+      props.setProperty(PROP_KEY.REALISASI_SOURCE_URL, cfg.sourceUrl);
+    }
+    props.setProperty(PROP_KEY.REALISASI_LAST_MODIFIED, parsedPack.modifiedTime || currentMod);
+    props.setProperty(PROP_KEY.REALISASI_LAST_SYNC_AT, nowIso);
+    props.setProperty(PROP_KEY.REALISASI_LAST_CHECK_AT, nowIso);
+    props.setProperty(PROP_KEY.REALISASI_LAST_SYNC_STATUS, statusText);
+  }
+
+  return {
+    success: true,
+    data: {
+      synced: true,
+      upToDate: false,
+      fileId: fileId,
+      fileName: parsedPack.fileName,
+      modifiedTime: parsedPack.modifiedTime || currentMod,
+      lastSyncAt: nowIso,
+      importedMonths: applyRes.data.importedMonths,
+      totalRoRows: applyRes.data.totalRoRows,
+      summary: applyRes.data.summary,
+      message: 'Berhasil menyinkronkan ' + applyRes.data.importedMonths.length + ' bulan dari "' + parsedPack.fileName + '".'
+    }
+  };
+}
+
+function _tuAutoSyncIfStale() {
+  if (typeof DriveApp === 'undefined' || typeof SpreadsheetApp === 'undefined' || typeof PropertiesService === 'undefined') {
+    return;
+  }
+  var cfg = _tuGetRealisasiSourceConfig();
+  if (!cfg.fileId) return;
+
+  // Cooldown pengecekan Drive 60 detik agar perpindahan tab tetap cepat
+  if (cfg.lastCheckAt) {
+    var lastCheckMs = Date.parse(cfg.lastCheckAt);
+    if (!isNaN(lastCheckMs) && (Date.now() - lastCheckMs) < 60000) {
+      return;
+    }
+  }
+  _tuSyncFromSourceInternal(false, 'SYSTEM_AUTO_SYNC');
+}
+
+/**
+ * Memastikan trigger periodik 15 menit untuk sinkronisasi otomatis realisasi anggaran aktif.
+ */
+function tataUsaha_ensureRealisasiSyncTrigger() {
+  if (typeof ScriptApp === 'undefined' || typeof PropertiesService === 'undefined') {
+    return { active: false };
+  }
+  var props = PropertiesService.getScriptProperties();
+  var savedId = props.getProperty(PROP_KEY.REALISASI_SYNC_TRIGGER_ID);
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'tataUsaha_syncRealisasiSourceTrigger') {
+      props.setProperty(PROP_KEY.REALISASI_SYNC_TRIGGER_ID, triggers[i].getUniqueId());
+      return { active: true, triggerId: triggers[i].getUniqueId() };
+    }
+  }
+  var trig = ScriptApp.newTrigger('tataUsaha_syncRealisasiSourceTrigger')
+    .timeBased()
+    .everyMinutes(15)
+    .create();
+  props.setProperty(PROP_KEY.REALISASI_SYNC_TRIGGER_ID, trig.getUniqueId());
+  return { active: true, triggerId: trig.getUniqueId(), previousId: savedId || '' };
+}
+
+/**
+ * Entry point time-driven trigger (setiap 15 menit) agar realisasi anggaran selalu mutakhir.
+ */
+function tataUsaha_syncRealisasiSourceTrigger() {
+  try {
+    return _tuSyncFromSourceInternal(false, 'SYSTEM_AUTO_SYNC');
+  } catch (e) {
+    Logger.log('[tataUsaha_syncRealisasiSourceTrigger] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Mengambil status konfigurasi sumber link Google Drive/Sheets Realisasi Anggaran.
+ */
+function tataUsaha_getRealisasiSourceStatus(token) {
+  try {
+    var session = _tuRequireSession(token);
+    _tuAssertRead(session);
+    var cfg = _tuGetRealisasiSourceConfig();
+    var fileName = '';
+    var driveModified = cfg.lastModified;
+    if (typeof DriveApp !== 'undefined' && cfg.fileId) {
+      try {
+        var f = DriveApp.getFileById(cfg.fileId);
+        fileName = f.getName();
+        driveModified = f.getLastUpdated() ? f.getLastUpdated().toISOString() : driveModified;
+      } catch (fErr) {
+        fileName = '(Akses Drive terbatas: ' + fErr.message + ')';
+      }
+    }
+    var triggerActive = false;
+    if (typeof ScriptApp !== 'undefined') {
+      var trigs = ScriptApp.getProjectTriggers();
+      triggerActive = trigs.some(function (t) { return t.getHandlerFunction() === 'tataUsaha_syncRealisasiSourceTrigger'; });
+    }
+    return {
+      success: true,
+      data: {
+        fileId: cfg.fileId,
+        sourceUrl: cfg.sourceUrl,
+        fileName: fileName,
+        lastModified: driveModified,
+        lastSyncAt: cfg.lastSyncAt,
+        lastStatus: cfg.lastStatus,
+        autoTriggerActive: triggerActive
+      }
+    };
+  } catch (e) {
+    Logger.log('[tataUsaha_getRealisasiSourceStatus] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Mengatur link sumber Google Sheets/Excel Realisasi Anggaran dan langsung menyinkronkan + mengaktifkan trigger 15 menit.
+ */
+function tataUsaha_setRealisasiSource(token, params) {
+  try {
+    var session = _tuRequireSession(token);
+    _tuAssertWrite(session);
+    var url = String((params && params.sourceUrl) || '').trim();
+    var fileId = _tuExtractDriveFileId(url);
+    if (!fileId) {
+      return { success: false, error: 'URL atau File ID Google Drive/Spreadsheet tidak valid.' };
+    }
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty(PROP_KEY.REALISASI_SOURCE_ID, fileId);
+    props.setProperty(PROP_KEY.REALISASI_SOURCE_URL, url);
+    props.deleteProperty(PROP_KEY.REALISASI_LAST_MODIFIED);
+
+    try { tataUsaha_ensureRealisasiSyncTrigger(); } catch (_) {}
+    return _tuSyncFromSourceInternal(true, session.userId);
+  } catch (e) {
+    Logger.log('[tataUsaha_setRealisasiSource] ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Memicu sinkronisasi manual segera dari sumber link yang terpasang.
+ */
+function tataUsaha_syncRealisasiNow(token, params) {
+  try {
+    var session = _tuRequireSession(token);
+    _tuAssertWrite(session);
+    var force = !(params && params.force === false);
+    try { tataUsaha_ensureRealisasiSyncTrigger(); } catch (_) {}
+    return _tuSyncFromSourceInternal(force, session.userId);
+  } catch (e) {
+    Logger.log('[tataUsaha_syncRealisasiNow] ' + e.message);
     return { success: false, error: e.message };
   }
 }
@@ -3893,7 +4442,14 @@ if (typeof module !== 'undefined' && module.exports) {
     tataUsaha_getAnggaranRO: tataUsaha_getAnggaranRO,
     tataUsaha_importRealisasiExcel: tataUsaha_importRealisasiExcel,
     tataUsaha_submitRealisasiRO: tataUsaha_submitRealisasiRO,
-    _tuNormalizeSnapshotRows: _tuNormalizeSnapshotRows
+    _tuNormalizeSnapshotRows: _tuNormalizeSnapshotRows,
+    _tuExtractDriveFileId: _tuExtractDriveFileId,
+    _tuDetectSheetMonthInfoServer: _tuDetectSheetMonthInfoServer,
+    _tuParseSpreadsheetAoa: _tuParseSpreadsheetAoa,
+    _tuApplyRealisasiSnapshots: _tuApplyRealisasiSnapshots,
+    tataUsaha_getRealisasiSourceStatus: tataUsaha_getRealisasiSourceStatus,
+    tataUsaha_setRealisasiSource: tataUsaha_setRealisasiSource,
+    tataUsaha_syncRealisasiNow: tataUsaha_syncRealisasiNow
   };
 }
 

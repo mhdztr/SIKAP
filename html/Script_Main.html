@@ -4643,6 +4643,10 @@
       '</div>' +
       '<div class="treasury-actions">' +
       '<span class="treasury-tag-revision">Revisi Pagu: ' + (d.revisiPagu || 0) + 'x' + (d.revisiKeAktif ? (' (' + _esc(d.revisiKeAktif) + ')') : '') + '</span>' +
+      '<button type="button" class="btn-outline" id="tu-btn-sync-drive" onclick="tuSyncRealisasiFromDriveNow(this)">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>' +
+      '<span>Sinkron Drive</span>' +
+      '</button>' +
       '<button type="button" class="btn-outline" onclick="tuOpenImportRealisasiModal()">' +
       '<span>Impor Excel Realisasi</span>' +
       '</button>' +
@@ -4990,6 +4994,99 @@
     if (btn) btn.disabled = true;
     _TU.roImportSnapshots = [];
     openModal('modal-tu-import-realisasi');
+    _tuLoadRealisasiSourceStatus();
+  }
+
+  function _tuLoadRealisasiSourceStatus() {
+    var urlEl = document.getElementById('tu-ro-source-url');
+    var stEl = document.getElementById('tu-ro-source-status');
+    var badgeEl = document.getElementById('tu-ro-source-badge');
+    if (stEl) stEl.textContent = 'Memeriksa status sinkronisasi sumber Drive...';
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.success || !res.data) {
+          if (stEl) stEl.textContent = (res && res.error) || 'Gagal memuat status sumber Drive.';
+          return;
+        }
+        var d = res.data;
+        if (urlEl && !urlEl.value) urlEl.value = d.sourceUrl || '';
+        if (badgeEl) badgeEl.textContent = d.autoTriggerActive ? 'Auto-Sync 15 Menit' : 'Terhubung';
+        if (stEl) {
+          var parts = [];
+          if (d.fileName) parts.push('Berkas: ' + d.fileName);
+          if (d.lastSyncAt) parts.push('Sinkron terakhir: ' + d.lastSyncAt.replace('T', ' ').substring(0, 19) + ' UTC');
+          if (d.lastStatus) parts.push('Status: ' + d.lastStatus);
+          stEl.textContent = parts.join(' · ') || 'Siap disinkronkan.';
+        }
+      })
+      .withFailureHandler(function () {
+        if (stEl) stEl.textContent = 'Tidak dapat memeriksa status sumber Drive.';
+      })
+      .tataUsaha_getRealisasiSourceStatus(APP.token);
+  }
+
+  function tuSaveAndSyncRealisasiSource() {
+    var urlEl = document.getElementById('tu-ro-source-url');
+    var btn = document.getElementById('tu-ro-btn-sync-save');
+    var url = (urlEl && urlEl.value || '').trim();
+    if (!url) {
+      _msg('tu-ro-import-msg', 'error', 'Masukkan URL atau ID Google Sheets / Excel terlebih dahulu.');
+      return;
+    }
+    _setLoading(btn, true);
+    _msg('tu-ro-import-msg', 'info', 'Menyimpan link sumber dan menyinkronkan seluruh sheet bulanan...');
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _setLoading(btn, false);
+        if (!res || !res.success) {
+          _msg('tu-ro-import-msg', 'error', (res && res.error) || 'Gagal menyinkronkan sumber Drive.');
+          return;
+        }
+        _tuInvalidateFresh('anggaran');
+        _TU.kpi = null;
+        _TU.roData = null;
+        _tuLoadKPI();
+        _tuLoadRealisasiSourceStatus();
+        _msg('tu-ro-import-msg', 'success', (res.data && res.data.message) || 'Berhasil disinkronkan.');
+        toast((res.data && res.data.message) || 'Sinkronisasi realisasi anggaran selesai.', 'success');
+      })
+      .withFailureHandler(function (err) {
+        _setLoading(btn, false);
+        _msg('tu-ro-import-msg', 'error', 'Koneksi gagal: ' + ((err && err.message) || 'Coba lagi.'));
+      })
+      .tataUsaha_setRealisasiSource(APP.token, { sourceUrl: url });
+  }
+
+  function tuSyncRealisasiFromDriveNow(triggerBtn) {
+    var btn = triggerBtn || document.getElementById('tu-ro-btn-sync-now');
+    if (btn) _setLoading(btn, true);
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btn) _setLoading(btn, false);
+        if (!res || !res.success) {
+          var errMsg = (res && res.error) || 'Gagal menyinkronkan dari Google Drive.';
+          if (document.getElementById('modal-tu-import-realisasi') && !document.getElementById('modal-tu-import-realisasi').classList.contains('n-hidden')) {
+            _msg('tu-ro-import-msg', 'error', errMsg);
+          }
+          toast(errMsg, 'error');
+          return;
+        }
+        _tuInvalidateFresh('anggaran');
+        _TU.kpi = null;
+        _TU.roData = null;
+        _tuLoadKPI();
+        _tuLoadRealisasiSourceStatus();
+        var okMsg = (res.data && res.data.message) || 'Sinkronisasi Drive berhasil.';
+        if (document.getElementById('modal-tu-import-realisasi') && !document.getElementById('modal-tu-import-realisasi').classList.contains('n-hidden')) {
+          _msg('tu-ro-import-msg', 'success', okMsg);
+        }
+        toast(okMsg, 'success');
+      })
+      .withFailureHandler(function (err) {
+        if (btn) _setLoading(btn, false);
+        toast('Koneksi gagal: ' + ((err && err.message) || 'Coba lagi.'), 'error');
+      })
+      .tataUsaha_syncRealisasiNow(APP.token, { force: true });
   }
 
   function tuCloseImportRealisasiModal() {
@@ -5309,6 +5406,8 @@
   window.tuOpenImportRealisasiModal = tuOpenImportRealisasiModal;
   window.tuCloseImportRealisasiModal = tuCloseImportRealisasiModal;
   window.tuSubmitImportRealisasi = tuSubmitImportRealisasi;
+  window.tuSaveAndSyncRealisasiSource = tuSaveAndSyncRealisasiSource;
+  window.tuSyncRealisasiFromDriveNow = tuSyncRealisasiFromDriveNow;
   window._tuFilterAnggaranRO = _tuFilterAnggaranRO;
   window._tuChangeRoMonth = _tuChangeRoMonth;
   window._tuExportAnggaranROExcel = _tuExportAnggaranROExcel;

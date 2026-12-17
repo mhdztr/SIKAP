@@ -779,9 +779,29 @@
 
         <div class="n-modal-form-scroll">
           <div id="tu-ro-import-msg" class="n-msg"></div>
+          <div class="form-section-card" style="margin-bottom:12px;">
+            <div class="form-section-hd">
+              <span class="form-section-title"><span>Sumber Live Google Drive / Spreadsheet (Auto-Sync)</span></span>
+              <span class="form-section-badge" id="tu-ro-source-badge">Terhubung</span>
+            </div>
+            <div class="form-grp">
+              <label for="tu-ro-source-url">Link Google Sheets / Excel Drive Sumber Realisasi</label>
+              <input type="url" id="tu-ro-source-url" placeholder="https://docs.google.com/spreadsheets/d/...">
+              <span class="n-form-hint" id="tu-ro-source-status">Memuat status sinkronisasi sumber Drive...</span>
+            </div>
+            <div class="ctl-row ctl-md" style="flex-wrap:wrap;">
+              <button type="button" class="btn-primary ctl-md" id="tu-ro-btn-sync-save" onclick="tuSaveAndSyncRealisasiSource()">
+                Simpan Link &amp; Sinkronkan
+              </button>
+              <button type="button" class="btn-outline ctl-md" id="tu-ro-btn-sync-now" onclick="tuSyncRealisasiFromDriveNow()">
+                Sinkronkan Sekarang
+              </button>
+            </div>
+          </div>
+
           <div class="form-section-card">
             <div class="form-grp" style="margin-bottom:0;">
-              <label for="tu-ro-import-file">Pilih Berkas Excel Realisasi Anggaran (.xlsx)</label>
+              <label for="tu-ro-import-file">Atau Unggah Manual Berkas Excel Realisasi Anggaran (.xlsx)</label>
               <input type="file" id="tu-ro-import-file" accept=".xlsx,.xls"
                 onchange="_tuHandleRealisasiImportFile(event)">
               <span class="n-form-hint">Mendukung format rekap bulanan 2026 maupun format hierarkis KODE OUTPUT / SUB
