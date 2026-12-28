@@ -574,7 +574,7 @@ a[role="button"]:active,
   margin-bottom: 6px;
 }
 
-.form-grp input,
+.form-grp input:not([type="checkbox"]):not([type="radio"]),
 .form-grp select,
 .form-grp textarea,
 .n-input,
@@ -593,6 +593,17 @@ a[role="button"]:active,
   transition: border-color 0.14s var(--ease-out), box-shadow 0.14s var(--ease-out), background 0.14s var(--ease-out);
   appearance: none;
   -webkit-appearance: none;
+}
+
+.form-grp input[type="checkbox"],
+.form-grp input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--n-primary);
+  cursor: pointer;
 }
 
 .form-grp textarea,
@@ -2363,6 +2374,71 @@ select.n-input {
   color: var(--n-primary);
   font-weight: 700;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* ── TOOLBAR ADD DROPDOWN MENU (TIER MD: 32px) ── */
+.ctl-add-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ctl-add-caret {
+  transition: transform var(--dur-dropdown) var(--ease-out);
+}
+
+.ctl-add-dropdown.is-open .ctl-add-caret {
+  transform: rotate(180deg);
+}
+
+.ctl-add-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 196px;
+  padding: 5px;
+  background: var(--n-surface-solid);
+  border: 1px solid var(--n-border);
+  border-radius: var(--ctl-r-md);
+  box-shadow: var(--n-shadow-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+
+.ctl-add-item {
+  width: 100%;
+  height: var(--ctl-h-md);
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--ctl-r-sm);
+  background: transparent;
+  color: var(--n-text-primary);
+  font-family: inherit;
+  font-size: var(--ctl-fs-md);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color 0.12s var(--ease-out), color 0.12s var(--ease-out);
+}
+
+.ctl-add-item:hover,
+.ctl-add-item:focus-visible {
+  background: var(--n-surface-hover);
+  color: var(--n-primary);
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .ctl-add-menu {
+    left: 0;
+    right: auto;
+  }
 }
 
 .kpi-card {
