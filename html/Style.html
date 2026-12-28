@@ -1617,23 +1617,108 @@ select.n-input {
 }
 
 .treasury-bar-soft {
-  background: rgba(5, 150, 105, 0.40);
+  background: #0D9488;
+}
+
+.treasury-pct-akrual {
+  color: #0D9488;
+}
+
+.treasury-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.treasury-cell-head .treasury-kpi-label {
+  margin-bottom: 0;
+}
+
+.treasury-basis-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.treasury-basis-kas {
+  background: rgba(5, 150, 105, 0.10);
+  color: #064E3B;
+  border: 1px solid rgba(5, 150, 105, 0.22);
+}
+
+.treasury-basis-akrual {
+  background: rgba(13, 148, 136, 0.10);
+  color: #0F766E;
+  border: 1px solid rgba(13, 148, 136, 0.24);
+}
+
+.treasury-basis-safe {
+  background: rgba(5, 150, 105, 0.10);
+  color: #064E3B;
+  border: 1px solid rgba(5, 150, 105, 0.22);
+}
+
+.treasury-basis-crit {
+  background: rgba(225, 29, 72, 0.10);
+  color: #E11D48;
+  border: 1px solid rgba(225, 29, 72, 0.22);
 }
 
 .treasury-card-foot {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
+  gap: 8px;
   font-size: 0.75rem;
   color: var(--n-text-muted);
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--n-border-hairline);
   margin-top: auto;
+}
+
+.treasury-foot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.treasury-foot-lbl {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--n-text-secondary);
+}
+
+.treasury-foot-formula {
+  font-size: 0.675rem;
+  color: var(--n-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .treasury-foot-val {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.treasury-delta-note {
+  font-size: 0.75rem;
+  color: var(--n-text-secondary);
+  line-height: 1.35;
+  margin: 6px 0 10px;
+}
+
+.treasury-delta-val-amber {
+  color: #B45309;
 }
 
 .treasury-ledger-list {
@@ -1837,6 +1922,39 @@ select.n-input {
 
 .treasury-ledger-cell:last-child {
   border-right: none;
+}
+
+.treasury-ledger-split-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 20px;
+  border-top: 1px solid var(--n-border-hairline);
+  background: rgba(241, 245, 249, 0.78);
+  font-size: 0.71875rem;
+  color: var(--n-text-muted);
+}
+
+.treasury-split-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--n-text-secondary);
+}
+
+.treasury-split-head-sum {
+  font-variant-numeric: tabular-nums;
+  color: var(--n-text-secondary);
+}
+
+.treasury-split-head-sum strong {
+  color: var(--n-text-primary);
+  font-weight: 700;
 }
 
 .treasury-ledger-split {

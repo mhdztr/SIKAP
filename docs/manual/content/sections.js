@@ -88,7 +88,7 @@ module.exports = {
       pageBreakBefore: true,
       heading: 'Akses dan Navigasi Dasar',
       body: `
-        <p>Sebelum mulai bekerja di PATRA, pengguna harus masuk menggunakan akun yang sudah disetujui oleh Kepala Subbagian Tata Usaha atau Superadmin. Akun lama dengan domain <code>@sikap.go.id</code> maupun domain baru <code>@patra.go.id</code> atau email kedinasan KKP tetap dapat dipakai.</p>
+        <p>Sebelum mulai bekerja di PATRA, pengguna harus masuk menggunakan akun yang sudah terdaftar dan disetujui oleh Kepala Subbagian Tata Usaha atau Superadmin.</p>
 
         <h3 id="sec-2-1" data-toc-code="2.1" data-toc-title="Masuk ke Aplikasi">2.1 Masuk ke Aplikasi</h3>
         <ol class="step-list">

@@ -4625,15 +4625,31 @@
     var progAkrual = Math.min(Math.max(rawPctAkrual, 0), 100);
 
     var selisih = Math.abs(realAkrual - realSP2D);
-    var isKasLebihBesar = realSP2D >= realAkrual;
+    var isSeimbang = selisih === 0;
+    var isKasLebihBesar = realSP2D > realAkrual;
     var hasPagu = paguTotal > 0;
     var paguBtnLabel = hasPagu ? 'Revisi Pagu DIPA' : 'Input Pagu Awal';
     var paguBtnIcon = hasPagu
       ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>'
       : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>';
 
-    var statusText = sisaSP2D < 0 ? 'Pagu Defisit' : 'Likuiditas Kas Aman';
-    var statusCls = sisaSP2D < 0 ? 'text-crit' : 'text-emerald';
+    var statusPillText = sisaSP2D < 0 ? 'Pagu Defisit' : 'Kas Aman';
+    var statusPillCls = sisaSP2D < 0 ? 'treasury-basis-crit' : 'treasury-basis-safe';
+    var selisihValCls = sisaSP2D < 0
+      ? 'text-crit'
+      : (isSeimbang ? 'text-emerald' : 'treasury-delta-val-amber');
+    var selisihNote = isSeimbang
+      ? 'Kas cair SP2D dan komitmen akrual seimbang.'
+      : (isKasLebihBesar
+        ? 'Kas KPPN cair mendahului pencatatan akrual.'
+        : 'Tagihan berjalan menunggu cair SP2D KPPN.');
+    var selisihBridgeSub = isSeimbang
+      ? 'SP2D = Akrual'
+      : (isKasLebihBesar ? 'Sisa Kas + Selisih' : 'Sisa Kas − Selisih');
+    var selisihBridgeVal = isSeimbang ? 'Sisa Kas = Tersedia' : '= Dana Tersedia';
+    var pctDiffTooltip = (!isSeimbang && rawPctSP2D === rawPctAkrual)
+      ? ' title="Dibulatkan 2 desimal; selisih nominal ' + _rupiah(selisih) + ' antara SP2D dan Akrual"'
+      : '';
 
     var html = '' +
       '<div class="patra-treasury-cockpit">' +
@@ -4666,7 +4682,9 @@
       '<div class="treasury-ledger-top">' +
 
       '<div class="treasury-ledger-cell">' +
-      '<div class="treasury-kpi-label">Total Alokasi Pagu DIPA</div>' +
+      '<div class="treasury-cell-head">' +
+      '<div class="treasury-kpi-label">Total Pagu DIPA</div>' +
+      '</div>' +
       '<div class="treasury-kpi-val">' + _rupiah(paguTotal) + '</div>' +
       '<div class="treasury-ledger-list">' +
       '<div class="treasury-ledger-item">' +
@@ -4683,71 +4701,93 @@
       '</div>' +
 
       '<div class="treasury-ledger-cell">' +
-      '<div class="treasury-kpi-label">Realisasi Kas Negara (SP2D)</div>' +
+      '<div class="treasury-cell-head">' +
+      '<div class="treasury-kpi-label">Kas Cair (SP2D)</div>' +
+      '<span class="treasury-basis-pill treasury-basis-kas">Basis Kas</span>' +
+      '</div>' +
       '<div class="treasury-pct-row">' +
-      '<span class="treasury-pct text-emerald">' + rawPctSP2D + '%</span>' +
+      '<span class="treasury-pct text-emerald"' + pctDiffTooltip + '>' + rawPctSP2D + '%</span>' +
       '<span class="treasury-nominal">' + _rupiah(realSP2D) + '</span>' +
       '</div>' +
       '<div class="treasury-progress-track">' +
       '<div class="treasury-progress-bar" style="width:' + progSP2D + '%;"></div>' +
       '</div>' +
       '<div class="treasury-card-foot">' +
-      '<span>Sisa Pagu Kas:</span>' +
+      '<div class="treasury-foot-meta">' +
+      '<span class="treasury-foot-lbl">Sisa Kas SP2D</span>' +
+      '<span class="treasury-foot-formula">Pagu &minus; SP2D</span>' +
+      '</div>' +
       '<span class="treasury-foot-val ' + (sisaSP2D < 0 ? 'text-crit' : 'text-emerald') + '">' + _rupiah(sisaSP2D) + '</span>' +
       '</div>' +
       '</div>' +
 
       '<div class="treasury-ledger-cell">' +
-      '<div class="treasury-kpi-label">Capaian Komitmen Fisik (Akrual)</div>' +
+      '<div class="treasury-cell-head">' +
+      '<div class="treasury-kpi-label">Komitmen (Akrual)</div>' +
+      '<span class="treasury-basis-pill treasury-basis-akrual">Basis Akrual</span>' +
+      '</div>' +
       '<div class="treasury-pct-row">' +
-      '<span class="treasury-pct text-emerald" style="opacity:0.85;">' + rawPctAkrual + '%</span>' +
+      '<span class="treasury-pct treasury-pct-akrual"' + pctDiffTooltip + '>' + rawPctAkrual + '%</span>' +
       '<span class="treasury-nominal">' + _rupiah(realAkrual) + '</span>' +
       '</div>' +
       '<div class="treasury-progress-track">' +
       '<div class="treasury-progress-bar treasury-bar-soft" style="width:' + progAkrual + '%;"></div>' +
       '</div>' +
       '<div class="treasury-card-foot">' +
-      '<span>Ketersediaan Dana:</span>' +
-      '<span class="treasury-foot-val">' + _rupiah(ketersediaanDana) + '</span>' +
+      '<div class="treasury-foot-meta">' +
+      '<span class="treasury-foot-lbl">Dana Tersedia</span>' +
+      '<span class="treasury-foot-formula">Pagu &minus; Akrual</span>' +
+      '</div>' +
+      '<span class="treasury-foot-val ' + (ketersediaanDana < 0 ? 'text-crit' : 'treasury-pct-akrual') + '">' + _rupiah(ketersediaanDana) + '</span>' +
       '</div>' +
       '</div>' +
 
       '<div class="treasury-ledger-cell">' +
-      '<div class="treasury-kpi-label">Status Likuiditas &amp; Selisih Kas</div>' +
-      '<div class="treasury-kpi-val ' + statusCls + '" style="font-size:1.05rem;">' + statusText + '</div>' +
-      '<div class="treasury-ledger-list">' +
-      '<div class="treasury-ledger-item">' +
-      '<span class="ledger-label">Selisih vs Komitmen:</span>' +
-      '<span class="ledger-value">' + _rupiah(selisih) + '</span>' +
+      '<div class="treasury-cell-head">' +
+      '<div class="treasury-kpi-label">Selisih Kas vs Akrual</div>' +
+      '<span class="treasury-basis-pill ' + statusPillCls + '"><span class="status-indicator-dot"></span>' + statusPillText + '</span>' +
       '</div>' +
-      '<div class="treasury-ledger-item">' +
-      '<span class="ledger-label" style="font-size:0.72rem;">' + (isKasLebihBesar ? 'Kas KPPN mendahului akrual' : 'Akrual fisik mendahului kas') + '</span>' +
+      '<div class="treasury-kpi-val ' + selisihValCls + '">' + _rupiah(selisih) + '</div>' +
+      '<div class="treasury-delta-note">' + selisihNote + '</div>' +
+      '<div class="treasury-card-foot">' +
+      '<div class="treasury-foot-meta">' +
+      '<span class="treasury-foot-lbl">Rekonsiliasi Sisa</span>' +
+      '<span class="treasury-foot-formula">' + selisihBridgeSub + '</span>' +
       '</div>' +
+      '<span class="treasury-foot-val" style="color:var(--n-text-secondary);">' + selisihBridgeVal + '</span>' +
       '</div>' +
       '</div>' +
 
+      '</div>' +
+
+      '<div class="treasury-ledger-split-head">' +
+      '<span class="treasury-split-head-title">' +
+      '<span class="ledger-swatch"></span>' +
+      'Rincian Basis Kas (SP2D) per Sumber Dana' +
+      '</span>' +
+      '<span class="treasury-split-head-sum">Reguler + ABT = SP2D <strong>' + _rupiah(realSP2D) + '</strong> &middot; Sisa Kas <strong>' + _rupiah(sisaSP2D) + '</strong></span>' +
       '</div>' +
 
       '<div class="treasury-ledger-split">' +
       '<div class="treasury-ledger-sub">' +
       '<div style="display:flex; align-items:center; gap:8px;">' +
       '<span class="schema-badge">DIPA Reguler</span>' +
-      '<span class="schema-stat">Serapan: <strong>' + (d.pctSP2D_Reguler || 0) + '%</strong></span>' +
+      '<span class="schema-stat">Serapan SP2D: <strong>' + (d.pctSP2D_Reguler || 0) + '%</strong></span>' +
       '</div>' +
       '<div class="treasury-ledger-sub-stats">' +
       '<div class="schema-col"><span class="schema-lbl">Realisasi SP2D</span><span class="schema-val">' + _rupiah(d.realisasiSP2D_Reguler || 0) + '</span></div>' +
-      '<div class="schema-col"><span class="schema-lbl">Sisa Pagu Kas</span><span class="schema-val">' + _rupiah(d.sisaSP2D_Reguler || 0) + '</span></div>' +
+      '<div class="schema-col"><span class="schema-lbl">Sisa Kas SP2D</span><span class="schema-val">' + _rupiah(d.sisaSP2D_Reguler || 0) + '</span></div>' +
       '</div>' +
       '</div>' +
 
       '<div class="treasury-ledger-sub">' +
       '<div style="display:flex; align-items:center; gap:8px;">' +
       '<span class="schema-badge schema-badge-abt">Belanja Tambahan (ABT)</span>' +
-      '<span class="schema-stat">Serapan: <strong>' + (d.pctSP2D_ABT || 0) + '%</strong></span>' +
+      '<span class="schema-stat">Serapan SP2D: <strong>' + (d.pctSP2D_ABT || 0) + '%</strong></span>' +
       '</div>' +
       '<div class="treasury-ledger-sub-stats">' +
       '<div class="schema-col"><span class="schema-lbl">Realisasi SP2D</span><span class="schema-val">' + _rupiah(d.realisasiSP2D_ABT || 0) + '</span></div>' +
-      '<div class="schema-col"><span class="schema-lbl">Sisa Pagu ABT</span><span class="schema-val">' + _rupiah(d.sisaSP2D_ABT || 0) + '</span></div>' +
+      '<div class="schema-col"><span class="schema-lbl">Sisa Kas SP2D</span><span class="schema-val">' + _rupiah(d.sisaSP2D_ABT || 0) + '</span></div>' +
       '</div>' +
       '</div>' +
       '</div>' +
