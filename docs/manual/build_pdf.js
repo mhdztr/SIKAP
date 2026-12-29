@@ -17,7 +17,30 @@ if (!pw) throw new Error('Playwright tidak ditemukan.');
 const ROOT_DIR = path.resolve(__dirname, '../..');
 const MANUAL_DIR = __dirname;
 const OUTPUT_PDF = path.join(MANUAL_DIR, 'Panduan_Pengguna_PATRA_v1.0_2026.pdf');
-const PASS1_PDF = path.join(MANUAL_DIR, '.pass1_tmp.pdf');
+const TMP_FILES = {
+  pass1Front: path.join(MANUAL_DIR, '.pass1_front_tmp.pdf'),
+  pass1Body: path.join(MANUAL_DIR, '.pass1_body_tmp.pdf'),
+  pass2Cover: path.join(MANUAL_DIR, '.pass2_cover_tmp.pdf'),
+  pass2Front: path.join(MANUAL_DIR, '.pass2_front_tmp.pdf'),
+  pass2Body: path.join(MANUAL_DIR, '.pass2_body_tmp.pdf')
+};
+
+function toLowerRoman(num) {
+  const numerals = [
+    [1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'],
+    [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'],
+    [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']
+  ];
+  let n = num;
+  let out = '';
+  for (const [val, sym] of numerals) {
+    while (n >= val) {
+      out += sym;
+      n -= val;
+    }
+  }
+  return out || String(num);
+}
 
 const manualData = require('./content/sections.js');
 
@@ -117,9 +140,9 @@ function prepareDocumentStructure(sections) {
 }
 
 // -----------------------------------------------------------------------------
-// 3. Render Complete HTML Document
+// 3. Render HTML Document Part ('cover' | 'front' | 'body')
 // -----------------------------------------------------------------------------
-function renderHtml(assets, doc, pageMap, includeMarkers) {
+function renderHtml(assets, doc, pageMap, includeMarkers, mode) {
   const { meta } = manualData;
   const heroShot = imgToDataUri('screenshots/04_anggaran_dashboard.png');
   const secondaryShot = imgToDataUri('screenshots/26_modal_nd_composer.png');
@@ -131,9 +154,9 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
     pageMap && pageMap[anchor] ? String(pageMap[anchor]) : fallback;
 
   const frontTocRows = [
-    { code: '', label: 'Daftar Isi', level: 0, page: pnum('FRONT_TOC', '2') },
-    { code: '', label: 'Daftar Tabel', level: 0, page: pnum('FRONT_TABLES', '3') },
-    { code: '', label: 'Daftar Gambar', level: 0, page: pnum('FRONT_FIGURES', '4') },
+    { code: '', label: 'Daftar Isi', level: 0, page: pnum('FRONT_TOC', 'i') },
+    { code: '', label: 'Daftar Tabel', level: 0, page: pnum('FRONT_TABLES', 'ii') },
+    { code: '', label: 'Daftar Gambar', level: 0, page: pnum('FRONT_FIGURES', 'iii') },
     ...doc.tocEntries.map((e) => ({
       code: e.code,
       label: e.title,
@@ -186,47 +209,31 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
       .join('');
 
   const sectionsHtml = doc.processedSections
-    .map((sec) => {
+    .map((sec, idx) => {
       let body = sec.body;
       if (includeMarkers) {
         body = body.replace(/data-anchor="([^"]+)">/g, (m, anc) => `${m}${markerHtml(anc)}`);
       }
+      const needsBreak = idx > 0 && sec.pageBreakBefore;
       return `
-      <section class="chapter ${sec.pageBreakBefore ? 'page-break' : ''}">
+      <section class="chapter ${needsBreak ? 'page-break' : ''}">
         <h2 class="chapter-title">${markerHtml('TOC_' + sec.id)}<span class="ch-num">${sec.roman}</span>${sec.heading}</h2>
         ${body}
       </section>`;
     })
     .join('\n');
 
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <title>Panduan Pengguna PATRA (v1.0, 2026)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --jade-dark: #043225;
-      --jade: #064E3B;
-      --jade-mid: #065F46;
-      --teal: #0D9488;
-      --gold: #D97706;
-      --ink: #0F172A;
-      --ink-sec: #334155;
-      --ink-muted: #64748B;
-      --rule: #E2E8F0;
-      --rule-strong: #CBD5E1;
-      --paper: #FFFFFF;
-    }
-
-    * { box-sizing: border-box; }
-
-    /* ================================================================
-       PAGE GEOMETRY & BREATHABLE EDITORIAL HEADER / FOOTER
-       ================================================================ */
+  const pageCounterExpr = mode === 'front' ? 'counter(page, lower-roman)' : 'counter(page)';
+  const pageRuleCss = mode === 'cover'
+    ? `
+    @page {
+      size: A4 portrait;
+      margin: 0;
+      @top-right { content: none; }
+      @bottom-left { content: none; border: none; }
+      @bottom-right { content: none; border: none; }
+    }`
+    : `
     @page {
       size: A4 portrait;
       margin: 26mm 21mm 23mm 21mm;
@@ -258,7 +265,7 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
       }
 
       @bottom-right {
-        content: counter(page);
+        content: ${pageCounterExpr};
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         font-size: 9pt;
         font-weight: 700;
@@ -273,20 +280,43 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
       }
     }
 
-    @page :first {
-      margin: 0;
-      @top-right { content: none; }
-      @bottom-left { content: none; border: none; }
-      @bottom-right { content: none; border: none; }
-    }
-
     @page backcover {
       size: A4 portrait;
       margin: 0;
       @top-right { content: none; }
       @bottom-left { content: none; border: none; }
       @bottom-right { content: none; border: none; }
+    }`;
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Panduan Pengguna PATRA (v1.0, 2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --jade-dark: #043225;
+      --jade: #064E3B;
+      --jade-mid: #065F46;
+      --teal: #0D9488;
+      --gold: #D97706;
+      --ink: #0F172A;
+      --ink-sec: #334155;
+      --ink-muted: #64748B;
+      --rule: #E2E8F0;
+      --rule-strong: #CBD5E1;
+      --paper: #FFFFFF;
     }
+
+    * { box-sizing: border-box; }
+
+    /* ================================================================
+       PAGE GEOMETRY & BREATHABLE EDITORIAL HEADER / FOOTER
+       ================================================================ */
+    ${pageRuleCss}
 
     html, body {
       margin: 0;
@@ -315,7 +345,7 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
     }
 
     /* ================================================================
-       PAGE 1: RESTRAINED EDITORIAL PATRA COVER
+       COVER: RESTRAINED EDITORIAL PATRA COVER (UNNUMBERED)
        ================================================================ */
     .cover-page {
       position: relative;
@@ -323,7 +353,6 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
       height: 297mm;
       overflow: hidden;
       background: #FFFFFF;
-      page-break-after: always;
       display: flex;
       flex-direction: column;
     }
@@ -538,7 +567,7 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
     /* ================================================================
        FRONT MATTER — STRUCTURED COLUMNS WITH DISTINCT PREFIXES
        ================================================================ */
-    .front-page {
+    .front-page + .front-page {
       page-break-before: always;
     }
     .front-title {
@@ -970,7 +999,8 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
     </defs>
   </svg>
 
-  <!-- ================= PAGE 1: COVER ================= -->
+  ${mode === 'cover' ? `
+  <!-- ================= COVER (UNNUMBERED) ================= -->
   <div class="cover-page">
     <div class="cover-top">
       <div class="cover-top-batik"></div>
@@ -1010,8 +1040,10 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
       </div>
     </div>
   </div>
+  ` : ''}
 
-  <!-- ================= PAGE 2: DAFTAR ISI ================= -->
+  ${mode === 'front' ? `
+  <!-- ================= FRONT MATTER: DAFTAR ISI (i), DAFTAR TABEL (ii), DAFTAR GAMBAR (iii) ================= -->
   <div class="front-page">
     <h2 class="front-title">${markerHtml('FRONT_TOC')}Daftar Isi</h2>
     <div class="toc-list toc-list-compact">
@@ -1019,7 +1051,6 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
     </div>
   </div>
 
-  <!-- ================= PAGE 3: DAFTAR TABEL ================= -->
   <div class="front-page">
     <h2 class="front-title">${markerHtml('FRONT_TABLES')}Daftar Tabel</h2>
     <div class="toc-list">
@@ -1027,18 +1058,19 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
     </div>
   </div>
 
-  <!-- ================= PAGE 4: DAFTAR GAMBAR ================= -->
   <div class="front-page">
     <h2 class="front-title">${markerHtml('FRONT_FIGURES')}Daftar Gambar</h2>
     <div class="toc-list toc-list-compact">
       ${renderRefRows(doc.figureEntries, 'toc-code-fig')}
     </div>
   </div>
+  ` : ''}
 
-  <!-- ================= BODY CHAPTERS ================= -->
+  ${mode === 'body' ? `
+  <!-- ================= BODY CHAPTERS (STARTING AT PAGE 1) ================= -->
   ${sectionsHtml}
 
-  <!-- ================= LAST PAGE: BACK COVER ================= -->
+  <!-- ================= LAST PAGE: BACK COVER (UNNUMBERED) ================= -->
   <div class="back-cover-page">
     <div class="back-cover-top-rule"></div>
     <div class="back-cover-batik"></div>
@@ -1063,6 +1095,7 @@ function renderHtml(assets, doc, pageMap, includeMarkers) {
       </div>
     </div>
   </div>
+  ` : ''}
 
 </body>
 </html>`;
@@ -1110,25 +1143,43 @@ async function main() {
   });
 
   try {
-    console.log('[Pass 1] Rendering draft PDF to measure exact anchor pages...');
-    const htmlPass1 = renderHtml(assets, doc, null, true);
-    await renderPdfFile(browser, htmlPass1, PASS1_PDF);
+    console.log('[Pass 1] Rendering front matter & body drafts to measure exact anchor pages...');
+    await renderPdfFile(browser, renderHtml(assets, doc, null, true, 'front'), TMP_FILES.pass1Front);
+    await renderPdfFile(browser, renderHtml(assets, doc, null, true, 'body'), TMP_FILES.pass1Body);
 
-    const { map: pageMap, totalPages } = extractPageMapFromPdf(PASS1_PDF);
-    console.log(`[Pass 1] Measured ${Object.keys(pageMap).length} anchors across ${totalPages} pages.`);
+    const { map: frontMapRaw, totalPages: frontPages } = extractPageMapFromPdf(TMP_FILES.pass1Front);
+    const { map: bodyMapRaw, totalPages: bodyPages } = extractPageMapFromPdf(TMP_FILES.pass1Body);
 
-    console.log('[Pass 2] Rendering final PDF with exact Daftar Isi, Tabel, & Gambar page numbers...');
-    const htmlPass2 = renderHtml(assets, doc, pageMap, false);
-    await renderPdfFile(browser, htmlPass2, OUTPUT_PDF);
+    const pageMap = {};
+    for (const [k, v] of Object.entries(frontMapRaw)) {
+      pageMap[k] = toLowerRoman(v);
+    }
+    for (const [k, v] of Object.entries(bodyMapRaw)) {
+      pageMap[k] = String(v);
+    }
+    console.log(`[Pass 1] Measured ${Object.keys(pageMap).length} anchors (front: ${frontPages} pages [i..${toLowerRoman(frontPages)}], body+back: ${bodyPages} pages).`);
 
-    if (fs.existsSync(PASS1_PDF)) fs.unlinkSync(PASS1_PDF);
+    console.log('[Pass 2] Rendering cover (unnumbered), front matter (i..), and body (1..) PDFs...');
+    await renderPdfFile(browser, renderHtml(assets, doc, pageMap, false, 'cover'), TMP_FILES.pass2Cover);
+    await renderPdfFile(browser, renderHtml(assets, doc, pageMap, false, 'front'), TMP_FILES.pass2Front);
+    await renderPdfFile(browser, renderHtml(assets, doc, pageMap, false, 'body'), TMP_FILES.pass2Body);
+
+    execFileSync('pdfunite', [
+      TMP_FILES.pass2Cover,
+      TMP_FILES.pass2Front,
+      TMP_FILES.pass2Body,
+      OUTPUT_PDF
+    ]);
 
     const infoOut = execFileSync('pdfinfo', [OUTPUT_PDF], { encoding: 'utf8' });
     const pageMatch = infoOut.match(/Pages:\s+(\d+)/);
-    const finalPages = pageMatch ? parseInt(pageMatch[1], 10) : totalPages;
+    const finalPages = pageMatch ? parseInt(pageMatch[1], 10) : (1 + frontPages + bodyPages);
     console.log(`[DONE] Saved ${OUTPUT_PDF} (${finalPages} pages).`);
   } finally {
     await browser.close();
+    for (const f of Object.values(TMP_FILES)) {
+      if (fs.existsSync(f)) fs.unlinkSync(f);
+    }
   }
 }
 
