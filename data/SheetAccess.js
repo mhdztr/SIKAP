@@ -470,6 +470,20 @@ function _seedBmnKategori(ss) {
  * Idempoten: jika belum ada akun berstatus APPROVED, akun default akan dibuat.
  */
 var _SA_CHECKED_EXEC = false;
+
+function _resolveBootstrapPassword(propKey) {
+  try {
+    if (typeof PropertiesService !== 'undefined') {
+      var props = PropertiesService.getScriptProperties();
+      var val = String(props.getProperty(propKey) || props.getProperty('INIT_DEFAULT_PASSWORD') || '').trim();
+      if (val) return val;
+    }
+  } catch (e) {}
+  return (typeof Utilities !== 'undefined' && typeof Utilities.getUuid === 'function')
+    ? ('Init-' + Utilities.getUuid().slice(0, 12))
+    : ('Init-' + Math.random().toString(36).slice(2, 14));
+}
+
 function _ensureSuperadminSeeded(usersSheet) {
   try {
     if (!usersSheet || _SA_CHECKED_EXEC) return;
@@ -502,8 +516,7 @@ function _ensureSuperadminSeeded(usersSheet) {
     for (var r = 1; r < data.length; r++) {
       var rowRole = String(data[r][roleIdx] || '').toUpperCase();
       var rowEmail = String(data[r][emailIdx] || '').toLowerCase();
-      if (rowRole === ROLE.SUPERADMIN || rowEmail === 'superadmin@sikap.go.id',
-    'superadmin@patra.go.id') {
+      if (rowRole === ROLE.SUPERADMIN || rowEmail === 'superadmin@sikap.go.id' || rowEmail === 'superadmin@patra.go.id') {
         superadminRowIdx = r + 1; // 1-based row index
         break;
       }
@@ -518,17 +531,17 @@ function _ensureSuperadminSeeded(usersSheet) {
         usersSheet.getRange(superadminRowIdx, statusIdx + 1).setValue(USER_STATUS.APPROVED);
       }
       if (!currPwd && pwdIdx !== -1) {
-        usersSheet.getRange(superadminRowIdx, pwdIdx + 1).setValue(hashPassword('SuperAdmin2026!'));
+        usersSheet.getRange(superadminRowIdx, pwdIdx + 1).setValue(hashPassword(_resolveBootstrapPassword('INIT_SUPERADMIN_PASSWORD')));
       }
     } else {
-      // Append default users
+      // Append default users (password dibaca dari Script Properties atau digenerate acak)
       var defaultUsers = [
         [
           'USR-SUPERADMIN-001',
           'Super Administrator PATRA',
           'superadmin@patra.go.id',
           '198501012010011001',
-          hashPassword('SuperAdmin2026!'),
+          hashPassword(_resolveBootstrapPassword('INIT_SUPERADMIN_PASSWORD')),
           '',
           ROLE.SUPERADMIN,
           USER_STATUS.APPROVED,
@@ -539,10 +552,9 @@ function _ensureSuperadminSeeded(usersSheet) {
         [
           'USR-KADIV-TU-001',
           'Kepala Subbag Tata Usaha',
-          'kadiv.tu@sikap.go.id',
-    'kadiv.tu@patra.go.id',
+          'kadiv.tu@patra.go.id',
           '198005122005011002',
-          hashPassword('KadivTU2026!'),
+          hashPassword(_resolveBootstrapPassword('INIT_KADIV_PASSWORD')),
           'DIV-TU',
           ROLE.KADIV,
           USER_STATUS.APPROVED,
@@ -553,10 +565,9 @@ function _ensureSuperadminSeeded(usersSheet) {
         [
           'USR-STAF-TU-001',
           'Staf Pelaksana TU',
-          'staf.tu@sikap.go.id',
-    'staf.tu@patra.go.id',
+          'staf.tu@patra.go.id',
           '199203152018021003',
-          hashPassword('StafTU2026!'),
+          hashPassword(_resolveBootstrapPassword('INIT_STAF_PASSWORD')),
           'DIV-TU',
           ROLE.STAF,
           USER_STATUS.APPROVED,

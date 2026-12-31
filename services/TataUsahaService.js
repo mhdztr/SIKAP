@@ -1634,8 +1634,10 @@ function _tuExtractDriveFileId(urlOrId) {
 }
 
 function _tuGetRealisasiSourceConfig() {
-  var defId = (typeof DEFAULT_REALISASI_SOURCE_ID !== 'undefined') ? DEFAULT_REALISASI_SOURCE_ID : '1P8fDEJlisQcvH4LdnReZmyoSgSn6PDEe';
-  var defUrl = (typeof DEFAULT_REALISASI_SOURCE_URL !== 'undefined') ? DEFAULT_REALISASI_SOURCE_URL : ('https://docs.google.com/spreadsheets/d/' + defId + '/edit');
+  var defId = (typeof DEFAULT_REALISASI_SOURCE_ID !== 'undefined') ? String(DEFAULT_REALISASI_SOURCE_ID || '').trim() : '';
+  var defUrl = (typeof DEFAULT_REALISASI_SOURCE_URL !== 'undefined' && DEFAULT_REALISASI_SOURCE_URL)
+    ? String(DEFAULT_REALISASI_SOURCE_URL).trim()
+    : (defId ? ('https://docs.google.com/spreadsheets/d/' + defId + '/edit') : '');
   if (typeof PropertiesService === 'undefined') {
     return {
       fileId: defId,

@@ -18,3 +18,11 @@ lint_ui.js
 .impeccable/
 .codex/
 skills-lock.json
+# Credentials & secrets
+.env
+.env.*
+.clasprc.json
+*.pem
+*.key
+credentials*.json
+service-account*.json

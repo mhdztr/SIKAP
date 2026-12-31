@@ -27,7 +27,7 @@ FASE PENGEMBANGAN PATRA
 ### Fase 1: Inisialisasi Database Spreadsheet Satelit & Framework GAS
 - **Tujuan Utama:** Menyiapkan fondasi runtime Google Apps Script, konfigurasi clasp, koneksi ke Google Drive, dan penyediaan skema database mandiri `RadarPOA_PATRA_DB`.
 - **Komponen yang Dikerjakan:**
-  - Setup konfigurasi `.clasp.json` terhubung ke Script ID `1Cpuia8-M-g0b3S_IOKKrwn-T4XSIjQbHiYJm85Mhr7XhVFfe3QugZmJv`.
+  - Setup konfigurasi `.clasp.json` lokal terhubung ke Script ID proyek Google Apps Script.
   - Inisialisasi Script Properties: `MASTER_SS_ID`, `TU_SS_ID`, `PATRA_SS_ID`, `LOG_SS_ID`.
   - Pembuatan mekanisme self-healing spreadsheet [openTuSheet()](file:///home/pinefeast/Projects/PATRA/data/SheetAccess.js#L102) dan [ensureTuSpreadsheet()](file:///home/pinefeast/Projects/PATRA/data/SheetAccess.js#L117) yang secara otomatis membuat sheet beserta header kolom tebal jika database belum ada.
   - Pembentukan root folder Google Drive `POA_Evidence_PATRA` beserta sub-direktori `Aset_BMN`, `Surat_Penghapusan`, dan `Kontrak_Paket`.

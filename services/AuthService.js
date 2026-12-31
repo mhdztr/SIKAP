@@ -629,25 +629,7 @@ function auth_login(params) {
     // Cek password hash
     var hashedInput = hashPassword(password);
     if (user['PasswordHash'] !== hashedInput) {
-      // Khusus Superadmin: jika password yang dimasukkan adalah default SuperAdmin2026!
-      // tapi hash di database beda (misal belum ter-sync), perbarui otomatis
-      if (String(user['Role']).toUpperCase() === ROLE.SUPERADMIN && password === 'SuperAdmin2026!') {
-        try {
-          var foundRow = findRowByField(usersSheet, 'Email', user['Email']);
-          if (foundRow) {
-            var headers = usersSheet.getDataRange().getValues()[0];
-            var pIdx = headers.indexOf('PasswordHash');
-            if (pIdx !== -1) {
-              usersSheet.getRange(foundRow.rowIndex, pIdx + 1).setValue(hashedInput);
-              user['PasswordHash'] = hashedInput;
-            }
-          }
-        } catch (syncErr) {
-          Logger.log('[auth_login] Sync superadmin pwd err: ' + syncErr.message);
-        }
-      } else {
-        return { success: false, error: 'Email / NIP atau password salah.' };
-      }
+      return { success: false, error: 'Email / NIP atau password salah.' };
     }
 
     if (user['Status'] === USER_STATUS.NONAKTIF) {

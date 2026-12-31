@@ -92,7 +92,7 @@
 **Status:** Selesai
 
 **Pencapaian:**
-- Inisialisasi repo PATRA dengan clasp (`1Cpuia8-M-g0b3S_IOKKrwn-T4XSIjQbHiYJm85Mhr7XhVFfe3QugZmJv`).
+- Inisialisasi repo PATRA dengan clasp (Script ID dikonfigurasi di `.clasp.json` lokal).
 - Setup Spreadsheet `RadarPOA_PATRA_DB` dengan seluruh header standar relasional.
 - Setup Script Properties, ID master, dan Drive root `POA_Evidence_PATRA`.
 - Implementasi RBAC dan sesi login via Google Apps Script.

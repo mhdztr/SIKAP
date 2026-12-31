@@ -116,14 +116,18 @@ function seedUsers(force) {
   }
 
   var now = new Date();
+  var _pwd = function (k) {
+    return (typeof _resolveBootstrapPassword === 'function')
+      ? _resolveBootstrapPassword(k)
+      : ('Init-' + Utilities.getUuid().slice(0, 12));
+  };
   var usersList = [
     [
       'USR-SUPERADMIN-001',
       'Super Administrator PATRA',
-      'superadmin@sikap.go.id',
       'superadmin@patra.go.id',
       '198501012010011001',
-      hashPassword('SuperAdmin2026!'),
+      hashPassword(_pwd('INIT_SUPERADMIN_PASSWORD')),
       '',
       ROLE.SUPERADMIN,
       USER_STATUS.APPROVED,
@@ -136,7 +140,7 @@ function seedUsers(force) {
       'Dr. Ir. Pung Nugroho Saksono, M.St.',
       'direktur.poa@kkp.go.id',
       '196803241993031001',
-      hashPassword('Direktur2026!'),
+      hashPassword(_pwd('INIT_DIREKTUR_PASSWORD')),
       '',
       ROLE.DIREKTUR,
       USER_STATUS.APPROVED,
@@ -149,7 +153,7 @@ function seedUsers(force) {
       'Hendra Setiawan, S.St.Pi., M.Si.',
       'kasubbag.tu@kkp.go.id',
       '198005122005011002',
-      hashPassword('KadivTU2026!'),
+      hashPassword(_pwd('INIT_KADIV_PASSWORD')),
       'DIV-TU',
       ROLE.KADIV,
       USER_STATUS.APPROVED,
@@ -162,7 +166,7 @@ function seedUsers(force) {
       'Rian Pratama, S.E.',
       'staf.anggaran@kkp.go.id',
       '199104182015031004',
-      hashPassword('Anggaran2026!'),
+      hashPassword(_pwd('INIT_STAF_PASSWORD')),
       'DIV-TU',
       ROLE.STAF,
       USER_STATUS.APPROVED,
@@ -175,7 +179,7 @@ function seedUsers(force) {
       'Dewi Anggraini, S.Kom.',
       'staf.bmn@kkp.go.id',
       '199308252018012003',
-      hashPassword('Bmn2026!'),
+      hashPassword(_pwd('INIT_STAF_PASSWORD')),
       'DIV-TU',
       ROLE.STAF,
       USER_STATUS.APPROVED,
@@ -188,7 +192,7 @@ function seedUsers(force) {
       'Fajar Wicaksono, S.A.P.',
       'staf.pegawai@kkp.go.id',
       '199011032014021001',
-      hashPassword('Pegawai2026!'),
+      hashPassword(_pwd('INIT_STAF_PASSWORD')),
       'DIV-TU',
       ROLE.STAF,
       USER_STATUS.APPROVED,
@@ -199,10 +203,9 @@ function seedUsers(force) {
     [
       'USR-STAF-TU-001',
       'Siti Nurhaliza, A.Md.',
-      'staf.tu@sikap.go.id',
       'staf.tu@patra.go.id',
       '199203152018021003',
-      hashPassword('StafTU2026!'),
+      hashPassword(_pwd('INIT_STAF_PASSWORD')),
       'DIV-TU',
       ROLE.STAF,
       USER_STATUS.APPROVED,
